@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { formatTime } from '../../../utils/dates';
 import { ConsultationMessageBubble } from './ConsultationMessageBubble';
 import type { ConsultationMessageWithListing } from '../../../expert/types/expert';
@@ -17,7 +18,7 @@ const baseMessage: ConsultationMessageWithListing = {
 
 describe('ConsultationMessageBubble', () => {
   it('renders the message body', async () => {
-    await render(
+    await renderWithQuery(
       <ConsultationMessageBubble message={baseMessage} isOwn={false} senderName="Dr Ahsan" attachmentUrls={{}} />,
     );
     expect(screen.getByText('How do I treat leaf blight?')).toBeTruthy();
@@ -25,7 +26,7 @@ describe('ConsultationMessageBubble', () => {
 
   it('is one screen-reader stop naming the sender, the time and the text (A8)', async () => {
     const time = formatTime(baseMessage.created_at);
-    const { rerender } = await render(
+    const { rerender } = await renderWithQuery(
       <ConsultationMessageBubble message={baseMessage} isOwn={false} attachmentUrls={{}} senderName="Dr. Ahsan" />,
     );
     expect(screen.getByLabelText(`Dr. Ahsan, ${time}: How do I treat leaf blight?`)).toBeTruthy();
@@ -48,7 +49,7 @@ describe('ConsultationMessageBubble', () => {
       recommended_listing_id: 'l1',
       recommended_listing: { id: 'l1', title: 'Copper Fungicide', price: 850, unit: 'bottle' },
     };
-    await render(
+    await renderWithQuery(
       <ConsultationMessageBubble message={message} isOwn={false} senderName="Dr. Ahsan" attachmentUrls={{}} onPressRecommendation={() => {}} />,
     );
     expect(screen.getByRole('button', { name: 'Recommended listing: Copper Fungicide, Rs 850 per bottle' })).toBeTruthy();
@@ -66,7 +67,7 @@ describe('ConsultationMessageBubble', () => {
         unit: 'bottle',
       },
     };
-    await render(
+    await renderWithQuery(
       <ConsultationMessageBubble
         message={message}
         isOwn={false}
@@ -87,7 +88,7 @@ describe('ConsultationMessageBubble', () => {
       body: '',
       attachments: ['path/to/img.jpg'],
     };
-    await render(
+    await renderWithQuery(
       <ConsultationMessageBubble
         message={message}
         isOwn={true}
@@ -99,7 +100,7 @@ describe('ConsultationMessageBubble', () => {
   });
 
   it('says who wrote it, in words, as one stop with the time and the text', async () => {
-    await render(
+    await renderWithQuery(
       <ConsultationMessageBubble message={baseMessage} isOwn={false} senderName="Dr Ahsan" attachmentUrls={{}} />,
     );
     expect(screen.getByLabelText(/^Dr Ahsan, .*: How do I treat leaf blight\?$/)).toBeTruthy();
@@ -113,7 +114,7 @@ describe('ConsultationMessageBubble', () => {
       body: '',
       attachments: ['a.jpg', 'b.jpg'],
     };
-    await render(
+    await renderWithQuery(
       <ConsultationMessageBubble
         message={message}
         isOwn={false}

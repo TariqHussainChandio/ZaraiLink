@@ -6,11 +6,14 @@ import { focusManager, onlineManager, QueryClient, type Query } from '@tanstack/
 import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
 import { AppState, type AppStateStatus } from 'react-native';
 import { ENV } from '../config/env';
+import { i18n } from '../config/i18n';
 import { isApiError } from '../services/api/errors';
 import { useAuthStore } from '../state/authStore';
+import { useLanguageStore } from '../state/languageStore';
 import { useNetworkStore } from '../state/networkStore';
 import { forgetRememberedProfile } from '../state/rememberedProfile';
 import { logger } from '../utils/logger';
+import { shownLanguage } from './useLanguage';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -55,7 +58,55 @@ export function shouldPersist(query: Query): boolean {
   return query.state.status === 'success' && PERSISTED_ROOTS.has(query.queryKey[0]);
 }
 
-const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'zl-query-cache' });
+const diskPersister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'zl-query-cache' });
+
+// Bump to drop every persisted cache after a change in what the API returns.
+const CACHE_VERSION = 'v1';
+
+/** The buster the cache is written and read under: the version and the language shown (D21). The API answers in the
+ * request's language (`Accept-Language`), so a cache written in English must never be restored into an Urdu session, or
+ * the other way round. */
+export function cacheBuster(language = shownLanguage()): string {
+  return `${CACHE_VERSION}-${language}`;
+}
+
+/** How long a cold start waits for the saved language before restoring the cache with whatever the store holds. */
+const LANGUAGE_WAIT_MS = 2000;
+
+// Resolves once the language choice has been read from the device (or after LANGUAGE_WAIT_MS, so a storage failure
+// cannot keep the cache from ever restoring).
+function languageRead(): Promise<void> {
+  if (useLanguageStore.persist.hasHydrated()) return Promise.resolve();
+  return new Promise(resolve => {
+    const timer = setTimeout(done, LANGUAGE_WAIT_MS);
+    const unsubscribe = useLanguageStore.persist.onFinishHydration(done);
+    function done() {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    }
+  });
+}
+
+/** The disk persister, keyed by language. It writes the language-specific buster (cacheBuster) itself and checks it on
+ * restore, after the language choice has been read from the device: the library reads its own `buster` option when the
+ * provider mounts, which at a cold start is before that. A match is handed on under the plain version the library
+ * expects. */
+const persister: typeof diskPersister = {
+  persistClient: client => diskPersister.persistClient({ ...client, buster: cacheBuster() }),
+  restoreClient: async () => {
+    await languageRead();
+    const restored = await diskPersister.restoreClient();
+    // Written in the other language (or by an older build): the restore must not take it.
+    if (!restored) return undefined;
+    if (restored.buster !== cacheBuster()) {
+      await diskPersister.removeClient();
+      return undefined;
+    }
+    return { ...restored, buster: CACHE_VERSION };
+  },
+  removeClient: () => diskPersister.removeClient(),
+};
 
 /** The id of the user whose data the persisted cache holds; it outlives the session so a cold start can compare. */
 const CACHE_OWNER_KEY = 'zl-query-cache-owner';
@@ -76,10 +127,19 @@ async function wipeCache(keepUserId?: string): Promise<void> {
  * A session has started (sign-in or a restored session at launch). In-memory comparison alone misses the cold start:
  * the previous user may have signed out or expired while the app was closed, so the disk cache restored at launch can
  * still hold their inventory. The stored owner id catches that case.
+ *
+ * A cache with no owner is a guest's (or one already wiped), and its persisted reads are dropped too: a guest's reads
+ * were made in the guest's language, so an Urdu category name restored into an admin's English session could be saved
+ * back as the English name (the C3 verification). Only the persisted roots go, from memory and disk; whatever the new
+ * session has already read for itself stays. A cache this same account wrote survives, which keeps the dealer's offline
+ * inventory.
  */
 async function claimCache(userId: string): Promise<void> {
   const owner = await AsyncStorage.getItem(CACHE_OWNER_KEY);
-  if (owner !== null && owner !== userId) {
+  if (owner === null) {
+    queryClient.removeQueries({ predicate: query => PERSISTED_ROOTS.has(query.queryKey[0]) });
+    await persister.removeClient();
+  } else if (owner !== userId) {
     await wipeCache(userId);
   }
   await AsyncStorage.setItem(CACHE_OWNER_KEY, userId);
@@ -94,8 +154,8 @@ function reportWipeFailure(err: unknown): void {
 export const persistOptions: PersistQueryClientProviderProps['persistOptions'] = {
   persister,
   maxAge: 24 * HOUR,
-  // Bump to drop every persisted cache after a change in what the API returns.
-  buster: 'v1',
+  // The persister above writes and checks the language-specific buster (cacheBuster) itself.
+  buster: CACHE_VERSION,
   dehydrateOptions: { shouldDehydrateQuery: shouldPersist },
 };
 
@@ -187,9 +247,22 @@ export function connectQueryManagers(): () => void {
     }
   });
 
+  // D21: the API answers in the language of the request, so data read in the other language is fetched again (it stays
+  // on screen meanwhile, and offline it simply stays). A change of direction also restarts the app, which starts over.
+  let language = i18n.language;
+  const onLanguageChanged = (next: string) => {
+    if (next === language) return;
+    language = next;
+    queryClient
+      .invalidateQueries()
+      .catch((err: unknown) => logger.warn('queryClient: refetching after a language change failed', err));
+  };
+  i18n.on('languageChanged', onLanguageChanged);
+
   return () => {
     disposed = true;
     if (retry) clearTimeout(retry);
+    i18n.off('languageChanged', onLanguageChanged);
     subscription.remove();
     unsubscribeNetInfo();
     unsubscribeAuth();

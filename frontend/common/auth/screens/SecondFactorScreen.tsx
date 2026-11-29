@@ -5,6 +5,7 @@ import { useVerifySecondFactor } from '../hooks/mfa';
 import { useAuthStore } from '../../../state/authStore';
 import { AuthScreen } from '../components/AuthScreen';
 import { mapMfaErrorMessage } from './mapAuthError';
+import { useAuthText } from '../i18n/translations';
 
 /**
  * The second factor at sign-in, for anyone who turned on two-step verification in their Account (optional; the admin
@@ -12,6 +13,7 @@ import { mapMfaErrorMessage } from './mapAuthError';
  * the auth store picks up from its own listener.
  */
 export function SecondFactorScreen() {
+  const t = useAuthText();
   const signOut = useAuthStore(state => state.signOut);
   const verify = useVerifySecondFactor();
   const [code, setCode] = useState('');
@@ -22,16 +24,16 @@ export function SecondFactorScreen() {
   };
 
   return (
-    <AuthScreen title="Two-step verification" subtitle="Enter the 6-digit code from your authenticator app.">
+    <AuthScreen title={t('secondFactor.title')} subtitle={t('secondFactor.subtitle')}>
       <CodeField
-        label="Authentication code"
+        label={t('common.authenticationCode')}
         value={code}
         onChange={setCode}
         onComplete={submit}
-        error={verify.error ? mapMfaErrorMessage(verify.error, 'Could not verify the code. Try again.') : undefined}
+        error={verify.error ? mapMfaErrorMessage(verify.error, t('secondFactor.failed')) : undefined}
       />
-      <Button label="Verify" size="lg" onPress={() => submit(code)} loading={verify.isPending} disabled={code.length !== 6} />
-      <Button label="Sign out" variant="secondary" onPress={signOut} />
+      <Button label={t('common.verify')} size="lg" onPress={() => submit(code)} loading={verify.isPending} disabled={code.length !== 6} />
+      <Button label={t('common.signOut')} variant="secondary" onPress={signOut} />
     </AuthScreen>
   );
 }

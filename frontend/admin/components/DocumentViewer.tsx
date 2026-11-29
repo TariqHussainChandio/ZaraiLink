@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Banner, Button, PhotoViewer, Sheet, Spinner } from '../../common/components';
 import { useTheme, type Theme } from '../../theme';
 import { useApplicationDocumentLinks } from '../hooks/admin';
+import { useAdminText } from '../i18n/translations';
 
 interface ViewerDocument {
   id: string;
@@ -31,6 +32,7 @@ interface Props {
 export function DocumentViewer({ visible, onClose, role, applicantId, documents, startId }: Props) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
   const links = useApplicationDocumentLinks(role, applicantId, documents, visible);
 
   // While a fresh set is on its way, the previous one (from an earlier opening) is not shown: its links may have expired.
@@ -40,14 +42,14 @@ export function DocumentViewer({ visible, onClose, role, applicantId, documents,
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Opening documents">
+    <Sheet visible={visible} onClose={onClose} title={t('documentViewer.opening')}>
       <View style={styles.body}>
         {links.isError && !links.isFetching ? (
           <>
-            <Banner tone="danger" title="Couldn't open the documents">
-              The link may have expired, or the connection dropped.
+            <Banner tone="danger" title={t('documentViewer.failedTitle')}>
+              {t('documentViewer.failedBody')}
             </Banner>
-            <Button label="Get a new link" onPress={() => links.refetch()} />
+            <Button label={t('documentViewer.newLink')} onPress={() => links.refetch()} />
           </>
         ) : (
           <Spinner />

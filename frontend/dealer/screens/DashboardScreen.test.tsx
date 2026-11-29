@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { i18n } from '../../config/i18n';
 import { DealerDashboardScreen } from './DashboardScreen';
 import { renderWithProviders } from '../../testUtils/renderWithProviders';
 import { useAuthStore } from '../../state/authStore';
@@ -134,5 +135,28 @@ describe('DealerDashboardScreen (D20: the marketplace shop, and only that)', () 
     await renderWithProviders(<DealerDashboardScreen />);
     await screen.findByLabelText(/^Listings: 6/);
     expect(screen.queryByText('Add your business details')).toBeNull();
+  });
+});
+
+// D21: the dealer's shop in Urdu. Each test switches the language, and English comes back after it for the other suites.
+describe('DealerDashboardScreen in Urdu (D21)', () => {
+  beforeEach(async () => {
+    await act(() => i18n.changeLanguage('ur'));
+  });
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('labels the figures in Urdu, keeps the rupees and digits Western, and leaves typed names as they are', async () => {
+    (fetchDealerApplication as jest.Mock).mockResolvedValue(null);
+    await renderWithProviders(<DealerDashboardScreen />);
+    expect(await screen.findByLabelText(/^کل فروخت: Rs 50,000/)).toBeTruthy();
+    expect(screen.getByLabelText(/^روانگی باقی: 1/)).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'آپ کی دکان' })).toBeTruthy();
+    expect(screen.getByText('اپنے کاروبار کی تفصیل درج کریں')).toBeTruthy();
+    // The listing's title is what the dealer typed: it is never translated.
+    expect(screen.getByText('Sona Urea')).toBeTruthy();
+    expect(screen.getByText('40 یونٹ فروخت · Rs 30,000')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'نیا اشتہار' })).toBeTruthy();
   });
 });

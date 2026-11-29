@@ -6,7 +6,8 @@ import { Button, Card, PriceBreakdown, QueryState, ScreenScaffold, StatusBadge }
 import { ORDERS_ROUTES } from '../../constants/routes';
 import { useOrderPaymentContext } from '../../orders';
 import { usePayment } from '../hooks/payments';
-import { paymentMethodName } from '../methods';
+import { usePaymentsText } from '../i18n/translations';
+import { usePaymentMethodName } from '../methods';
 import { useTheme, type Theme } from '../../../theme';
 import type { Payment } from '../types/payments';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
@@ -14,12 +15,10 @@ import { formatRs } from '../../../utils/money';
 
 const TERMINAL_STATUSES: Payment['status'][] = ['successful', 'failed', 'cancelled', 'refunded'];
 
-/** What happens next, in words, for the method that was chosen. Cash is handed over on delivery and the seller records
- * it then; nothing here waits on money in a ZaraiLink account, because there is none (BR-11). */
-function nextStep(method: string): string {
-  return method === 'cod'
-    ? 'Pay the seller in cash when you receive the goods. The seller marks it paid then, and this screen updates.'
-    : 'The seller confirms once they have received your transfer, and this screen updates.';
+/** What happens next, in words, for the method that was chosen (an i18n key). Cash is handed over on delivery and the
+ * seller records it then; nothing here waits on money in a ZaraiLink account, because there is none (BR-11). */
+function nextStep(method: string): 'processing.codNext' | 'processing.transferNext' {
+  return method === 'cod' ? 'processing.codNext' : 'processing.transferNext';
 }
 
 /** Where a started payment waits for the seller to record it. A failed load shows a Banner with "Try again" instead of
@@ -27,6 +26,8 @@ function nextStep(method: string): string {
 export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps<'PaymentProcessing'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = usePaymentsText();
+  const paymentMethodName = usePaymentMethodName();
   const { paymentId } = route.params;
   const query = usePayment(paymentId);
   const payment = query.data;
@@ -58,7 +59,7 @@ export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps
 
   return (
     <ScreenScaffold>
-      <QueryState query={query} failureTitle="Couldn't load this payment">
+      <QueryState query={query} failureTitle={t('processing.loadFailed')}>
         {payment ? (
           <>
             <Card style={styles.card}>
@@ -71,15 +72,15 @@ export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps
                   subtotal={order.data.productSubtotal}
                   delivery={order.data.deliveryCharge}
                   total={payment.amount}
-                  payTo={order.data.sellerName ? `You pay ${order.data.sellerName} directly. ZaraiLink does not hold your money.` : undefined}
+                  payTo={order.data.sellerName ? t('shared.payTo', { name: order.data.sellerName }) : undefined}
                 />
               ) : (
                 <Text style={styles.amount}>{formatRs(payment.amount)}</Text>
               )}
             </Card>
-            <Text style={styles.next}>{nextStep(payment.method)}</Text>
-            <Button label="Back to order" onPress={backToOrder} />
-            <Button label="Check again" variant="secondary" loading={query.isFetching} onPress={() => refetch()} />
+            <Text style={styles.next}>{t(nextStep(payment.method))}</Text>
+            <Button label={t('shared.backToOrder')} onPress={backToOrder} />
+            <Button label={t('processing.checkAgain')} variant="secondary" loading={query.isFetching} onPress={() => refetch()} />
           </>
         ) : null}
       </QueryState>

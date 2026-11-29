@@ -27,7 +27,7 @@ export function RoleBadge({ role }: RoleBadgeProps) {
   return (
     <View style={[styles.badge, { backgroundColor: accent.soft }]}>
       <Icon color={accent.ink} size={theme.size.iconSm} />
-      <Text style={[styles.label, { color: accent.ink }]}>{ROLE_LABELS[role]}</Text>
+      <Text style={[styles.label, { color: accent.ink }]}>{theme.fitText(ROLE_LABELS[role])}</Text>
     </View>
   );
 }

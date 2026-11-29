@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { HOME_ROUTES, MARKETPLACE_ROUTES } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { useAuthStore } from '../../state/authStore';
 import { EmptyState } from '../../common/components';
 import { HomeDashboardScreen } from '../HomeDashboardScreen';
@@ -68,10 +69,11 @@ const Stack = createNativeStackNavigator<HomeStackParamList>();
  * tree), but the branch is exhaustive rather than defaulting silently to Farmer, so a future
  * caller can't land here and see the wrong role's analytics without at least a visible signal. */
 function RoleAwareAnalyticsScreen() {
+  const t = useCommonText();
   const role = useAuthStore(state => state.role);
   if (role === 'dealer') return <DealerAnalyticsScreen />;
   if (role === 'farmer') return <FarmerAnalyticsScreen />;
-  return <EmptyState title="Analytics unavailable" description="Analytics isn't available for this role." />;
+  return <EmptyState title={t('nav.analyticsUnavailable')} description={t('nav.analyticsUnavailableDescription')} />;
 }
 
 /** D20: a dealer reads the inventory system's stock alerts in the same list as the shop's notifications, above them. */
@@ -87,73 +89,74 @@ const HOME_STACK_OPTIONS = stackOptionsWithActions({ [HOME_ROUTES.Dashboard]: ho
 
 // Renders the Home tab's screens with their app-bar actions.
 export function HomeNavigator() {
+  const t = useCommonText();
   return (
     <Stack.Navigator screenOptions={HOME_STACK_OPTIONS}>
       <Stack.Screen
         name={HOME_ROUTES.Dashboard}
         component={HomeDashboardScreen}
         // D20: the photo and the person's name side by side in the bar (useNameTitle sets the name).
-        options={{ title: 'Home', headerLargeTitle: false }}
+        options={{ title: t('nav.home'), headerLargeTitle: false }}
       />
       <Stack.Screen
         name={HOME_ROUTES.Notifications}
         component={RoleAwareNotificationsScreen}
-        options={{ title: 'Notifications' }}
+        options={{ title: t('nav.notifications') }}
       />
       <Stack.Screen
         name={HOME_ROUTES.MyListings}
         component={MyListingsScreen}
-        options={{ title: 'My listings' }}
+        options={{ title: t('nav.myListings') }}
       />
       <Stack.Screen
         name={HOME_ROUTES.FarmList}
         component={FarmListScreen}
-        options={{ title: 'Farms' }}
+        options={{ title: t('nav.farms') }}
       />
       <Stack.Screen
         name={HOME_ROUTES.FarmDetail}
         component={FarmDetailScreen}
-        options={{ title: 'Farm' }}
+        options={{ title: t('nav.farm') }}
       />
       <Stack.Screen
         name={HOME_ROUTES.CreateFarm}
         component={CreateFarmScreen}
-        options={{ title: 'New farm' }}
+        options={{ title: t('nav.newFarm') }}
       />
       <Stack.Screen
         name={HOME_ROUTES.CropList}
         component={CropListScreen}
-        options={{ title: 'Crops' }}
+        options={{ title: t('nav.crops') }}
       />
       <Stack.Screen
         name={HOME_ROUTES.AddCrop}
         component={AddCropScreen}
-        options={({ route }) => ({ title: route.params.cropId ? 'Edit crop' : 'Add crop' })}
+        options={({ route }) => ({ title: route.params.cropId ? t('nav.editCrop') : t('nav.addCrop') })}
       />
       <Stack.Screen
         name={HOME_ROUTES.DiseaseAdvisory}
         component={DiseaseUploadScreen}
-        options={{ title: 'Check a sick plant' }}
+        options={{ title: t('nav.checkASickPlant') }}
       />
       <Stack.Screen
         name={HOME_ROUTES.DiseaseProcessing}
         component={DiseaseProcessingScreen}
-        options={{ title: 'Checking the photo', headerBackVisible: false }}
+        options={{ title: t('nav.checkingThePhoto'), headerBackVisible: false }}
       />
       <Stack.Screen
         name={HOME_ROUTES.DiseaseResult}
         component={DiseaseResultScreen}
-        options={{ title: 'Scan result' }}
+        options={{ title: t('nav.scanResult') }}
       />
-      <Stack.Screen name={MARKETPLACE_ROUTES.ListingDetail} component={ListingDetailScreen} options={{ title: 'Listing' }} />
-      <Stack.Screen name={MARKETPLACE_ROUTES.EditListing} component={EditListingScreen} options={{ title: 'Edit listing' }} />
-      <Stack.Screen name={MARKETPLACE_ROUTES.SellerProfile} component={SellerProfileScreen} options={{ title: 'Seller' }} />
-      <Stack.Screen name={HOME_ROUTES.Wishlist} component={WishlistScreen} options={{ title: 'Wishlist' }} />
-      <Stack.Screen name={HOME_ROUTES.BusinessDetails} component={BusinessDetailsScreen} options={{ title: 'Business details' }} />
+      <Stack.Screen name={MARKETPLACE_ROUTES.ListingDetail} component={ListingDetailScreen} options={{ title: t('nav.listing') }} />
+      <Stack.Screen name={MARKETPLACE_ROUTES.EditListing} component={EditListingScreen} options={{ title: t('nav.editListing') }} />
+      <Stack.Screen name={MARKETPLACE_ROUTES.SellerProfile} component={SellerProfileScreen} options={{ title: t('nav.seller') }} />
+      <Stack.Screen name={HOME_ROUTES.Wishlist} component={WishlistScreen} options={{ title: t('nav.wishlist') }} />
+      <Stack.Screen name={HOME_ROUTES.BusinessDetails} component={BusinessDetailsScreen} options={{ title: t('nav.businessDetails') }} />
       <Stack.Screen
         name={HOME_ROUTES.Analytics}
         component={RoleAwareAnalyticsScreen}
-        options={{ title: 'Analytics' }}
+        options={{ title: t('nav.analytics') }}
       />
     </Stack.Navigator>
   );

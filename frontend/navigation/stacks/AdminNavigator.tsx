@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ArrowLeft } from 'lucide-react-native';
 import React from 'react';
-import { AdminMenuBar } from '../../admin';
+import { AdminMenuBar, useAdminText } from '../../admin';
 import { AiActivityScreen } from '../../admin/screens/AiActivityScreen';
 import { AdminAnalyticsScreen } from '../../admin/screens/AnalyticsScreen';
 import { ApplicationDetailScreen } from '../../admin/screens/ApplicationDetailScreen';
@@ -29,6 +29,7 @@ import { UserManagementScreen } from '../../admin/screens/UserManagementScreen';
 import { ADMIN_HOME_ROUTES, ADMIN_TABS } from '../../common/constants/routes';
 import { NotificationListScreen } from '../../common/notifications/screens/NotificationListScreen';
 import { IconButton } from '../../common/components';
+import { useCommonText } from '../../config/commonText';
 import { RoleScopeProvider } from '../../theme';
 import { notificationsAction, profileAction } from '../headerActions';
 import { stackOptionsWithActions } from '../stackHeader';
@@ -74,7 +75,9 @@ const menuBar = () => <AdminMenuBar />;
 // App-bar button that returns to the admin Overview tab.
 function BackToOverview() {
   const tabs = useNavigation().getParent<BottomTabNavigationProp<AdminTabParamList>>();
-  return <IconButton icon={ArrowLeft} label="Back to the Overview" onPress={() => tabs?.navigate(ADMIN_TABS.Home)} />;
+  // The same words as the Account's Back (ProfileNavigator), from the shared text.
+  const t = useCommonText();
+  return <IconButton icon={ArrowLeft} label={t('nav.backToOverview')} onPress={() => tabs?.navigate(ADMIN_TABS.Home)} />;
 }
 // Render function for the Back to Overview button.
 const backToOverview = () => <BackToOverview />;
@@ -101,61 +104,65 @@ function AdminProfileNavigator() {
 
 // Stack for the Overview tab: dashboard, analytics, notifications and AI screens.
 function OverviewNavigator() {
+  const t = useAdminText();
   return (
     <Stack.Navigator screenOptions={OVERVIEW_STACK_OPTIONS}>
       <Stack.Screen
         name={ADMIN_HOME_ROUTES.Dashboard}
         component={AdminDashboardScreen}
-        options={{ title: 'Overview', headerLargeTitle: false }}
+        options={{ title: t('titles.overview'), headerLargeTitle: false }}
       />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.Analytics} component={AdminAnalyticsScreen} options={{ title: 'Analytics' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.Notifications} component={NotificationListScreen} options={{ title: 'Notifications' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.AiActivity} component={AiActivityScreen} options={{ title: 'AI activity' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.DiseaseKnowledge} component={DiseaseKnowledgeScreen} options={{ title: 'Disease knowledge' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.DiseaseKnowledgeEdit} component={DiseaseKnowledgeEditScreen} options={{ title: 'Edit entry' }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.Analytics} component={AdminAnalyticsScreen} options={{ title: t('titles.analytics') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.Notifications} component={NotificationListScreen} options={{ title: t('titles.notifications') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.AiActivity} component={AiActivityScreen} options={{ title: t('titles.aiActivity') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.DiseaseKnowledge} component={DiseaseKnowledgeScreen} options={{ title: t('titles.diseaseKnowledge') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.DiseaseKnowledgeEdit} component={DiseaseKnowledgeEditScreen} options={{ title: t('titles.editEntry') }} />
     </Stack.Navigator>
   );
 }
 
 // Approvals (A3b; SRDS §12): dealer and expert applications, each read with its documents before the decision.
 function ApprovalsNavigator() {
+  const t = useAdminText();
   return (
     <Stack.Navigator screenOptions={APPROVALS_STACK_OPTIONS}>
-      <Stack.Screen name={ADMIN_HOME_ROUTES.Approvals} component={ApprovalsScreen} options={{ title: 'Approvals' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.ApplicationDetail} component={ApplicationDetailScreen} options={{ title: 'Application' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.RequiredDocuments} component={RequiredDocumentsScreen} options={{ title: 'Required documents' }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.Approvals} component={ApprovalsScreen} options={{ title: t('titles.approvals') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.ApplicationDetail} component={ApplicationDetailScreen} options={{ title: t('titles.application') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.RequiredDocuments} component={RequiredDocumentsScreen} options={{ title: t('titles.requiredDocuments') }} />
     </Stack.Navigator>
   );
 }
 
 // Moderation: users, listings, reports, orders, consultations, reviews and the admin-managed lists, from one hub (SRDS §14).
 function ModerationNavigator() {
+  const t = useAdminText();
   return (
     <Stack.Navigator screenOptions={MODERATION_STACK_OPTIONS}>
-      <Stack.Screen name={ADMIN_HOME_ROUTES.ModerationHub} component={ModerationScreen} options={{ title: 'Moderation' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.UserManagement} component={UserManagementScreen} options={{ title: 'Users' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.ListingModeration} component={ListingModerationScreen} options={{ title: 'Listings' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.Reports} component={ReportsScreen} options={{ title: 'Reports' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.Orders} component={PlatformOrdersScreen} options={{ title: 'Orders' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.OrderDetail} component={AdminOrderDetailScreen} options={{ title: 'Order' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.ConsultationModeration} component={ConsultationModerationScreen} options={{ title: 'Consultations' }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.ModerationHub} component={ModerationScreen} options={{ title: t('titles.moderation') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.UserManagement} component={UserManagementScreen} options={{ title: t('titles.users') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.ListingModeration} component={ListingModerationScreen} options={{ title: t('titles.listings') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.Reports} component={ReportsScreen} options={{ title: t('titles.reports') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.Orders} component={PlatformOrdersScreen} options={{ title: t('titles.orders') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.OrderDetail} component={AdminOrderDetailScreen} options={{ title: t('titles.order') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.ConsultationModeration} component={ConsultationModerationScreen} options={{ title: t('titles.consultations') }} />
       <Stack.Screen
         name={ADMIN_HOME_ROUTES.ConsultationModerationDetail}
         component={ConsultationModerationDetailScreen}
-        options={{ title: 'Consultation' }}
+        options={{ title: t('titles.consultation') }}
       />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.ReviewModeration} component={ReviewModerationScreen} options={{ title: 'Reviews' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.Categories} component={CategoryManagementScreen} options={{ title: 'Categories' }} />
-      <Stack.Screen name={ADMIN_HOME_ROUTES.ReferenceData} component={ReferenceDataScreen} options={{ title: 'Reference data' }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.ReviewModeration} component={ReviewModerationScreen} options={{ title: t('titles.reviews') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.Categories} component={CategoryManagementScreen} options={{ title: t('titles.categories') }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.ReferenceData} component={ReferenceDataScreen} options={{ title: t('titles.referenceData') }} />
     </Stack.Navigator>
   );
 }
 
 // Audit: every admin action, logged (BR-15).
 function AuditNavigator() {
+  const t = useAdminText();
   return (
     <Stack.Navigator screenOptions={AUDIT_STACK_OPTIONS}>
-      <Stack.Screen name={ADMIN_HOME_ROUTES.AuditLogs} component={AuditLogScreen} options={{ title: 'Audit' }} />
+      <Stack.Screen name={ADMIN_HOME_ROUTES.AuditLogs} component={AuditLogScreen} options={{ title: t('titles.audit') }} />
     </Stack.Navigator>
   );
 }
@@ -174,33 +181,34 @@ const Tab = createBottomTabNavigator<AdminTabParamList>();
 // bottom bar; the Menu bar under each area's app bar (AdminMenu) reaches every admin screen. They stay tabs, so each area
 // keeps its own stack and Back, and the menu's links (navigateInTab) work as before.
 export function AdminNavigator() {
+  const t = useAdminText();
   return (
     <RoleScopeProvider scope="admin">
       <Tab.Navigator tabBar={renderNoTabBar} screenOptions={{ headerShown: false }}>
         <Tab.Screen
           name={ADMIN_TABS.Home}
           component={OverviewNavigator}
-          options={{ title: 'Overview' }}
+          options={{ title: t('titles.overview') }}
         />
         <Tab.Screen
           name={ADMIN_TABS.Approvals}
           component={ApprovalsNavigator}
-          options={{ title: 'Approvals' }}
+          options={{ title: t('titles.approvals') }}
         />
         <Tab.Screen
           name={ADMIN_TABS.Moderation}
           component={ModerationNavigator}
-          options={{ title: 'Moderation' }}
+          options={{ title: t('titles.moderation') }}
         />
         <Tab.Screen
           name={ADMIN_TABS.Audit}
           component={AuditNavigator}
-          options={{ title: 'Audit' }}
+          options={{ title: t('titles.audit') }}
         />
         <Tab.Screen
           name={ADMIN_TABS.Profile}
           component={AdminProfileNavigator}
-          options={{ title: 'Account' }}
+          options={{ title: t('titles.account') }}
         />
       </Tab.Navigator>
     </RoleScopeProvider>

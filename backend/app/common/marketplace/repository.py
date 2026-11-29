@@ -15,7 +15,8 @@ from app.database.supabase_client import get_public_client, get_user_scoped_clie
 # owner reads profiles_public (20260923080100_profiles_public_view.sql), not profiles directly —
 # profiles' own RLS only lets a caller see their own row, so a buyer browsing listings could never
 # see any seller's name otherwise (confirmed live: this returned "owner": null for every listing).
-LISTING_SELECT = "*, category:categories(id,name,slug), owner:profiles_public(id,full_name,avatar_url)"
+# The category's `name_ur` comes beside `name` so the service can answer in the request's language (D21).
+LISTING_SELECT = "*, category:categories(id,name,name_ur,slug), owner:profiles_public(id,full_name,avatar_url)"
 PAGE_SIZE = 20
 
 logger = logging.getLogger(__name__)
@@ -134,7 +135,8 @@ async def fetch_filter_option_rows() -> tuple[list[dict], dict | None, dict | No
     return locations, next(iter(as_rows(lowest)), None), next(iter(as_rows(highest)), None)
 
 
-# Reads all categories, sorted by name.
+# Reads all categories, sorted by their English name: the order and the pages stay the same in both languages. `*`
+# brings `name_ur` beside `name`; the service picks one (D21).
 async def fetch_categories() -> list[dict]:
     response = await get_public_client().table("categories").select("*").order("name").range(*page_range()).execute()
     return as_rows(response)

@@ -1,15 +1,14 @@
 // Inventory: shared mutation hook that refuses writes while offline.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNetworkStore } from '../../state/networkStore';
+import { inventoryText } from '../i18n/translations';
 import { inventoryKeys } from './keys';
-
-/** Shown when a change is attempted without a connection. */
-const OFFLINE_WRITE_MESSAGE = "You're offline — this change wasn't saved.";
 
 /** A write refused on the device because there is no connection; nothing was sent, so nothing can be half-applied. */
 class OfflineWriteError extends Error {
   constructor() {
-    super(OFFLINE_WRITE_MESSAGE);
+    // Shown when a change is attempted without a connection; worded when the write is refused, in that moment's language.
+    super(inventoryText('errors.offlineWrite'));
     this.name = 'OfflineWriteError';
   }
 }

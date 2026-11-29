@@ -5,6 +5,7 @@ from postgrest.exceptions import APIError
 
 from app.auth.dependencies import AuthenticatedUser
 from app.common.errors import AppHTTPException
+from app.common.language import Language, pick
 from app.common.marketplace import repository as repo
 
 FOREIGN_PRODUCT = "You can link only your own inventory product"
@@ -109,8 +110,31 @@ async def fetch_filter_options() -> dict:
     }
 
 
-# Lists all categories.
-async def fetch_categories() -> list[dict]:
+def _category_in(category: dict, language: Language) -> dict:
+    """The category with `name` in the request's language (D21): the Urdu name replaces the English one in the same
+    field when there is one, so the response shape is the same in both languages. `name_ur` stays out of the answer
+    (the response models drop it). Only the text changes: filtering and linking use the id and the slug, never the
+    name, so a translated name cannot break a filter."""
+    return {**category, "name": pick(category["name"], category.get("name_ur"), language)}
+
+
+def listings_in(listings: list[dict], language: Language) -> list[dict]:
+    """Browse, detail and moderation listings with their embedded category name in the request's language (D21)."""
+    for listing in listings:
+        if isinstance(listing.get("category"), dict):
+            listing["category"] = _category_in(listing["category"], language)
+    return listings
+
+
+# Lists all categories, each name in the given language (D21). Everyone reads the request's language, the admin
+# included (D21 amendment, 2026-11-28): the admin's edit form reads `fetch_categories_raw` instead, so a translated
+# name never reaches the English `name` column.
+async def fetch_categories(language: Language = "en") -> list[dict]:
+    return [_category_in(category, language) for category in await repo.fetch_categories()]
+
+
+# The admin edit form's read: every category with `name` and `name_ur` untranslated (D21 amendment).
+async def fetch_categories_raw() -> list[dict]:
     return await repo.fetch_categories()
 
 
@@ -190,9 +214,9 @@ async def update_listing_status(user: AuthenticatedUser, listing_id: str, status
     # The audit row is written atomically by the database (20261023080000).
 
 
-# Lists all listings for admin moderation.
-async def fetch_all_listings_for_moderation(user: AuthenticatedUser) -> list[dict]:
-    return _for_viewer(await repo.fetch_all_listings_for_moderation(user.access_token), user)
+# Lists all listings for admin moderation, the category names in the admin's language (D21 amendment).
+async def fetch_all_listings_for_moderation(user: AuthenticatedUser, language: Language = "en") -> list[dict]:
+    return listings_in(_for_viewer(await repo.fetch_all_listings_for_moderation(user.access_token), user), language)
 
 
 # Records a listing view.

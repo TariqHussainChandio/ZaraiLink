@@ -3,9 +3,10 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { House, LayoutDashboard, MessageCircle, Package, Receipt, ShoppingCart, Sprout, Store, User } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { APP_TABS } from '../../common/constants/routes';
 import type { Role } from '../../common/constants/roles';
+import { useCommonText } from '../../config/commonText';
 import { InventoryNavigator } from '../../inventory';
 import { useAuthStore } from '../../state/authStore';
 import { useCheckoutIntent } from '../../state/checkoutIntentStore';
@@ -39,18 +40,27 @@ export type MarketRootParamList = {
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 
-const HOME_TAB = tabOptions('Home', House);
-const MARKET_TAB = tabOptions('Market', Store);
-const ORDERS_TAB = tabOptions('Orders', Receipt);
-const MESSAGES_TAB = tabOptions('Messages', MessageCircle);
-// D20: one Account tab, the same word and mark for every role.
-const ACCOUNT_TAB = tabOptions('Account', User);
-// D20, the buyer: Dashboard · Market · Cart · Orders · Account.
-const DASHBOARD_TAB = tabOptions('Dashboard', LayoutDashboard);
-const CART_TAB = tabOptions('Cart', ShoppingCart);
-// D20, the farmer: plain pictures with short words, drawn large (renderLargeTabBar).
-const FARMER_ORDERS_TAB = tabOptions('Orders', Package);
-const PLANT_DOCTOR_TAB = tabOptions('AI', Sprout);
+// The tabs' titles and icons, in the language shown (D21); built once per language, not on every render.
+function useMarketTabOptions() {
+  const t = useCommonText();
+  return useMemo(
+    () => ({
+      HOME_TAB: tabOptions(t('nav.home'), House),
+      MARKET_TAB: tabOptions(t('nav.market'), Store),
+      ORDERS_TAB: tabOptions(t('nav.orders'), Receipt),
+      MESSAGES_TAB: tabOptions(t('nav.messages'), MessageCircle),
+      // D20: one Account tab, the same word and mark for every role.
+      ACCOUNT_TAB: tabOptions(t('nav.account'), User),
+      // D20, the buyer: Dashboard · Market · Cart · Orders · Account.
+      DASHBOARD_TAB: tabOptions(t('nav.dashboard'), LayoutDashboard),
+      CART_TAB: tabOptions(t('nav.cart'), ShoppingCart),
+      // D20, the farmer: plain pictures with short words, drawn large (renderLargeTabBar).
+      FARMER_ORDERS_TAB: tabOptions(t('nav.orders'), Package),
+      PLANT_DOCTOR_TAB: tabOptions(t('nav.ai'), Sprout),
+    }),
+    [t],
+  );
+}
 
 const Root = createNativeStackNavigator<MarketRootParamList>();
 type MarketRole = Extract<Role, 'farmer' | 'buyer' | 'dealer'>;
@@ -71,22 +81,23 @@ function MarketTabs({ role }: { role: MarketRole }) {
   const [resumeCheckout] = useState(() => useCheckoutIntent.getState().pending);
   const resumeTab = role === 'buyer' ? APP_TABS.Cart : APP_TABS.Marketplace;
   const farmer = role === 'farmer';
+  const tabs = useMarketTabOptions();
   return (
     <Tab.Navigator
       tabBar={farmer ? renderLargeTabBar : renderTabBar}
       screenOptions={{ headerShown: false }}
       initialRouteName={resumeCheckout ? resumeTab : APP_TABS.Home}
     >
-      <Tab.Screen name={APP_TABS.Home} component={HomeNavigator} options={role === 'buyer' ? DASHBOARD_TAB : HOME_TAB} />
-      <Tab.Screen name={APP_TABS.Marketplace} component={MarketplaceNavigator} options={MARKET_TAB} />
-      {role === 'buyer' ? <Tab.Screen name={APP_TABS.Cart} component={CartNavigator} options={CART_TAB} /> : null}
-      <Tab.Screen name={APP_TABS.Orders} component={OrdersNavigator} options={farmer ? FARMER_ORDERS_TAB : ORDERS_TAB} />
-      {role === 'dealer' ? <Tab.Screen name={APP_TABS.Messages} component={MessagingNavigator} options={MESSAGES_TAB} /> : null}
-      {farmer ? <Tab.Screen name={APP_TABS.Consultations} component={ConsultationsNavigator} options={PLANT_DOCTOR_TAB} /> : null}
+      <Tab.Screen name={APP_TABS.Home} component={HomeNavigator} options={role === 'buyer' ? tabs.DASHBOARD_TAB : tabs.HOME_TAB} />
+      <Tab.Screen name={APP_TABS.Marketplace} component={MarketplaceNavigator} options={tabs.MARKET_TAB} />
+      {role === 'buyer' ? <Tab.Screen name={APP_TABS.Cart} component={CartNavigator} options={tabs.CART_TAB} /> : null}
+      <Tab.Screen name={APP_TABS.Orders} component={OrdersNavigator} options={farmer ? tabs.FARMER_ORDERS_TAB : tabs.ORDERS_TAB} />
+      {role === 'dealer' ? <Tab.Screen name={APP_TABS.Messages} component={MessagingNavigator} options={tabs.MESSAGES_TAB} /> : null}
+      {farmer ? <Tab.Screen name={APP_TABS.Consultations} component={ConsultationsNavigator} options={tabs.PLANT_DOCTOR_TAB} /> : null}
       <Tab.Screen
         name={APP_TABS.Profile}
         component={ProfileNavigator}
-        options={ACCOUNT_TAB}
+        options={tabs.ACCOUNT_TAB}
       />
     </Tab.Navigator>
   );

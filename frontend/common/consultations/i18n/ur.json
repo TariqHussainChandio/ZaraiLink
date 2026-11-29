@@ -1,0 +1,174 @@
+{
+  "shared": {
+    "decline": "انکار کریں",
+    "accept": "قبول کریں",
+    "unknown": "نامعلوم",
+    "expert": "ماہر",
+    "theRequester": "درخواست دینے والا",
+    "diagnosis": "تشخیص",
+    "recommendations": "سفارشات",
+    "reviews": "ریویوز",
+    "comment": "تبصرہ",
+    "writeReview": "ریویو لکھیں",
+    "submitReview": "ریویو جمع کریں",
+    "reviewFailed": "آپ کا ریویو جمع نہیں ہو سکا",
+    "addPhoto": "تصویر شامل کریں",
+    "removePhoto": "تصویر {{number}} ہٹائیں",
+    "photoOf": "تصویر {{number}} از {{count}}",
+    "photoOfFrom": "{{name}} کی تصویر {{number}} از {{count}}",
+    "photoHint": "تصویر پوری اسکرین پر کھولتا ہے",
+    "photos_one": "{{count}} تصویر",
+    "photos_other": "{{count}} تصاویر"
+  },
+  "priority": {
+    "high": "زیادہ ترجیح",
+    "medium": "درمیانی ترجیح",
+    "low": "کم ترجیح"
+  },
+  "assessmentSheet": {
+    "chooseVerdict": "اپنا فیصلہ چنیں",
+    "enterDiagnosis": "اپنی تشخیص لکھیں",
+    "saved": "جائزہ محفوظ ہو گیا",
+    "title": "جائزہ شامل کریں",
+    "verdictLabel": "AI کے نتیجے پر آپ کا فیصلہ",
+    "failed": "جائزہ محفوظ نہیں ہو سکا",
+    "save": "جائزہ محفوظ کریں"
+  },
+  "aiCard": {
+    "confident": "پُراعتماد",
+    "low": "کم اعتماد",
+    "noDisease": "AI کو بیماری کی کوئی علامت نہیں ملی",
+    "photoLabel": "پودے کی تصویر جس کا AI نے جائزہ لیا",
+    "title": "AI کا جائزہ",
+    "finding": "AI کا نتیجہ: {{finding}}",
+    "crop": "فصل: {{crop}}",
+    "confidence": "{{band}} ({{percent}})",
+    "symptoms": "علامات",
+    "advisory": "AI کا مشورہ"
+  },
+  "aiSuggestion": {
+    "title": "AI کی تجویز، ماہر کا جائزہ نہیں",
+    "likely": "{{label}}، غالب امکان ({{percent}}%)",
+    "notSure": "{{label}}، یقینی نہیں ({{percent}}%)"
+  },
+  "caseCard": {
+    "label": "{{subject}}، کیس کی تفصیل",
+    "hide": "تفصیل چھپاتا ہے",
+    "show": "تفصیل دکھاتا ہے",
+    "with": "{{name}} کے ساتھ",
+    "withCrop": "{{name}} کے ساتھ · {{crop}}",
+    "description": "{{name}} کی بیان کردہ تفصیل"
+  },
+  "card": {
+    "from": "{{name}} کی طرف سے",
+    "crop": "فصل {{crop}}"
+  },
+  "bubble": {
+    "stillLoading": "{{label}}، ابھی لوڈ ہو رہی ہے",
+    "recommended": "تجویز کردہ اشتہار: {{title}}، {{price}} فی {{unit}}"
+  },
+  "assessmentPanel": {
+    "title": "ماہر کا جائزہ",
+    "by": "از {{name}}",
+    "none": "ماہر نے ابھی جائزہ نہیں دیا۔"
+  },
+  "expertCard": {
+    "hint": "ماہر کا پروفائل کھولتا ہے"
+  },
+  "list": {
+    "active": "جاری",
+    "resolved": "حل شدہ",
+    "expertNone": "ابھی مشورے کی کوئی درخواست نہیں",
+    "none": "ابھی کوئی مشورہ نہیں",
+    "expertNoneDescription": "کسانوں اور خریداروں کی درخواستیں یہاں نظر آئیں گی۔",
+    "noneDescription": "مدد کے لیے تصدیق شدہ ماہرین دیکھیں اور کسی سے پوچھیں۔",
+    "findExpert": "ماہر تلاش کریں",
+    "nothingActive": "اس وقت کچھ جاری نہیں",
+    "nothingResolved": "ابھی کچھ حل نہیں ہوا",
+    "chooseResolved": "مکمل مشورے دیکھنے کے لیے 'حل شدہ' چنیں۔",
+    "finishedHere": "مکمل مشورے یہاں نظر آئیں گے۔",
+    "loadFailed": "مشورے لوڈ نہیں ہو سکے"
+  },
+  "experts": {
+    "seeEvery": "تمام ماہرین دیکھنے کے لیے ٹیپ کریں",
+    "noneFor": "{{name}} کے لیے ابھی کوئی تصدیق شدہ ماہر نہیں",
+    "noneForDescription": "ہر تصدیق شدہ ماہر پھر بھی آپ کی تصاویر دیکھ سکتا ہے۔",
+    "seeAll": "تمام ماہرین دیکھیں",
+    "none": "ابھی کوئی تصدیق شدہ ماہر نہیں",
+    "noneDescription": "دستیاب ماہرین کے لیے جلد دوبارہ دیکھیں۔",
+    "loadFailed": "ماہرین لوڈ نہیں ہو سکے"
+  },
+  "profile": {
+    "loadFailed": "اس ماہر کی معلومات لوڈ نہیں ہو سکیں",
+    "notFound": "ماہر نہیں ملا",
+    "notFoundDescription": "ہو سکتا ہے یہ ماہر اب دستیاب نہ ہو۔",
+    "specializations": "مہارتیں",
+    "qualifications": "تعلیمی قابلیت",
+    "experience": "تجربہ",
+    "about": "تعارف",
+    "ask": "ماہر سے پوچھیں"
+  },
+  "request": {
+    "low": "کم",
+    "medium": "درمیانی",
+    "high": "زیادہ",
+    "enterSubject": "موضوع لکھیں",
+    "sentNoPhotos": "درخواست بھیج دی گئی، لیکن تصاویر اپ لوڈ نہیں ہوئیں۔ انہیں کیس میں بھیج دیں۔",
+    "sentTo": "درخواست {{name}} کو بھیج دی گئی",
+    "sent": "درخواست بھیج دی گئی",
+    "send": "درخواست بھیجیں",
+    "failed": "آپ کی درخواست نہیں بھیجی جا سکی",
+    "aiAttached": "AI رپورٹ منسلک ہے",
+    "aiAttachedMeta": "ماہر AI کا نتیجہ دیکھ کر اپنا جائزہ دے گا۔",
+    "scanPhoto": "آپ کے اسکین کی تصویر",
+    "scanPhotoCaption": "آپ کے اسکین کی تصویر (AI رپورٹ کے ساتھ منسلک)",
+    "subject": "موضوع",
+    "crop": "فصل (اختیاری)",
+    "farm": "فارم (اختیاری)",
+    "describe": "مسئلہ بیان کریں",
+    "describeHelper": "آپ کو کیا نظر آ رہا ہے؟ کب سے؟",
+    "urgency": "یہ کتنا ضروری ہے؟",
+    "photos": "تصاویر (اختیاری)"
+  },
+  "detail": {
+    "closedReason": {
+      "closed": "درخواست دینے والے نے یہ مشورہ بند کر دیا۔ اب مزید کچھ نہیں بھیجا جا سکتا۔",
+      "rejected": "ماہر نے یہ درخواست قبول نہیں کی۔ اب مزید کچھ نہیں بھیجا جا سکتا۔",
+      "cancelled": "درخواست دینے والے نے یہ درخواست منسوخ کر دی۔ اب مزید کچھ نہیں بھیجا جا سکتا۔",
+      "expired": "اس درخواست کا جواب نہیں آیا اور یہ ختم ہو گئی۔ اب مزید کچھ نہیں بھیجا جا سکتا۔"
+    },
+    "nothingMore": "اب مزید کچھ نہیں بھیجا جا سکتا۔",
+    "otherPerson": "دوسرا فرد",
+    "theExpert": "ماہر",
+    "updateFailed": "مشورہ اپ ڈیٹ نہیں ہو سکا۔ {{reason}}",
+    "messageFailed": "پیغام نہیں بھیجا جا سکا۔ {{reason}}",
+    "recommendationSent": "تجویز بھیج دی گئی",
+    "recommend": "کوئی پروڈکٹ تجویز کریں",
+    "startWorking": "کام شروع کریں",
+    "markResolved": "حل شدہ کا نشان لگائیں",
+    "cancelRequest": "درخواست منسوخ کریں",
+    "close": "مشورہ بند کریں",
+    "closedTitle": "یہ مشورہ بند ہو چکا ہے",
+    "addAssessment": "جائزہ شامل کریں",
+    "yourReview": "آپ کا ریویو",
+    "reviewFrom": "{{name}} کا ریویو",
+    "messagesFailed": "پیغامات لوڈ نہیں ہو سکے",
+    "tryAgain": "دوبارہ کوشش کریں",
+    "loadFailed": "یہ مشورہ لوڈ نہیں ہو سکا",
+    "you": "آپ",
+    "youLower": "آپ",
+    "declineTitle": "یہ درخواست مسترد کریں؟",
+    "declineMessage": "{{name}} کو بتا دیا جائے گا کہ آپ نے انکار کیا۔ یہ واپس نہیں ہو سکتا۔",
+    "declineRequest": "درخواست مسترد کریں",
+    "keepRequest": "درخواست رہنے دیں",
+    "cancelTitle": "یہ درخواست منسوخ کریں؟",
+    "cancelMessage": "{{name}} کو بتا دیا جائے گا کہ آپ نے اسے منسوخ کیا۔ یہ واپس نہیں ہو سکتا۔",
+    "sendRecommendation": "تجویز بھیجیں",
+    "recommendFailed": "تجویز نہیں بھیجی جا سکی",
+    "noProducts": "تجویز کے لیے کوئی پروڈکٹ نہیں",
+    "noProductsDescription": "بیچنے والوں کے شائع کردہ اشتہار یہاں نظر آئیں گے۔",
+    "productsFailed": "پروڈکٹس لوڈ نہیں ہو سکیں",
+    "selected": "{{title}}، منتخب",
+    "rateTitle": "اس مشورے کی ریٹنگ دیں"
+  }
+}

@@ -55,15 +55,19 @@ export function renderWithProviders(
   );
 }
 
-/** For components that read through the query hooks but do not need navigation (forms, filter bars, cards). */
+/** For components that read through the query hooks but do not need navigation (forms, filter bars, cards). The
+ * providers go in as Testing Library's `wrapper`, so a `rerender` keeps them. */
 export function renderWithQuery(ui: React.ReactElement, queryClient: QueryClient = createTestQueryClient()) {
-  return render(
-    <SafeAreaProvider initialMetrics={PHONE}>
-      <ToastProvider>
-        <QueryClientProvider client={queryClient}>
-          <SnackbarProvider>{ui}</SnackbarProvider>
-        </QueryClientProvider>
-      </ToastProvider>
-    </SafeAreaProvider>,
-  );
+  function Providers({ children }: { children: React.ReactNode }) {
+    return (
+      <SafeAreaProvider initialMetrics={PHONE}>
+        <ToastProvider>
+          <QueryClientProvider client={queryClient}>
+            <SnackbarProvider>{children}</SnackbarProvider>
+          </QueryClientProvider>
+        </ToastProvider>
+      </SafeAreaProvider>
+    );
+  }
+  return render(ui, { wrapper: Providers });
 }

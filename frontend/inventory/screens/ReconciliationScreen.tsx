@@ -10,20 +10,22 @@ import { formatDateTime, formatNet, formatQuantity } from '../components/format'
 import { makeScreenStyles } from '../components/screenStyles';
 import { useReconciliationReport } from '../hooks/inventory';
 import { useLookups } from '../hooks/lookups';
+import { useInventoryText } from '../i18n/translations';
 import type { ReconciliationReportRow } from '../types/inventory';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
-// The SRDS §25 terms, in the order the identity adds them. Each is already signed by the server (sales and losses
-// negative), so the ledger total is their sum and must equal the stock on hand.
-const TERMS: { key: keyof ReconciliationReportRow; label: string }[] = [
-  { key: 'marketplace_sales', label: 'Marketplace sales' },
-  { key: 'local_sales', label: 'Local sales' },
-  { key: 'adjustments', label: 'Adjustments' },
-  { key: 'restocks_and_purchases', label: 'Restocks and purchases' },
-  { key: 'losses', label: 'Damage and expiry' },
-  { key: 'transfers', label: 'Transfers' },
-  { key: 'other', label: 'Other' },
-];
+// The SRDS §25 terms, in the order the identity adds them; each one's words are `reconciliation.terms.<term>` (D21).
+// Each is already signed by the server (sales and losses negative), so the ledger total is their sum and must equal the
+// stock on hand.
+const TERMS = [
+  'marketplace_sales',
+  'local_sales',
+  'adjustments',
+  'restocks_and_purchases',
+  'losses',
+  'transfers',
+  'other',
+] as const satisfies readonly (keyof ReconciliationReportRow)[];
 
 /**
  * Reconciliation (SRDS §25): for every product, whether its ledger adds up to the stock on hand, over all time. The
@@ -31,6 +33,7 @@ const TERMS: { key: keyof ReconciliationReportRow; label: string }[] = [
  * sync still pending, SRDS §53.39, or stock changed outside the stock functions).
  */
 export function ReconciliationScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Reconciliation>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const result = useReconciliationReport();
@@ -42,12 +45,16 @@ export function ReconciliationScreen({ navigation }: InventoryScreenProps<typeof
   const renderRow = ({ item: row }: { item: ReconciliationReportRow }) => {
     const unit = productById.get(row.product_id)?.unit;
     const status = row.balanced ? 'balanced' : 'unbalanced';
-    const outBy = `Out by ${formatNet(row.current_stock - row.ledger_total)}${unit ? ` ${unit}` : ''}`;
+    const outBy = t('reconciliation.outBy', { quantity: `${formatNet(row.current_stock - row.ledger_total)}${unit ? ` ${unit}` : ''}` });
     // One stop per product for TalkBack (A8: about twenty before): the verdict and the stock first, then each term.
     const spoken = [
-      `${row.name}: ${row.balanced ? 'Balanced' : outBy}, ${formatQuantity(row.current_stock, unit)} on hand`,
-      row.balanced ? null : `ledger total ${formatQuantity(row.ledger_total, unit)}`,
-      ...TERMS.map(term => `${term.label} ${formatNet(Number(row[term.key]))}`),
+      t('reconciliation.onHandSpoken', {
+        name: row.name,
+        verdict: row.balanced ? t('reconciliation.balanced') : outBy,
+        quantity: formatQuantity(row.current_stock, unit),
+      }),
+      row.balanced ? null : t('reconciliation.ledgerTotalSpoken', { quantity: formatQuantity(row.ledger_total, unit) }),
+      ...TERMS.map(term => `${t(`reconciliation.terms.${term}`)} ${formatNet(Number(row[term]))}`),
     ]
       .filter(Boolean)
       .join(', ');
@@ -62,17 +69,17 @@ export function ReconciliationScreen({ navigation }: InventoryScreenProps<typeof
           <StatusBadge kind="reconciliation" status={status} size="sm" />
         </View>
         {TERMS.map(term => (
-          <View key={term.key} style={styles.line}>
-            <Text style={styles.caption}>{term.label}</Text>
-            <Text style={styles.number}>{formatNet(Number(row[term.key]))}</Text>
+          <View key={term} style={styles.line}>
+            <Text style={styles.caption}>{t(`reconciliation.terms.${term}`)}</Text>
+            <Text style={styles.number}>{formatNet(Number(row[term]))}</Text>
           </View>
         ))}
         <View style={[styles.line, styles.total]}>
-          <Text style={styles.body}>Ledger total</Text>
+          <Text style={styles.body}>{t('reconciliation.ledgerTotal')}</Text>
           <Text style={styles.number}>{formatQuantity(row.ledger_total, unit)}</Text>
         </View>
         <View style={styles.line}>
-          <Text style={styles.body}>Stock on hand</Text>
+          <Text style={styles.body}>{t('reconciliation.stockOnHand')}</Text>
           <Text style={[styles.number, !row.balanced && styles.mismatch]}>{formatQuantity(row.current_stock, unit)}</Text>
         </View>
         {row.balanced ? null : (
@@ -82,11 +89,11 @@ export function ReconciliationScreen({ navigation }: InventoryScreenProps<typeof
         </View>
         {row.balanced ? null : (
           <Button
-            label="See movement history"
+            label={t('reconciliation.seeHistory')}
             variant="quiet"
             size="sm"
             fullWidth={false}
-            accessibilityLabel={`See movement history of ${row.name}`}
+            accessibilityLabel={t('reconciliation.seeHistoryOf', { name: row.name })}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.Movements, { productId: row.product_id })}
           />
         )}
@@ -108,23 +115,21 @@ export function ReconciliationScreen({ navigation }: InventoryScreenProps<typeof
               <>
                 <Text style={styles.body}>
                   {data.unbalanced === 0
-                    ? 'Every product’s movements add up to its stock on hand.'
-                    : data.unbalanced === 1
-                      ? `1 of ${rows.length} products does not add up. Check its movement history.`
-                      : `${data.unbalanced} of ${rows.length} products do not add up. Check their movement history.`}
+                    ? t('reconciliation.allBalanced')
+                    : t('reconciliation.unbalanced', { count: data.unbalanced, total: rows.length })}
                 </Text>
-                <Text style={styles.caption}>{`Checked ${formatDateTime(data.generated_at)}`}</Text>
+                <Text style={styles.caption}>{t('reconciliation.checked', { date: formatDateTime(data.generated_at) })}</Text>
               </>
             ) : null}
             <ExportButton report="reconciliation" />
-            {data && result.isError ? <ScreenState query={result} errorTitle="Couldn't refresh the reconciliation" /> : null}
+            {data && result.isError ? <ScreenState query={result} errorTitle={t('reconciliation.refreshError')} /> : null}
           </View>
         }
         ListEmptyComponent={
           data ? (
-            <EmptyState icon={Scale} title="Nothing to reconcile" description="Products appear here once stock has moved." />
+            <EmptyState icon={Scale} title={t('reconciliation.emptyTitle')} description={t('reconciliation.emptyDescription')} />
           ) : (
-            <ScreenState query={result} errorTitle="Couldn't load the reconciliation" />
+            <ScreenState query={result} errorTitle={t('reconciliation.error')} />
           )
         }
       />

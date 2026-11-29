@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useRoleAccent, useTheme } from '../../../theme';
+import { commonText, useCommonText } from '../../../config/commonText';
 import { EmptyState } from '../EmptyState';
 
 export interface BarChartDatum {
@@ -29,17 +30,18 @@ export function summarizeBars(data: BarChartDatum[], formatValue?: (value: numbe
   if (!first) return '';
   const top = rest.reduce((best, d) => (d.value > best.value ? d : best), first);
   const shown = formatValue ? formatValue(top.value) : String(top.value);
-  return `${data.length} ${data.length === 1 ? 'bar' : 'bars'}. Highest: ${top.label}, ${shown}.`;
+  return commonText('chart.summary', { count: data.length, label: top.label, value: shown });
 }
 
 // Draws one bar per data point, scaled to the highest value.
-export function BarChart({ data, color, height, formatValue, emptyMessage = 'No data yet', accessibilityLabel }: BarChartProps) {
+export function BarChart({ data, color, height, formatValue, emptyMessage, accessibilityLabel }: BarChartProps) {
   const theme = useTheme();
+  const t = useCommonText();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   if (data.length === 0) {
-    return <EmptyState title={emptyMessage} />;
+    return <EmptyState title={emptyMessage ?? t('chart.empty')} />;
   }
 
   const barArea = height ?? theme.size.chartBars;

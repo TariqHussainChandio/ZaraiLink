@@ -19,11 +19,12 @@ import {
   StickyActionBar,
   useSnackbar,
 } from '../../components';
-import { paymentMethodName, useResolvePayment } from '../../payments';
+import { usePaymentMethodName, useResolvePayment } from '../../payments';
 import { ReviewCard } from '../../reviews';
 import { APP_TABS, MESSAGING_ROUTES, ORDERS_ROUTES } from '../../constants/routes';
 import { useOpenConversation } from '../../messaging';
 import { useOrderDetail, useUpdateOrderStatus } from '../hooks/orders';
+import { useOrdersText } from '../i18n/translations';
 import { orderNextStep, type OrderViewer } from '../utils/orderCopy';
 import { useAuthStore } from '../../../state/authStore';
 import { navigateInTab } from '../../../navigation/navigateInTab';
@@ -34,6 +35,7 @@ import { formatWhen } from '../../../utils/dates';
 import { hapticSuccess } from '../../../utils/haptics';
 import { errorMessage } from '../../../utils/errorMessage';
 import { formatAmount, formatRs } from '../../../utils/money';
+import { useUnitLabel } from '../../reference-data';
 
 /** When each status was first reached, from the order's status history, in the app's date format. */
 function reachedAt(history: OrderStatusHistoryEntry[]): Partial<Record<OrderStatus, string>> {
@@ -42,30 +44,16 @@ function reachedAt(history: OrderStatusHistoryEntry[]): Partial<Record<OrderStat
   return out;
 }
 
-// What the snackbar says once a status change has gone through, in the action's past tense.
-const DONE: Record<OrderStatus, string> = {
-  pending: 'Order placed',
-  confirmed: 'Order confirmed',
-  processing: 'Marked as being prepared',
-  ready: 'Marked ready for dispatch',
-  dispatched: 'Order dispatched',
-  completed: 'Order completed',
-  cancelled: 'Order cancelled',
-  rejected: 'Order rejected',
-  payment_failed: 'Payment marked as not received',
-  disputed: 'Dispute opened',
-  refunded: 'Order refunded',
-  expired: 'Order expired',
-};
+// What the snackbar says once a status change has gone through is `detail.done.<status>` (the action's past tense).
 
-/** The seller's next forward step for each status, named for what it does. One of these is the seller's single primary
- * action; the rest of what a seller can do is quiet. */
-const SELLER_STEP: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
-  pending: { to: 'confirmed', label: 'Confirm order' },
-  confirmed: { to: 'processing', label: 'Start preparing' },
-  processing: { to: 'ready', label: 'Mark ready for dispatch' },
-  ready: { to: 'dispatched', label: 'Dispatch order' },
-  dispatched: { to: 'completed', label: 'Complete order' },
+/** The seller's next forward step for each status; its button is named for what it does (`detail.step.<from>`). One of
+ * these is the seller's single primary action; the rest of what a seller can do is quiet. */
+const SELLER_STEP: Partial<Record<OrderStatus, OrderStatus>> = {
+  pending: 'confirmed',
+  confirmed: 'processing',
+  processing: 'ready',
+  ready: 'dispatched',
+  dispatched: 'completed',
 };
 
 // Which action button is busy.
@@ -77,6 +65,9 @@ type Pending = 'reject' | 'cancel' | 'dispute' | 'dispatch' | 'paid' | 'notPaid'
 export function OrderDetailScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useOrdersText();
+  const unitLabel = useUnitLabel();
+  const paymentMethodName = usePaymentMethodName();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { orderId } = route.params;
@@ -96,8 +87,8 @@ export function OrderDetailScreen() {
   const isSeller = order?.seller_id === userId;
   const isBuyer = order?.buyer_id === userId;
   const viewer: OrderViewer = isBuyer ? 'buyer' : isSeller ? 'seller' : 'other';
-  const buyerName = order?.buyer?.full_name || 'The buyer';
-  const sellerName = order?.seller?.full_name || 'The seller';
+  const buyerName = order?.buyer?.full_name || t('detail.theBuyer');
+  const sellerName = order?.seller?.full_name || t('detail.theSeller');
   const otherName = isBuyer ? sellerName : buyerName;
 
   /** Moves the order to `to`. Rejects when the API refuses (a shortage at dispatch arrives with its message), so a
@@ -105,7 +96,7 @@ export function OrderDetailScreen() {
   const advance = async (to: OrderStatus) => {
     await statusMutation.mutateAsync(to);
     if (to === 'confirmed') hapticSuccess();
-    snackbar.show(DONE[to]);
+    snackbar.show(t(`detail.done.${to}`));
   };
   // Moves the order to a new status and shows any error.
   const advanceDirect = async (to: OrderStatus) => {
@@ -121,7 +112,7 @@ export function OrderDetailScreen() {
   const resolvePayment = async (action: 'received' | 'failed', reason: string) => {
     if (!payment) return;
     await paymentMutation.mutateAsync({ paymentId: payment.id, action, reason });
-    snackbar.show(action === 'received' ? 'Payment marked as received' : 'Payment marked as not received');
+    snackbar.show(action === 'received' ? t('detail.paymentReceived') : t('detail.paymentNotReceived'));
   };
 
   // Opens a chat with the other party.
@@ -150,15 +141,15 @@ export function OrderDetailScreen() {
   let primary: { label: string; busy?: boolean; onPress: () => void } | null = null;
   if (order && step) {
     primary = {
-      label: step.label,
+      label: t(`detail.step.${order.status}`),
       busy: statusMutation.isPending,
-      onPress: () => (step.to === 'dispatched' ? setPending('dispatch') : advanceDirect(step.to)),
+      onPress: () => (step === 'dispatched' ? setPending('dispatch') : advanceDirect(step)),
     };
   } else if (order && canPay) {
-    primary = { label: 'Choose how to pay', onPress: () => navigation.navigate(ORDERS_ROUTES.PaymentMethod, { orderId: order.id }) };
+    primary = { label: t('detail.choosePay'), onPress: () => navigation.navigate(ORDERS_ROUTES.PaymentMethod, { orderId: order.id }) };
   } else if (order && canReview) {
     primary = {
-      label: 'Write a review',
+      label: t('detail.writeReview'),
       onPress: () =>
         navigation.navigate(ORDERS_ROUTES.WriteReview, {
           orderId: order.id,
@@ -179,38 +170,38 @@ export function OrderDetailScreen() {
     if (!pending || !order) return null;
     switch (pending) {
       case 'reject':
-        return { title: 'Reject this order?', message: `${buyerName} is told you rejected it. This can't be undone.`, confirmLabel: 'Reject order', keepLabel: 'Keep the order', destructive: true, run: () => advance('rejected') };
+        return { title: t('detail.rejectTitle'), message: t('detail.rejectMessage', { name: buyerName }), confirmLabel: t('detail.rejectOrder'), keepLabel: t('detail.keepOrder'), destructive: true, run: () => advance('rejected') };
       case 'cancel':
-        return { title: 'Cancel this order?', message: `${otherName} is told it was cancelled. This can't be undone.`, confirmLabel: 'Cancel order', keepLabel: 'Keep the order', destructive: true, run: () => advance('cancelled') };
+        return { title: t('detail.cancelTitle'), message: t('detail.cancelMessage', { name: otherName }), confirmLabel: t('detail.cancelOrder'), keepLabel: t('detail.keepOrder'), destructive: true, run: () => advance('cancelled') };
       case 'dispute':
-        return { title: 'Dispute this order?', message: 'You are saying something is wrong with it. An administrator looks into it. This can\'t be undone.', confirmLabel: 'Open dispute', keepLabel: 'Keep it as completed', destructive: true, run: () => advance('disputed') };
+        return { title: t('detail.disputeTitle'), message: t('detail.disputeMessage'), confirmLabel: t('detail.openDispute'), keepLabel: t('detail.keepCompleted'), destructive: true, run: () => advance('disputed') };
       case 'dispatch':
         return {
-          title: 'Dispatch this order?',
-          message: `${dealer ? 'Your stock is reduced now, and ' : ''}${buyerName} sees the order as dispatched. This can't be undone.`,
-          confirmLabel: 'Dispatch order',
-          keepLabel: 'Not yet',
+          title: t('detail.dispatchTitle'),
+          message: t(dealer ? 'detail.dispatchMessageDealer' : 'detail.dispatchMessage', { name: buyerName }),
+          confirmLabel: t('detail.dispatchOrder'),
+          keepLabel: t('detail.notYet'),
           destructive: false,
           run: () => advance('dispatched'),
         };
       case 'paid':
         return {
-          title: 'Mark payment as received?',
-          message: `Confirm that ${buyerName} paid you ${formatRs(payment?.amount ?? 0)}. They paid you directly; ZaraiLink holds no money.`,
-          confirmLabel: 'Mark as paid',
-          keepLabel: 'Not yet',
+          title: t('detail.paidTitle'),
+          message: t('detail.paidMessage', { name: buyerName, amount: formatRs(payment?.amount ?? 0) }),
+          confirmLabel: t('detail.markPaid'),
+          keepLabel: t('detail.notYet'),
           destructive: false,
           run: () => resolvePayment('received', ''),
         };
       case 'notPaid':
         return {
-          title: 'Mark payment as not received?',
-          message: `${buyerName} is told you did not receive ${formatRs(payment?.amount ?? 0)}. The order moves to payment failed.`,
-          confirmLabel: 'Mark as not received',
-          keepLabel: 'Go back',
+          title: t('detail.notPaidTitle'),
+          message: t('detail.notPaidMessage', { name: buyerName, amount: formatRs(payment?.amount ?? 0) }),
+          confirmLabel: t('detail.markNotReceived'),
+          keepLabel: t('detail.goBack'),
           destructive: true,
           // The payments API accepts a reason for this one, so it is asked for (optional).
-          reason: { label: 'Reason', optional: true, helper: 'Recorded with the payment.' },
+          reason: { label: t('detail.reason'), optional: true, helper: t('detail.reasonHelper') },
           run: (reason: string) => resolvePayment('failed', reason),
         };
     }
@@ -229,28 +220,28 @@ export function OrderDetailScreen() {
           ) : undefined
         }
       >
-        <QueryState query={query} failureTitle="Couldn't load this order">
+        <QueryState query={query} failureTitle={t('detail.loadFailed')}>
           {order ? (
             <>
               {actionError ? (
-                <Banner tone="danger" title="That did not go through">
+                <Banner tone="danger" title={t('detail.actionFailed')}>
                   {actionError}
                 </Banner>
               ) : null}
 
               <View style={styles.summary}>
                 <StatusBadge kind="order" status={order.status} />
-                <Text style={styles.next}>{orderNextStep(order.status, viewer, { buyer: buyerName, seller: sellerName }, dealer)}</Text>
-                <Price amount={order.total} unit="Total, delivery included" size="xl" />
+                <Text style={styles.next}>{orderNextStep(t, order.status, viewer, { buyer: buyerName, seller: sellerName }, dealer)}</Text>
+                <Price amount={order.total} unit={t('detail.totalIncluded')} size="xl" />
               </View>
 
               <Card style={styles.card}>
                 <Text style={styles.cardTitle} accessibilityRole="header">
-                  What was ordered
+                  {t('detail.whatOrdered')}
                 </Text>
                 {order.order_items.map(item => (
-                  <View key={item.id} style={styles.itemRow} accessible accessibilityLabel={`${item.quantity} ${item.listing?.unit ?? ''} ${item.listing?.title ?? 'Listing removed'}, ${formatRs(item.unit_price * item.quantity)}`}>
-                    <Text style={styles.itemLabel}>{`${formatAmount(item.quantity)} ${item.listing?.unit ?? ''} × ${item.listing?.title ?? 'Listing removed'}`}</Text>
+                  <View key={item.id} style={styles.itemRow} accessible accessibilityLabel={`${item.quantity} ${unitLabel(item.listing?.unit)} ${item.listing?.title ?? t('shared.listingRemoved')}, ${formatRs(item.unit_price * item.quantity)}`}>
+                    <Text style={styles.itemLabel}>{`${formatAmount(item.quantity)} ${unitLabel(item.listing?.unit)} × ${item.listing?.title ?? t('shared.listingRemoved')}`}</Text>
                     <Text style={styles.itemPrice}>{formatRs(item.unit_price * item.quantity)}</Text>
                   </View>
                 ))}
@@ -260,9 +251,9 @@ export function OrderDetailScreen() {
                   total={order.total}
                   payTo={
                     isBuyer
-                      ? `You pay ${sellerName} directly. ZaraiLink does not hold your money.`
+                      ? t('checkout.payTo', { name: sellerName })
                       : isSeller
-                        ? `${buyerName} pays you directly. ZaraiLink does not hold the money.`
+                        ? t('detail.buyerPaysYou', { name: buyerName })
                         : undefined
                   }
                 />
@@ -278,8 +269,8 @@ export function OrderDetailScreen() {
                   </View>
                   {isSeller && paymentPending ? (
                     <View style={styles.paymentActions}>
-                      <Button label="Mark payment as received" variant="secondary" onPress={() => setPending('paid')} />
-                      <Button label="Payment not received" variant="quiet" onPress={() => setPending('notPaid')} />
+                      <Button label={t('detail.markReceived')} variant="secondary" onPress={() => setPending('paid')} />
+                      <Button label={t('detail.notReceived')} variant="quiet" onPress={() => setPending('notPaid')} />
                     </View>
                   ) : null}
                 </Card>
@@ -287,7 +278,7 @@ export function OrderDetailScreen() {
 
               <Card style={styles.card}>
                 <Text style={styles.cardTitle} accessibilityRole="header">
-                  Progress
+                  {t('detail.progress')}
                 </Text>
                 <OrderTimeline status={order.status} reachedAt={reachedAt(history)} />
               </Card>
@@ -296,16 +287,16 @@ export function OrderDetailScreen() {
                 <ListGroup>
                   <ListRow
                     title={otherName}
-                    meta={isBuyer ? 'Seller. Tap to message.' : 'Buyer. Tap to message.'}
+                    meta={isBuyer ? t('detail.sellerTap') : t('detail.buyerTap')}
                     leading={<Avatar name={otherName} size={theme.size.avatarMd} />}
                     onPress={openChat}
-                    accessibilityLabel={`Message ${otherName}, ${isBuyer ? 'the seller' : 'the buyer'}`}
+                    accessibilityLabel={t(isBuyer ? 'detail.messageSeller' : 'detail.messageBuyer', { name: otherName })}
                   />
                 </ListGroup>
               ) : (
                 <ListGroup>
-                  <ListRow title={buyerName} meta="Buyer" leading={<Avatar name={buyerName} size={theme.size.avatarMd} />} />
-                  <ListRow title={sellerName} meta="Seller" leading={<Avatar name={sellerName} size={theme.size.avatarMd} />} />
+                  <ListRow title={buyerName} meta={t('shared.buyer')} leading={<Avatar name={buyerName} size={theme.size.avatarMd} />} />
+                  <ListRow title={sellerName} meta={t('shared.seller')} leading={<Avatar name={sellerName} size={theme.size.avatarMd} />} />
                 </ListGroup>
               )}
 
@@ -313,9 +304,9 @@ export function OrderDetailScreen() {
 
               {canReject || canCancel || canDispute ? (
                 <View style={styles.quiet}>
-                  {canReject ? <Button label="Reject order" variant="quiet" onPress={() => setPending('reject')} /> : null}
-                  {canCancel ? <Button label="Cancel order" variant="quiet" onPress={() => setPending('cancel')} /> : null}
-                  {canDispute ? <Button label="Dispute order" variant="quiet" onPress={() => setPending('dispute')} /> : null}
+                  {canReject ? <Button label={t('detail.rejectOrder')} variant="quiet" onPress={() => setPending('reject')} /> : null}
+                  {canCancel ? <Button label={t('detail.cancelOrder')} variant="quiet" onPress={() => setPending('cancel')} /> : null}
+                  {canDispute ? <Button label={t('detail.disputeOrder')} variant="quiet" onPress={() => setPending('dispute')} /> : null}
                 </View>
               ) : null}
             </>

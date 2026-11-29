@@ -77,6 +77,12 @@
    "admin"
   ]
  },
+ "POST /api/v1/admin/disease-knowledge/{class_label}/review-urdu": {
+  "kind": "roles",
+  "roles": [
+   "admin"
+  ]
+ },
  "GET /api/v1/admin/orders": {
   "kind": "roles",
   "roles": [
@@ -904,6 +910,12 @@
   "kind": "roles",
   "roles": [
    "dealer"
+  ]
+ },
+ "GET /api/v1/marketplace/admin/categories": {
+  "kind": "roles",
+  "roles": [
+   "admin"
   ]
  },
  "GET /api/v1/marketplace/categories": {

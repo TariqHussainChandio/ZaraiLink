@@ -1,0 +1,24 @@
+{
+  "dashboard": {
+    "loadFailed": "Couldn't load your orders",
+    "tryAgain": "Try again",
+    "openOrders": "Open orders",
+    "purchases": "Purchases",
+    "saved": "Saved",
+    "needsYou": "Needs you",
+    "unknownSeller": "Unknown seller",
+    "confirmArrival": "Confirm when the goods arrive",
+    "openToPay": "Open the order to pay",
+    "recentPurchases": "Recent purchases",
+    "noPurchases": "No purchases yet. Your orders will show here."
+  },
+  "wishlist": {
+    "emptyTitle": "Nothing saved yet",
+    "emptyDescription": "Tap the heart on a listing to keep it here for later.",
+    "browse": "Browse the market",
+    "count_one": "{{count}} saved listing",
+    "count_other": "{{count}} saved listings",
+    "pricePer": "{{price}} per {{unit}}",
+    "remove": "Remove {{title}}"
+  }
+}

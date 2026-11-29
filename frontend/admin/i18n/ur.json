@@ -1,0 +1,927 @@
+{
+  "menu": {
+    "button": "مینو",
+    "label": "ایڈمن مینو",
+    "close": "مینو بند کریں",
+    "signOut": "سائن آؤٹ",
+    "waiting_one": "{{name}}، {{count}} منتظر",
+    "waiting_other": "{{name}}، {{count}} منتظر",
+    "groups": {
+      "overview": "خلاصہ",
+      "approvals": "منظوری",
+      "people": "لوگ اور منڈی",
+      "setup": "پلیٹ فارم کی ترتیب",
+      "audit": "آڈٹ",
+      "account": "اکاؤنٹ"
+    },
+    "items": {
+      "overview": "خلاصہ",
+      "analytics": "تجزیات",
+      "notifications": "اطلاعات",
+      "applications": "درخواستیں",
+      "requiredDocuments": "درکار دستاویزات",
+      "users": "صارفین",
+      "listings": "اشتہارات",
+      "orders": "آرڈرز",
+      "disputedOrders": "متنازع آرڈرز",
+      "reports": "رپورٹس",
+      "reviews": "جائزے",
+      "consultations": "مشورے",
+      "categories": "زمرے",
+      "referenceData": "حوالہ جاتی ڈیٹا",
+      "diseaseKnowledge": "بیماری کی معلومات",
+      "aiActivity": "AI سرگرمی",
+      "auditLog": "آڈٹ لاگ",
+      "account": "اکاؤنٹ",
+      "changePassword": "پاس ورڈ تبدیل کریں"
+    }
+  },
+  "loadMore": "مزید {{noun}} دکھائیں",
+  "actionSheet": {
+    "undo": "واپس لیں",
+    "undone": "واپس لے لیا گیا"
+  },
+  "documentViewer": {
+    "opening": "دستاویزات کھل رہی ہیں",
+    "failedTitle": "دستاویزات نہیں کھل سکیں",
+    "failedBody": "ہو سکتا ہے لنک کی مدت ختم ہو گئی ہو، یا کنکشن ٹوٹ گیا ہو۔",
+    "newLink": "نیا لنک لیں"
+  },
+  "reportTarget": {
+    "price": "{{price}} فی {{unit}}",
+    "seller": "فروخت کنندہ: {{name}}",
+    "unknown": "نامعلوم",
+    "now": "اب: {{status}}",
+    "review": "جائزہ",
+    "noComment": "کوئی تبصرہ نہیں، صرف ریٹنگ۔",
+    "rated": "5 میں سے {{rating}} ریٹنگ",
+    "message": "پیغام",
+    "expert": "ماہر",
+    "expertAccount": "ماہر کا اکاؤنٹ",
+    "user": "صارف کا اکاؤنٹ",
+    "account": "اکاؤنٹ {{id}}",
+    "item": "رپورٹ شدہ چیز",
+    "gone": "یہ مواد اب دستیاب نہیں",
+    "goneDetail": "ہو سکتا ہے اسے پہلے ہی ہٹا دیا گیا ہو۔",
+    "hiddenReason": "رپورٹ کی گئی: {{reason}}"
+  },
+  "audit": {
+    "system": "سسٹم",
+    "item": {
+      "profiles": "اکاؤنٹ",
+      "auth_users": "ایڈمن سائن اِن",
+      "listings": "اشتہار",
+      "reports": "رپورٹ",
+      "order": "آرڈر",
+      "orders": "آرڈر",
+      "reviews": "جائزہ",
+      "messages": "پیغام",
+      "categories": "زمرہ",
+      "required_documents": "درکار دستاویز",
+      "units": "اکائی",
+      "currencies": "کرنسی",
+      "consultations": "مشورہ",
+      "disease_knowledge": "بیماری سے متعلق مشورہ"
+    },
+    "field": {
+      "role": "کردار",
+      "account_status": "درخواست",
+      "is_suspended": "اکاؤنٹ",
+      "status": "حیثیت",
+      "name": "نام",
+      "label": "نام",
+      "email": "ای میل",
+      "description": "تفصیل",
+      "is_required": "ضرورت",
+      "active": "استعمال میں",
+      "code": "کوڈ",
+      "symbol": "علامت",
+      "applies_to": "کس کے لیے",
+      "hidden_at": "جائزہ",
+      "name_ur": "اردو نام",
+      "label_ur": "اردو نام",
+      "description_ur": "اردو تفصیل",
+      "review_status": "جانچ",
+      "review_status_ur": "اردو کی جانچ",
+      "crop": "فصل",
+      "disease": "بیماری",
+      "symptoms": "علامات",
+      "treatment": "علاج",
+      "precautions": "احتیاطی تدابیر",
+      "advisory": "مشورہ",
+      "crop_ur": "فصل (اردو)",
+      "disease_ur": "بیماری (اردو)",
+      "symptoms_ur": "علامات (اردو)",
+      "treatment_ur": "علاج (اردو)",
+      "precautions_ur": "احتیاطی تدابیر (اردو)",
+      "advisory_ur": "مشورہ (اردو)"
+    },
+    "value": {
+      "hidden": "چھپا ہوا",
+      "shown": "ظاہر",
+      "none": "کوئی نہیں",
+      "suspended": "معطل",
+      "active": "فعال",
+      "yes": "ہاں",
+      "no": "نہیں",
+      "required": "لازمی",
+      "optional": "اختیاری"
+    },
+    "sentence": {
+      "dealerApplication_approved": "{{who}} نے ڈیلر کی درخواست منظور کی",
+      "dealerApplication_rejected": "{{who}} نے ڈیلر کی درخواست مسترد کی",
+      "expertApplication_approved": "{{who}} نے ماہر کی درخواست منظور کی",
+      "expertApplication_rejected": "{{who}} نے ماہر کی درخواست مسترد کی",
+      "user_suspended": "{{who}} نے ایک اکاؤنٹ معطل کیا",
+      "user_reactivated": "{{who}} نے ایک اکاؤنٹ کی معطلی ختم کی",
+      "user_role_changed": "{{who}} نے ایک اکاؤنٹ کا کردار تبدیل کیا",
+      "report_resolved": "{{who}} نے ایک رپورٹ نمٹا دی",
+      "report_dismissed": "{{who}} نے ایک رپورٹ خارج کی",
+      "report_updated": "{{who}} نے ایک رپورٹ اپ ڈیٹ کی",
+      "listingHidden": "{{who}} نے ایک اشتہار چھپا دیا",
+      "listingRestored": "{{who}} نے ایک اشتہار بحال کیا",
+      "listingChanged": "{{who}} نے ایک اشتہار تبدیل کیا",
+      "reviewRestored": "{{who}} نے ایک جائزہ بحال کیا",
+      "reviewHidden": "{{who}} نے ایک جائزہ چھپا دیا",
+      "reviewModerated": "{{who}} نے ایک جائزے کی نگرانی کی",
+      "orderCancelled": "{{who}} نے ایک آرڈر منسوخ کیا",
+      "orderDisputeSettled": "{{who}} نے آرڈر کا تنازع نمٹایا",
+      "orderActedOn": "{{who}} نے ایک آرڈر پر کارروائی کی",
+      "consultationClosed": "{{who}} نے ایک مشورہ بند کیا",
+      "consultationCancelled": "{{who}} نے ایک مشورہ منسوخ کیا",
+      "consultationModerated": "{{who}} نے ایک مشورے کی نگرانی کی",
+      "message_redacted": "{{who}} نے ایک پیغام ہٹا دیا",
+      "categoryAdded": "{{who}} نے ایک زمرہ شامل کیا",
+      "categoryAddedNamed": "{{who}} نے زمرہ \"{{name}}\" شامل کیا",
+      "categoryDeleted": "{{who}} نے ایک زمرہ حذف کیا",
+      "categoryRenamed": "{{who}} نے ایک زمرے کا نام بدل کر \"{{name}}\" رکھا",
+      "categoryChanged": "{{who}} نے ایک زمرہ تبدیل کیا",
+      "referenceData_create": "{{who}} نے {{list}} کی فہرست میں ایک اندراج شامل کیا",
+      "referenceData_delete": "{{who}} نے {{list}} کی فہرست سے ایک اندراج حذف کیا",
+      "referenceData_update": "{{who}} نے {{list}} کی فہرست میں ایک اندراج تبدیل کیا",
+      "requiredDocumentAdded": "{{who}} نے ایک درکار دستاویز شامل کی",
+      "requiredDocumentAddedNamed": "{{who}} نے درکار دستاویز \"{{name}}\" شامل کی",
+      "requiredDocumentChanged": "{{who}} نے ایک درکار دستاویز تبدیل کی",
+      "requiredDocumentChangedNamed": "{{who}} نے درکار دستاویز \"{{name}}\" تبدیل کی",
+      "diseaseAdviceChanged": "{{who}} نے بیماری سے متعلق مشورہ تبدیل کیا",
+      "diseaseAdviceReviewed": "{{who}} نے بیماری سے متعلق مشورے کی جانچ کی",
+      "diseaseAdviceUrduReviewed": "{{who}} نے بیماری سے متعلق اردو مشورے کی جانچ کی",
+      "admin_email_changed": "{{who}} نے اپنی سائن اِن ای میل تبدیل کی",
+      "account_self_deleted": "{{who}} نے اپنا اکاؤنٹ حذف کیا",
+      "other": "{{who}}: {{label}}"
+    }
+  },
+  "dashboard": {
+    "needsYou": "آپ کی توجہ درکار",
+    "notAvailable": "{{title}}: دستیاب نہیں",
+    "failed": "پلیٹ فارم کے اعداد و شمار لوڈ نہیں ہو سکے",
+    "platform": "پلیٹ فارم",
+    "users": "صارفین",
+    "listings": "اشتہارات",
+    "orders": "آرڈرز",
+    "usersByRole": "کردار کے لحاظ سے صارفین",
+    "needs": {
+      "applications": {
+        "title": "منتظر درخواستیں",
+        "some": "{{title}}: {{n}} منتظر",
+        "none": "{{title}}: کوئی منتظر نہیں"
+      },
+      "reports": {
+        "title": "کھلی رپورٹس",
+        "some": "{{title}}: {{n}} کھلی",
+        "none": "{{title}}: کوئی کھلی نہیں"
+      },
+      "disputes": {
+        "title": "متنازع آرڈرز",
+        "some": "{{title}}: {{n}} متنازع",
+        "none": "{{title}}: کوئی متنازع نہیں"
+      },
+      "consultations": {
+        "title": "کھلے رہ جانے والے مشورے",
+        "some": "{{title}}: {{n}} کھلے",
+        "none": "{{title}}: کوئی کھلا نہیں"
+      }
+    }
+  },
+  "approvals": {
+    "roles": {
+      "dealer": "ڈیلرز",
+      "expert": "ماہرین"
+    },
+    "sent": "{{day}} کو بھیجی گئی",
+    "notSent": "ابھی نہیں بھیجی گئی",
+    "unnamedDealer": "بے نام ڈیلر",
+    "unnamedExpert": "بے نام ماہر",
+    "requiredDocuments": "درکار دستاویزات",
+    "failed": "درخواستیں لوڈ نہیں ہو سکیں",
+    "emptyPending": "کوئی درخواست منتظر نہیں",
+    "emptyPendingHint": "لوگ جیسے ہی درخواستیں بھیجیں گے، وہ یہاں نظر آئیں گی۔",
+    "empty": {
+      "approved": "کوئی منظور شدہ درخواست نہیں",
+      "rejected": "کوئی درخواست مسترد نہیں ہوئی"
+    }
+  },
+  "analytics": {
+    "newUsers": "ہر ماہ نئے صارفین",
+    "ordersMonthly": "ہر ماہ آرڈرز",
+    "failed": "تجزیات لوڈ نہیں ہو سکے",
+    "users": "صارفین",
+    "listings": "اشتہارات",
+    "listedNow": "اس وقت فہرست میں",
+    "newUsersCaption": "ہر ماہ نئے اندراج، سرگرمی والے آخری چھ مہینوں تک۔",
+    "noSignups": "ابھی کوئی اندراج نہیں",
+    "orders": "آرڈرز",
+    "payments": "ادائیگیاں",
+    "expertsWaiting": "منظوری کے منتظر ماہرین",
+    "ordersCaption": "ہر ماہ آرڈرز، سرگرمی والے آخری چھ مہینوں تک۔",
+    "noOrders": "ابھی کوئی آرڈر نہیں",
+    "paymentsByStatus": "حیثیت کے لحاظ سے ادائیگیاں",
+    "reportsByStatus": "حیثیت کے لحاظ سے رپورٹس",
+    "footnote": "{{rate}} مشورے حل ہوئے · {{experts}} منظور شدہ ماہرین"
+  },
+  "aiActivity": {
+    "failed": "AI سرگرمی لوڈ نہیں ہو سکی",
+    "window": "پچھلے {{days}} دن، {{since}} سے۔",
+    "scans": "اسکین",
+    "failedScans": "ناکام",
+    "lowConfidence": "کم اعتماد",
+    "lowConfidenceNote": "{{predicted}} میں سے {{low}} نتائج",
+    "referrals": "ماہر کو بھیجے گئے",
+    "byDay": "روزانہ",
+    "empty": "اس مدت میں کوئی اسکین نہیں",
+    "day": {
+      "scans": "{{n}} اسکین",
+      "failed": "{{n}} ناکام",
+      "lowConfidence": "{{n}} کم اعتماد",
+      "referrals": "{{n}} ماہر کو بھیجے گئے"
+    }
+  },
+  "application": {
+    "rejectionReasons": {
+      "unclear": "ایک دستاویز واضح نہیں",
+      "missing": "ایک دستاویز موجود نہیں",
+      "mismatch": "تفصیلات دستاویزات سے مطابقت نہیں رکھتیں"
+    },
+    "fileKind": {
+      "photo": "تصویر",
+      "pdf": "PDF",
+      "file": "فائل"
+    },
+    "fileFacts": "{{kind}} · {{size}}",
+    "businessDetails": "کاروبار کی تفصیلات",
+    "professionalDetails": "پیشہ ورانہ تفصیلات",
+    "field": {
+      "businessName": "کاروبار کا نام",
+      "businessType": "کاروبار کی قسم",
+      "registrationNumber": "رجسٹریشن نمبر",
+      "address": "پتہ",
+      "location": "مقام",
+      "qualifications": "قابلیت",
+      "degree": "ڈگری",
+      "experience": "تجربہ",
+      "yearsExperience": "تجربے کے سال",
+      "institution": "ادارہ",
+      "about": "تعارف"
+    },
+    "thisApplicant": "یہ درخواست گزار",
+    "otherDocument": "دیگر دستاویز",
+    "dealer": {
+      "word": "ڈیلر",
+      "approve": "ڈیلر منظور کریں",
+      "approved": "ڈیلر منظور ہو گیا",
+      "approveMessage": "{{name}} کو ای میل کی جائے گی، اور دوبارہ سائن اِن کرنے پر وہ ZaraiLink پر فروخت کر سکیں گے۔"
+    },
+    "expert": {
+      "word": "ماہر",
+      "approve": "ماہر منظور کریں",
+      "approved": "ماہر منظور ہو گیا",
+      "approveMessage": "{{name}} کو ای میل کی جائے گی، اور دوبارہ سائن اِن کرنے پر وہ مشورے دے سکیں گے۔"
+    },
+    "rejected": "درخواست مسترد ہو گئی",
+    "approveTitle": "{{name}} کو منظور کریں؟",
+    "approvedDone": "{{name}} منظور ہو گئے",
+    "rejectTitle": "{{name}} کی درخواست مسترد کریں؟",
+    "rejectMessage": "{{name}} کو آپ کی وجہ کے ساتھ ای میل کی جائے گی، اور وہ درخواست درست کر کے دوبارہ بھیج سکیں گے۔",
+    "rejectConfirm": "درخواست مسترد کریں",
+    "reason": "وجہ",
+    "reasonHelper_one": "کم از کم {{count}} حرف۔ {{name}} یہ ایپ اور ای میل میں پڑھیں گے۔",
+    "reasonHelper_other": "کم از کم {{count}} حروف۔ {{name}} یہ ایپ اور ای میل میں پڑھیں گے۔",
+    "rejectedDone": "{{name}} کی درخواست مسترد ہو گئی",
+    "reject": "مسترد کریں…",
+    "failed": "یہ درخواست لوڈ نہیں ہو سکی",
+    "unnamed": "بے نام درخواست گزار",
+    "sent": "{{day}} کو بھیجی گئی",
+    "sentWaitingToday": "{{day}} کو بھیجی گئی، آج سے منتظر",
+    "sentWaiting_one": "{{day}} کو بھیجی گئی، {{count}} دن سے منتظر",
+    "sentWaiting_other": "{{day}} کو بھیجی گئی، {{count}} دن سے منتظر",
+    "notSent": "ابھی نہیں بھیجی گئی",
+    "notApproved": "منظور نہیں ہوئی",
+    "notApprovedBefore": "پہلے منظور نہیں ہوئی تھی",
+    "emailed": "{{name}} کو ای میل کر دی گئی۔",
+    "emailFailed": "{{name}} کو ای میل نہیں بھیجی جا سکی۔ وہ فیصلہ ایپ میں دیکھ لیں گے۔",
+    "documents": "دستاویزات",
+    "noDocuments": "کوئی دستاویز منسلک نہیں۔",
+    "opening": "کھل رہی ہے…",
+    "opensPhoto": "{{name}}، {{facts}}، تصویر کھولتا ہے",
+    "opensPdf": "{{name}}، {{facts}}، PDF کھولتا ہے",
+    "specializations": "مہارتیں"
+  },
+  "categories": {
+    "nameTooShort": "زمرے کا نام کم از کم 2 حروف کا رکھیں",
+    "nameNeedsLetters": "نام میں انگریزی حروف یا اعداد استعمال کریں",
+    "deleteTitle": "{{name}} حذف کریں؟",
+    "deleteMessage": "\"{{name}}\" زمروں کی فہرست سے ہٹا دیا جائے گا۔ یہ واپس نہیں ہو سکتا۔",
+    "deleteConfirm": "{{name}} حذف کریں",
+    "deleted": "{{name}} حذف ہو گیا",
+    "add": "زمرہ شامل کریں",
+    "failed": "زمرے لوڈ نہیں ہو سکے",
+    "emptyTitle": "ابھی کوئی زمرہ نہیں",
+    "emptyHint": "منڈی کا پہلا زمرہ شامل کریں۔",
+    "noUrdu": "ابھی اردو نام نہیں",
+    "category": "زمرہ",
+    "rename": "زمرے کا نام بدلیں",
+    "newTitle": "نیا زمرہ",
+    "addConfirm": "زمرہ شامل کریں",
+    "save": "زمرہ محفوظ کریں",
+    "nameEn": "نام (انگریزی)",
+    "namePlaceholder": "Seeds",
+    "nameUr": "اردو میں نام",
+    "nameUrPlaceholder": "بیج",
+    "nameUrHelper": "اردو میں ایپ استعمال کرنے والوں کو دکھایا جاتا ہے۔ خالی چھوڑیں تو انہیں انگریزی نام نظر آئے گا۔",
+    "saveFailed": "زمرہ محفوظ نہیں ہو سکا"
+  },
+  "auditLog": {
+    "today": "آج",
+    "yesterday": "کل",
+    "everyEvent": "ہر واقعہ",
+    "searchLabel": "شخص یا چیز",
+    "searchPlaceholder": "لوڈ شدہ اندراجات میں تلاش کریں",
+    "event": "واقعہ",
+    "failed": "آڈٹ لاگ لوڈ نہیں ہو سکا",
+    "emptyTitle": "ابھی کچھ درج نہیں",
+    "emptyHint": "ایڈمن کی ہر کارروائی یہاں درج ہوتی ہے۔",
+    "noMatchTitle": "کچھ نہیں ملا",
+    "noMatchHint": "کوئی اور واقعہ یا دوسرا نام آزمائیں۔",
+    "quoted": "\"{{reason}}\"",
+    "olderEntries": "پرانے اندراجات",
+    "whatHappened": "کیا ہوا",
+    "changed": "تبدیلی",
+    "changeFromTo": "{{label}}: {{from}} ← {{to}}",
+    "changeTo": "{{label}}: {{to}}",
+    "reasonGiven": "بتائی گئی وجہ"
+  },
+  "consultations": {
+    "all": "سب",
+    "olderThan_one": "{{count}} دن سے پرانے",
+    "olderThan_other": "{{count}} دن سے پرانے",
+    "failed": "مشورے لوڈ نہیں ہو سکے",
+    "emptyTitle": "یہاں کوئی مشورہ نہیں",
+    "emptyStale_one": "کوئی مشورہ {{count}} دن سے زیادہ منتظر نہیں۔",
+    "emptyStale_other": "کوئی مشورہ {{count}} دن سے زیادہ منتظر نہیں۔",
+    "emptyHint": "کوئی اور فلٹر آزمائیں۔",
+    "rowMeta": "{{farmer}} ← {{expert}} · {{opened}}",
+    "unknownFarmer": "نامعلوم کسان",
+    "noExpert": "ابھی کوئی ماہر نہیں"
+  },
+  "consultationDetail": {
+    "failed": "مشورہ لوڈ نہیں ہو سکا",
+    "notFound": "مشورہ نہیں ملا",
+    "notFoundHint": "واپس جا کر اسے دوبارہ کھولیں۔",
+    "reasonRequired": "کسان اور ماہر کے لیے وجہ لکھیں",
+    "close": {
+      "title": "یہ مشورہ بند کریں",
+      "button": "مشورہ بند کریں",
+      "done": "مشورہ بند ہو گیا"
+    },
+    "cancel": {
+      "title": "یہ مشورہ منسوخ کریں",
+      "button": "مشورہ منسوخ کریں",
+      "done": "مشورہ منسوخ ہو گیا"
+    },
+    "farmer": "کسان: {{name}}",
+    "unknown": "نامعلوم",
+    "expert": "ماہر: {{name}}",
+    "notAssigned": "مقرر نہیں",
+    "crop": "فصل: {{name}}",
+    "opened": "{{when}} کو شروع ہوا",
+    "lastChange": "آخری تبدیلی {{when}}",
+    "adminReason": "ایڈمن کی وجہ",
+    "problem": "مسئلہ",
+    "aiReport": "AI رپورٹ",
+    "healthy": "{{crop}}: صحت مند",
+    "disease": "{{crop}}: {{disease}}",
+    "confident": "پُراعتماد نتیجہ",
+    "lowConfidence": "کم اعتماد والا نتیجہ",
+    "closeButton": "بند کریں",
+    "cancelButton": "منسوخ کریں",
+    "reason": "وجہ",
+    "reasonHelper": "کسان اور ماہر یہ مشورے پر پڑھیں گے۔"
+  },
+  "knowledge": {
+    "all": "سب",
+    "pending": "جانچ باقی",
+    "reviewed": "جانچ شدہ",
+    "emptyPending": "کوئی اندراج جانچ کا منتظر نہیں",
+    "emptyReviewed": "ابھی کسی اندراج کی جانچ نہیں ہوئی",
+    "empty": "معلومات کا کوئی اندراج نہیں",
+    "intro": "AI رپورٹ یہ متن کسانوں کو مشورے کے طور پر دکھاتی ہے؛ ماہرِ زراعت ہر اندراج کی ہر زبان کی جانچ کرتا ہے۔",
+    "failed": "بیماری کی معلومات لوڈ نہیں ہو سکیں",
+    "rowTitle": "{{crop}} — {{disease}}",
+    "rowMeta": "{{label}} · اردو: {{status}}"
+  },
+  "knowledgeEdit": {
+    "required": {
+      "crop": "فصل کا نام لکھیں",
+      "disease": "بیماری کا نام لکھیں",
+      "advisory": "کسانوں کے لیے مشورہ لکھیں"
+    },
+    "tooLong": "{{count}} حروف سے کم رکھیں",
+    "tooManyLines": "زیادہ سے زیادہ {{count}} سطریں",
+    "lineTooLong": "ہر سطر {{count}} حروف سے کم رکھیں",
+    "failed": "اندراج لوڈ نہیں ہو سکا",
+    "notFound": "اندراج نہیں ملا",
+    "notFoundHint": "واپس جا کر اسے دوبارہ کھولیں۔",
+    "saved": "محفوظ ہو گیا",
+    "savedBothReopened": "محفوظ ہو گیا۔ دونوں زبانیں دوبارہ جانچ کی منتظر ہیں۔",
+    "savedReopened": {
+      "en": "محفوظ ہو گیا۔ اندراج دوبارہ جانچ کا منتظر ہے۔",
+      "ur": "محفوظ ہو گیا۔ اردو مشورہ دوبارہ جانچ کا منتظر ہے۔"
+    },
+    "markedReviewed": {
+      "en": "جانچ شدہ قرار دیا گیا",
+      "ur": "اردو مشورہ جانچ شدہ قرار دیا گیا"
+    },
+    "section": {
+      "en": "انگریزی",
+      "ur": "اردو"
+    },
+    "reviewedOn": "{{day}} کو جانچ ہوئی",
+    "reopenNote": {
+      "en": "تبدیلی محفوظ کرنے پر یہ اندراج دوبارہ جانچ کا منتظر ہو جائے گا۔",
+      "ur": "اردو میں تبدیلی محفوظ کرنے پر اردو مشورہ دوبارہ جانچ کا منتظر ہو جائے گا۔"
+    },
+    "noUrduAdvice": "ابھی اردو مشورہ نہیں: اردو میں ایپ استعمال کرنے والے کسان انگریزی پڑھتے ہیں۔ جانچ کے لیے پہلے اردو مشورہ لکھیں۔",
+    "field": {
+      "en": {
+        "crop": "فصل (انگریزی)",
+        "disease": "بیماری (انگریزی)",
+        "symptoms": "علامات (انگریزی)",
+        "treatment": "علاج (انگریزی)",
+        "precautions": "احتیاطی تدابیر (انگریزی)",
+        "advisory": "کسانوں کے لیے مشورہ (انگریزی)"
+      },
+      "ur": {
+        "crop": "فصل (اردو)",
+        "disease": "بیماری (اردو)",
+        "symptoms": "علامات (اردو)",
+        "treatment": "علاج (اردو)",
+        "precautions": "احتیاطی تدابیر (اردو)",
+        "advisory": "کسانوں کے لیے مشورہ (اردو)"
+      }
+    },
+    "onePerLine": "ہر سطر میں ایک بات",
+    "markReviewed": {
+      "en": "جانچ شدہ قرار دیں",
+      "ur": "اردو کو جانچ شدہ قرار دیں"
+    },
+    "saveFirst": "جانچ شدہ قرار دینے سے پہلے اپنی تبدیلیاں محفوظ کریں۔",
+    "healthyClass": "صحت مند قسم",
+    "diseaseClass": "بیماری کی قسم",
+    "save": "محفوظ کریں",
+    "confirmBody": {
+      "en": "تصدیق کریں کہ ایک مستند ماہرِ زراعت نے اس اندراج کی جانچ کی ہے۔",
+      "ur": "تصدیق کریں کہ ایک مستند ماہرِ زراعت نے اس اندراج کے اردو مشورے کی جانچ کی ہے۔"
+    },
+    "confirmReview": "جانچ کی تصدیق کریں",
+    "cancel": "منسوخ"
+  },
+  "listings": {
+    "all": "سب",
+    "hideTitle": "\"{{title}}\" چھپائیں؟",
+    "hideMessage": "خریدار اب \"{{title}}\" منڈی میں نہیں دیکھ سکیں گے۔ اشتہار {{seller}} کے پاس رہے گا اور آپ اسے بحال کر سکتے ہیں۔",
+    "theSeller": "فروخت کنندہ",
+    "hide": "اشتہار چھپائیں",
+    "hidden": "اشتہار چھپا دیا گیا",
+    "restoreTitle": "\"{{title}}\" بحال کریں؟",
+    "restoreMessage": "\"{{title}}\" دوبارہ منڈی میں نظر آئے گا۔",
+    "restore": "اشتہار بحال کریں",
+    "restored": "اشتہار بحال ہو گیا",
+    "find": "اشتہار تلاش کریں",
+    "findPlaceholder": "عنوان یا فروخت کنندہ",
+    "failed": "اشتہارات لوڈ نہیں ہو سکے",
+    "noMatchTitle": "کوئی اشتہار نہیں ملا",
+    "noMatchHint": "کوئی اور عنوان، فروخت کنندہ یا حیثیت آزمائیں۔",
+    "emptyTitle": "ابھی کوئی اشتہار نہیں",
+    "emptyHint": "فروخت کنندگان کے اشتہار لگانے پر وہ یہاں نظر آئیں گے۔",
+    "unknownSeller": "نامعلوم فروخت کنندہ",
+    "price": "{{price}}/{{unit}}",
+    "noun": "اشتہارات",
+    "listing": "اشتہار",
+    "hideMeta": "خریدار اسے نہیں دیکھیں گے",
+    "restoreMeta": "خریدار اسے دوبارہ دیکھیں گے"
+  },
+  "moderation": {
+    "users": {
+      "title": "صارفین",
+      "meta": "اکاؤنٹ معطل کریں اور کردار بدلیں"
+    },
+    "listings": {
+      "title": "اشتہارات",
+      "meta": "منڈی کے اشتہارات چھپائیں یا بحال کریں"
+    },
+    "reports": {
+      "title": "رپورٹس",
+      "meta": "خریداروں اور فروخت کنندگان کی رپورٹس",
+      "waiting": "{{title}}، {{n}} کھلی۔ {{meta}}"
+    },
+    "orders": {
+      "title": "آرڈرز",
+      "meta": "پلیٹ فارم کا ہر آرڈر",
+      "waiting": "{{title}}، {{n}} متنازع۔ {{meta}}"
+    },
+    "consultations": {
+      "title": "مشورے",
+      "meta": "کھلا رہ جانے والا مشورہ بند یا منسوخ کریں",
+      "waiting": "{{title}}، {{n}} کھلے۔ {{meta}}"
+    },
+    "reviews": {
+      "title": "جائزے",
+      "meta": "خریداروں کے جائزے چھپائیں یا بحال کریں"
+    },
+    "categories": {
+      "title": "زمرے",
+      "meta": "منڈی کے زمرے"
+    },
+    "referenceData": {
+      "title": "حوالہ جاتی ڈیٹا",
+      "meta": "اکائیاں اور کرنسیاں"
+    }
+  },
+  "orders": {
+    "all": "سب",
+    "find": "آرڈر تلاش کریں",
+    "findPlaceholder": "خریدار، فروخت کنندہ یا چیز",
+    "failed": "آرڈرز لوڈ نہیں ہو سکے",
+    "noMatchTitle": "کوئی آرڈر نہیں ملا",
+    "noMatchHint": "کوئی اور نام، چیز یا حیثیت آزمائیں۔",
+    "emptyTitle": "ابھی کوئی آرڈر نہیں",
+    "emptyHint": "آرڈر ہونے پر وہ یہاں نظر آئیں گے۔",
+    "parties": "{{buyer}} ← {{seller}}",
+    "unknownBuyer": "نامعلوم خریدار",
+    "unknownSeller": "نامعلوم فروخت کنندہ",
+    "noun": "آرڈرز"
+  },
+  "orderDetail": {
+    "outcome": {
+      "refunded": {
+        "label": "خریدار کے حق میں فیصلہ",
+        "explain": "خریدار درست ہے۔ فروخت کنندہ خود خریدار کو رقم واپس کرے گا؛ ZaraiLink کوئی رقم اپنے پاس نہیں رکھتا۔",
+        "done": "تنازع خریدار کے حق میں نمٹا دیا گیا۔ فروخت کنندہ خود رقم واپس کرے گا۔"
+      },
+      "completed": {
+        "label": "آرڈر مکمل کریں",
+        "explain": "فروخت کنندہ درست ہے۔ آرڈر پہنچا ہوا مانا جائے گا۔",
+        "done": "تنازع نمٹ گیا: آرڈر مکمل ہے۔"
+      }
+    },
+    "failed": "آرڈر لوڈ نہیں ہو سکا",
+    "notFound": "آرڈر نہیں ملا",
+    "notFoundHint": "واپس جا کر اسے دوبارہ کھولیں۔",
+    "settleReasonRequired": "بتائیں کہ آپ یہ فیصلہ کیوں کر رہے ہیں",
+    "reasonTooLong": "وجہ {{count}} حروف سے کم رکھیں",
+    "cancelReasonRequired": "بتائیں کہ آرڈر کیوں منسوخ ہو رہا ہے",
+    "cancelled": "آرڈر منسوخ ہو گیا۔ خریدار اور فروخت کنندہ آپ کی وجہ پڑھ سکتے ہیں۔",
+    "adminReason": "ایڈمن کی وجہ",
+    "payment": "ادائیگی",
+    "items": "اشیاء",
+    "itemLine": "{{quantity}} {{unit}} × {{title}}",
+    "listingRemoved": "اشتہار ہٹا دیا گیا",
+    "buyer": "خریدار",
+    "seller": "فروخت کنندہ",
+    "unknown": "نامعلوم",
+    "history": "حیثیت کی تاریخ",
+    "historyStep": "{{from}} ← {{to}}",
+    "cancelOrder": "آرڈر منسوخ کریں",
+    "settleDispute": "تنازع نمٹائیں",
+    "settleTitle": "یہ تنازع نمٹائیں",
+    "reason": "وجہ",
+    "reasonHelper": "خریدار اور فروخت کنندہ یہ آرڈر پر پڑھیں گے۔",
+    "notNow": "ابھی نہیں",
+    "cancelTitle": "یہ آرڈر منسوخ کریں",
+    "keepOrder": "آرڈر برقرار رکھیں"
+  },
+  "referenceData": {
+    "deleteTitle": "{{label}} حذف کریں؟",
+    "deleted": "{{label}} حذف ہو گیا",
+    "urduHelper": "اردو میں ایپ استعمال کرنے والوں کو دکھایا جاتا ہے۔ خالی چھوڑیں تو انہیں انگریزی نام نظر آئے گا۔",
+    "currencies": {
+      "plural": "کرنسیاں",
+      "addA": "کرنسی شامل کریں",
+      "new": "نئی کرنسی",
+      "edit": "کرنسی میں ترمیم",
+      "delete": "کرنسی حذف کریں",
+      "add": "کرنسی شامل کریں",
+      "save": "کرنسی محفوظ کریں",
+      "failed": "کرنسیاں لوڈ نہیں ہو سکیں",
+      "emptyTitle": "ابھی کوئی کرنسی نہیں",
+      "emptyHint": "پہلی کرنسی شامل کریں۔",
+      "deleteMessage": "\"{{label}}\" کرنسیوں کی فہرست سے ہٹا دی جائے گی۔ یہ واپس نہیں ہو سکتا۔",
+      "saveFailed": "کرنسی محفوظ نہیں ہو سکی",
+      "field": {
+        "code": {
+          "label": "کوڈ",
+          "placeholder": "PKR",
+          "required": "کوڈ لکھیں"
+        },
+        "symbol": {
+          "label": "علامت",
+          "placeholder": "Rs",
+          "required": "علامت لکھیں"
+        },
+        "name": {
+          "label": "نام",
+          "placeholder": "Pakistani rupee",
+          "required": "نام لکھیں"
+        },
+        "name_ur": {
+          "label": "اردو میں نام",
+          "placeholder": "پاکستانی روپیہ"
+        }
+      }
+    },
+    "units": {
+      "plural": "اکائیاں",
+      "addA": "اکائی شامل کریں",
+      "new": "نئی اکائی",
+      "edit": "اکائی میں ترمیم",
+      "delete": "اکائی حذف کریں",
+      "add": "اکائی شامل کریں",
+      "save": "اکائی محفوظ کریں",
+      "failed": "اکائیاں لوڈ نہیں ہو سکیں",
+      "emptyTitle": "ابھی کوئی اکائی نہیں",
+      "emptyHint": "پہلی اکائی شامل کریں۔",
+      "deleteMessage": "\"{{label}}\" اکائیوں کی فہرست سے ہٹا دی جائے گی۔ یہ واپس نہیں ہو سکتا۔",
+      "saveFailed": "اکائی محفوظ نہیں ہو سکی",
+      "field": {
+        "code": {
+          "label": "کوڈ",
+          "placeholder": "kg",
+          "required": "کوڈ لکھیں"
+        },
+        "label": {
+          "label": "نام (انگریزی)",
+          "placeholder": "Kilogram",
+          "required": "نام لکھیں"
+        },
+        "label_ur": {
+          "label": "اردو میں نام",
+          "placeholder": "کلوگرام"
+        },
+        "applies_to": {
+          "label": "کس کے لیے",
+          "placeholder": "weight",
+          "required": "بتائیں کہ یہ کس کے لیے ہے"
+        }
+      }
+    }
+  },
+  "requiredDocuments": {
+    "roles": {
+      "dealer": "ڈیلرز",
+      "expert": "ماہرین"
+    },
+    "required": "لازمی",
+    "optional": "اختیاری",
+    "retiredBadge": "ختم شدہ",
+    "nameRequired": "دستاویز کا نام لکھیں",
+    "nameUrTooShort": "کم از کم 2 حروف لکھیں، یا خالی چھوڑ دیں",
+    "retireTitle": "{{name}} ختم کریں؟",
+    "retireMessage": "درخواست گزاروں سے اب \"{{name}}\" نہیں مانگی جائے گی۔ پہلے سے بھیجی گئی دستاویزات ان کی درخواستوں پر رہیں گی۔",
+    "retire": "{{name}} ختم کریں",
+    "retired": "{{name}} ختم کر دی گئی",
+    "reviveTitle": "{{name}} دوبارہ مانگیں؟",
+    "reviveMessage": "اگلی درخواست سے \"{{name}}\" دوبارہ مانگی جائے گی۔",
+    "revive": "{{name}} دوبارہ مانگیں",
+    "revived": "{{name}} دوبارہ مانگی جائے گی",
+    "it": "یہ",
+    "add": "دستاویز شامل کریں",
+    "intro": "درخواست جمع کرانے سے پہلے درخواست گزاروں کو ہر فعال لازمی دستاویز لگانی ہوگی۔ تبدیلیاں اب سے بھیجی جانے والی درخواستوں پر لاگو ہوں گی۔",
+    "failed": "دستاویزات کی فہرست لوڈ نہیں ہو سکی",
+    "emptyTitle": "ابھی کوئی دستاویز نہیں",
+    "emptyHint": "پہلی دستاویز شامل کریں جو درخواست گزار بھیجیں۔",
+    "noUrdu": "ابھی اردو نام نہیں",
+    "document": "دستاویز",
+    "edit": "دستاویز میں ترمیم",
+    "save": "دستاویز محفوظ کریں",
+    "name": "نام (انگریزی)",
+    "description": "کیا بھیجنا ہے (انگریزی)",
+    "nameUr": "اردو میں نام",
+    "descriptionUr": "کیا بھیجنا ہے، اردو میں",
+    "urduHelper": "اردو میں ایپ استعمال کرنے والے درخواست گزاروں کو دکھایا جاتا ہے۔ خالی چھوڑیں تو انہیں انگریزی نظر آئے گی۔",
+    "saveFailed": "دستاویز محفوظ نہیں ہو سکی"
+  },
+  "reports": {
+    "all": "سب",
+    "thisItem": "یہ چیز",
+    "why": "وجہ",
+    "whyHelper": "اس رپورٹ کے ساتھ آڈٹ لاگ میں محفوظ رہے گی۔",
+    "remedy": {
+      "listing": {
+        "label": "اشتہار چھپائیں",
+        "title": "\"{{name}}\" چھپائیں؟",
+        "message": "\"{{name}}\" منڈی سے چھپا کر یہ رپورٹ بند کریں؟ اشتہار فروخت کنندہ کے پاس رہے گا۔",
+        "reasons": {
+          "a": "منڈی کے اصولوں کی خلاف ورزی",
+          "b": "گمراہ کن یا جعلی",
+          "c": "زرعی چیز نہیں"
+        },
+        "done": "اشتہار چھپا دیا گیا اور رپورٹ بند ہو گئی"
+      },
+      "user": {
+        "label": "صارف معطل کریں",
+        "title": "اس صارف کو معطل کریں؟",
+        "message": "یہ اکاؤنٹ معطل کر کے رپورٹ بند کریں؟ معطلی ختم ہونے تک وہ ZaraiLink استعمال نہیں کر سکیں گے۔",
+        "reasons": {
+          "a": "بار بار اصولوں کی خلاف ورزی",
+          "b": "دھوکا یا جعلی اشتہارات",
+          "c": "بدسلوکی"
+        },
+        "done": "صارف معطل ہو گیا اور رپورٹ بند ہو گئی"
+      },
+      "expert": {
+        "label": "ماہر معطل کریں",
+        "title": "{{name}} کو معطل کریں؟",
+        "message": "{{name}} کو معطل کر کے رپورٹ بند کریں؟ معطلی ختم ہونے تک وہ مشورے نہیں دے سکیں گے۔",
+        "reasons": {
+          "a": "ناقص یا نقصان دہ مشورہ",
+          "b": "بدسلوکی",
+          "c": "بار بار اصولوں کی خلاف ورزی"
+        },
+        "done": "ماہر معطل ہو گیا اور رپورٹ بند ہو گئی"
+      },
+      "review": {
+        "label": "جائزہ چھپائیں",
+        "title": "یہ جائزہ چھپائیں؟",
+        "message": "یہ جائزہ سب سے چھپا کر رپورٹ بند کریں؟ آپ بعد میں اسے جائزوں میں بحال کر سکتے ہیں۔",
+        "reasons": {
+          "a": "نازیبا زبان",
+          "b": "چیز یا خدمت کے بارے میں نہیں",
+          "c": "اسپام یا اشتہار بازی"
+        },
+        "done": "جائزہ چھپا دیا گیا اور رپورٹ بند ہو گئی"
+      },
+      "message": {
+        "label": "پیغام ہٹائیں",
+        "title": "یہ پیغام ہٹائیں؟",
+        "message": "دونوں لوگوں کے لیے اس پیغام کا متن ہٹا کر رپورٹ بند کریں؟ یہ واپس نہیں ہو سکتا۔",
+        "reasons": {
+          "a": "نازیبا زبان",
+          "b": "ہراسانی",
+          "c": "اسپام یا فراڈ"
+        },
+        "done": "پیغام ہٹا دیا گیا اور رپورٹ بند ہو گئی"
+      }
+    },
+    "dismissReasons": {
+      "rules": "اصولوں کی خلاف ورزی نہیں",
+      "unconfirmed": "تصدیق نہیں ہو سکی",
+      "handled": "پہلے ہی نمٹا دیا گیا"
+    },
+    "dismissTitle": "یہ رپورٹ خارج کریں؟",
+    "dismissMessage": "کچھ نہیں ہٹایا جائے گا۔ رپورٹ بند ہو جائے گی۔",
+    "dismiss": "رپورٹ خارج کریں",
+    "dismissed": "رپورٹ خارج ہو گئی",
+    "failed": "رپورٹس لوڈ نہیں ہو سکیں",
+    "emptyOpen": "کوئی رپورٹ منتظر نہیں",
+    "emptyOpenHint": "خریداروں اور فروخت کنندگان کی نئی رپورٹس یہاں نظر آئیں گی۔",
+    "empty": {
+      "all": "ابھی کوئی رپورٹ نہیں",
+      "resolved": "کوئی نمٹائی گئی رپورٹ نہیں",
+      "dismissed": "کوئی خارج شدہ رپورٹ نہیں",
+      "investigating": "کوئی رپورٹ زیرِ تفتیش نہیں"
+    },
+    "rowMeta": "رپورٹ کنندہ {{name}} · {{when}}",
+    "unknown": "نامعلوم",
+    "noun": "رپورٹس",
+    "report": "رپورٹ",
+    "sheetTitle": {
+      "product": "اشتہار کی رپورٹ",
+      "listing": "اشتہار کی رپورٹ",
+      "user": "صارف کی رپورٹ",
+      "review": "جائزے کی رپورٹ",
+      "message": "پیغام کی رپورٹ",
+      "expert": "ماہر کی رپورٹ"
+    },
+    "targetFailed": "رپورٹ شدہ چیز لوڈ نہیں ہو سکی",
+    "retry": "دوبارہ کوشش کریں",
+    "reportedBecause": "رپورٹ کی وجہ",
+    "by": "از {{name}}، {{when}}",
+    "kind": {
+      "product": "اشتہار",
+      "listing": "اشتہار",
+      "user": "صارف",
+      "review": "جائزہ",
+      "message": "پیغام",
+      "expert": "ماہر"
+    }
+  },
+  "reviews": {
+    "hidden": "جائزہ چھپا دیا گیا",
+    "restored": "جائزہ بحال ہو گیا",
+    "reasonRequired": "بتائیں کہ جائزہ کیوں چھپایا جا رہا ہے",
+    "failed": "جائزے لوڈ نہیں ہو سکے",
+    "emptyTitle": "ابھی کوئی جائزہ نہیں",
+    "emptyHint": "خریداروں کے جائزے یہاں نظر آئیں گے۔",
+    "hiddenBadge": "چھپا ہوا",
+    "noComment": "کوئی تبصرہ نہیں",
+    "meta": "{{name}} · {{when}}",
+    "unknownBuyer": "نامعلوم خریدار",
+    "hiddenReason": "چھپانے کی وجہ: {{reason}}",
+    "restore": "بحال کریں",
+    "hide": "چھپائیں",
+    "hideTitle": "یہ جائزہ چھپائیں",
+    "reason": "وجہ",
+    "reasonHelper": "جائزے کے ساتھ محفوظ رہے گی؛ خریدار اسے اب نہیں دیکھیں گے۔",
+    "hideConfirm": "جائزہ چھپائیں"
+  },
+  "users": {
+    "roleFilter": {
+      "all": "سب لوگ",
+      "farmer": "کسان",
+      "buyer": "خریدار",
+      "dealer": "ڈیلرز",
+      "expert": "ماہرین",
+      "admin": "ایڈمن"
+    },
+    "anyStatus": "کوئی بھی حیثیت",
+    "roleName": {
+      "farmer": "کسان",
+      "buyer": "خریدار",
+      "dealer": "ڈیلر",
+      "expert": "ماہر"
+    },
+    "roleNoun": {
+      "farmer": "کسان",
+      "buyer": "خریدار",
+      "dealer": "ڈیلر",
+      "expert": "ماہر"
+    },
+    "becomesReviewed": "{{name}} {{role}} بن جائیں گے لیکن دوبارہ زیرِ جائزہ ہوں گے۔ نئی درخواست منظور ہونے تک وہ فروخت یا انوینٹری استعمال نہیں کر سکیں گے۔",
+    "becomes": "{{name}} {{role}} بن جائیں گے۔",
+    "loses": {
+      "dealer": "ان کی ڈیلر کی منظوری ختم ہو جائے گی، اور اس کے ساتھ فروخت اور انوینٹری تک رسائی بھی۔ واپس بدلنے سے یہ بحال نہیں ہوگی۔",
+      "expert": "ان کی ماہر کی منظوری ختم ہو جائے گی، اور اس کے ساتھ تصدیق شدہ ماہرین میں ان کی جگہ بھی۔ واپس بدلنے سے یہ بحال نہیں ہوگی۔"
+    },
+    "liftTitle": "{{name}} کی معطلی ختم کریں؟",
+    "liftMessage": "{{name}} دوبارہ سائن اِن کر کے ZaraiLink استعمال کر سکیں گے۔",
+    "lift": "{{name}} کی معطلی ختم کریں",
+    "lifted": "{{name}} دوبارہ ZaraiLink استعمال کر سکتے ہیں",
+    "suspendTitle": "{{name}} کو معطل کریں؟",
+    "suspendMessage": "{{name}} سائن آؤٹ ہو جائیں گے اور معطلی ختم ہونے تک ZaraiLink استعمال نہیں کر سکیں گے۔ ان کے اشتہارات اور آرڈرز نہیں بدلیں گے۔",
+    "suspend": "{{name}} کو معطل کریں",
+    "suspended": "{{name}} معطل ہو گئے",
+    "changeTitle": "{{name}} کو {{role}} بنائیں؟",
+    "change": "{{name}} کو {{role}} بنائیں",
+    "changed": "{{name}} اب {{role}} ہیں",
+    "changeTo": "{{role}} بنائیں",
+    "find": "کسی شخص کو تلاش کریں",
+    "findPlaceholder": "نام یا فون نمبر",
+    "failed": "صارفین لوڈ نہیں ہو سکے",
+    "noMatchTitle": "کوئی نہیں ملا",
+    "noMatchHint": "کوئی اور نام، کردار یا حیثیت آزمائیں۔",
+    "emptyTitle": "ابھی کوئی صارف نہیں",
+    "emptyHint": "لوگ سائن اپ کرنے پر یہاں نظر آئیں گے۔",
+    "a11ySuspended": "معطل",
+    "a11yYou": "آپ",
+    "a11ySeparator": "، ",
+    "noun": "صارفین",
+    "actionsFor": "{{name}} کے لیے کارروائیاں",
+    "unnamed": "صارف {{id}}",
+    "you": "آپ",
+    "joined": "{{day}} کو شامل ہوئے"
+  },
+  "titles": {
+    "overview": "خلاصہ",
+    "analytics": "تجزیات",
+    "notifications": "اطلاعات",
+    "aiActivity": "AI سرگرمی",
+    "diseaseKnowledge": "بیماری کی معلومات",
+    "editEntry": "اندراج میں ترمیم",
+    "approvals": "منظوری",
+    "application": "درخواست",
+    "requiredDocuments": "درکار دستاویزات",
+    "moderation": "نگرانی",
+    "users": "صارفین",
+    "listings": "اشتہارات",
+    "reports": "رپورٹس",
+    "orders": "آرڈرز",
+    "order": "آرڈر",
+    "consultations": "مشورے",
+    "consultation": "مشورہ",
+    "reviews": "جائزے",
+    "categories": "زمرے",
+    "referenceData": "حوالہ جاتی ڈیٹا",
+    "audit": "آڈٹ لاگ",
+    "account": "اکاؤنٹ"
+  }
+}

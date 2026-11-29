@@ -13,6 +13,9 @@ const schema = z.object({
   EXPO_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   EXPO_PUBLIC_API_BASE_URL: z.url(),
   EXPO_PUBLIC_APP_ENV: z.enum(['development', 'staging', 'production', 'test']).default('development'),
+  // D21 capability flag: '1' offers the Urdu language while Plan C is being built. Off by default, so a build without it
+  // stays English and left to right, even on a phone set to Urdu (AGENTS.md rule 6: nothing half-built is shown).
+  EXPO_PUBLIC_URDU_PREVIEW: z.enum(['0', '1']).default('0'),
 });
 
 // Expo replaces only the literal form `process.env.EXPO_PUBLIC_NAME` when it bundles. A
@@ -23,6 +26,7 @@ const parsed = schema.safeParse({
   EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
   EXPO_PUBLIC_API_BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL,
   EXPO_PUBLIC_APP_ENV: process.env.EXPO_PUBLIC_APP_ENV,
+  EXPO_PUBLIC_URDU_PREVIEW: process.env.EXPO_PUBLIC_URDU_PREVIEW,
 });
 
 // Fail at startup with a readable message instead of letting the app boot half-configured and
@@ -39,4 +43,5 @@ export const ENV = {
   supabaseAnonKey: parsed.data.EXPO_PUBLIC_SUPABASE_ANON_KEY,
   apiBaseUrl: parsed.data.EXPO_PUBLIC_API_BASE_URL,
   appEnv: parsed.data.EXPO_PUBLIC_APP_ENV,
+  urduPreview: parsed.data.EXPO_PUBLIC_URDU_PREVIEW === '1',
 } as const;

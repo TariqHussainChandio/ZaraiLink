@@ -18,6 +18,7 @@ from app.common.consultations.schemas import (
     UpdateImagesRequest,
     UpdateStatusRequest,
 )
+from app.common.language import Language, get_language
 from app.common.pagination import Page, paginate
 
 router = APIRouter(prefix="/api/v1/consultations", tags=["consultations"])
@@ -61,8 +62,12 @@ async def list_for_expert(
 
 # Returns one consultation by id, with its AI case report.
 @router.get("/{consultation_id}", response_model=ConsultationDetail)
-async def get_consultation(consultation_id: str, user: AuthenticatedUser = Depends(require_authenticated_user)) -> dict:
-    return await service.fetch_by_id(user, consultation_id)
+async def get_consultation(
+    consultation_id: str,
+    user: AuthenticatedUser = Depends(require_authenticated_user),
+    language: Language = Depends(get_language),
+) -> dict:
+    return await service.fetch_by_id(user, consultation_id, language)
 
 
 # Replaces the photo list of a consultation.
@@ -150,10 +155,14 @@ async def admin_list(
     return page.finish(await service.fetch_for_admin(user, status, older_than_days))
 
 
-# Admin: returns one consultation.
+# Admin: returns one consultation, its AI report in the request language like the user's own read (D21).
 @admin_router.get("/{consultation_id}", response_model=ConsultationDetail)
-async def admin_get(consultation_id: str, user: AuthenticatedUser = Depends(require_admin)) -> dict:
-    return await service.fetch_by_id(user, consultation_id)
+async def admin_get(
+    consultation_id: str,
+    user: AuthenticatedUser = Depends(require_admin),
+    language: Language = Depends(get_language),
+) -> dict:
+    return await service.fetch_by_id(user, consultation_id, language)
 
 
 # Admin: closes or cancels a consultation, with a reason.

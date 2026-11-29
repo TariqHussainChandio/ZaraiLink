@@ -1,9 +1,11 @@
 // Admin: React Query hooks that read and change admin data through adminService.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  createAdminCategory,
   createRequiredDocument,
   decideDealerApplication,
   dismissReport,
+  fetchAdminCategoriesPage,
   fetchAllRequiredDocuments,
   fetchAuditLogsPage,
   fetchDealerApplication,
@@ -16,12 +18,14 @@ import {
   resolveDealerDocumentUrl,
   resolveReport,
   setProfileSuspended,
+  updateAdminCategory,
   updateRequiredDocument,
   updateUserRole,
   fetchAiActivity,
   fetchDiseaseKnowledge,
   fetchDiseaseKnowledgeEntry,
   reviewDiseaseKnowledge,
+  reviewDiseaseKnowledgeUrdu,
   updateDiseaseKnowledge,
   cancelOrderAsAdmin,
   resolveDisputeAsAdmin,
@@ -35,9 +39,10 @@ import {
   moderateConsultation,
   restoreReview,
   type DealerApplicationForAdmin,
-  type RequiredDocumentInput,
 } from '../services/adminService';
 import type { DiseaseKnowledgeEntry, DiseaseKnowledgeUpdate } from '../types/ai';
+import type { CategoryInput } from '../types/categories';
+import type { RequiredDocumentInput } from '../types/requiredDocuments';
 import type { ConsultationStatus } from '../types/consultations';
 import type { DisputeOutcome } from '../types/orders';
 import { fetchAdminAnalytics } from '../../common/analytics';
@@ -49,23 +54,18 @@ import {
   reviewExpertVerification,
   type VerificationStatus,
 } from '../../expert';
-import {
-  createCategory,
-  deleteCategory,
-  fetchListingById,
-  updateCategory,
-  updateListingStatus,
-  type CategoryInput,
-  type ListingStatus,
-} from '../../common/marketplace';
+import { deleteCategory, fetchListingById, updateListingStatus, type ListingStatus } from '../../common/marketplace';
 import { fetchMessageById, redactMessage } from '../../common/messaging';
 import { fetchReviewById } from '../../common/reviews';
+import { useUnitLabel } from '../../common/reference-data';
 import { statusMeta } from '../../common/constants/status';
 import type { Role } from '../../common/constants/roles';
 import type { Profile } from '../../common/types/profile';
 import type { ReportStatus, ReportWithReporter } from '../types/reports';
 import { queryKeys } from '../../hooks/keys';
 import { formatRs } from '../../utils/money';
+import { i18n } from '../../config/i18n';
+import { adminText } from '../i18n/translations';
 import { useAdminPages } from './useAdminPages';
 
 /*
@@ -194,12 +194,23 @@ export function useSetListingStatus() {
   });
 }
 
-// ---- categories (reads use `useCategories` in marketplace.ts)
+// ---- categories (D21: the admin reads and writes both names raw; the marketplace's own read is translated)
 
-// Returns a function that refreshes the cached category list.
+const adminCategoriesKey = [...queryKeys.admin.all, 'categories'] as const;
+
+// Returns a function that refreshes the admin's raw list and the marketplace's translated one.
 function useInvalidateCategories() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.marketplace.categories() });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: adminCategoriesKey }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.marketplace.categories() }),
+    ]);
+}
+
+/** Every category with its English and Urdu name, untranslated. The list is short, so every page is read. */
+export function useAdminCategories() {
+  return useAdminPages(adminCategoriesKey, fetchAdminCategoriesPage, { loadAll: true });
 }
 
 // Creates a category, or updates it when an id is given.
@@ -207,7 +218,7 @@ export function useSaveCategory() {
   const invalidate = useInvalidateCategories();
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: CategoryInput }) =>
-      id ? updateCategory(id, input) : createCategory(input),
+      id ? updateAdminCategory(id, input) : createAdminCategory(input),
     onSuccess: invalidate,
   });
 }
@@ -374,7 +385,7 @@ export interface ReportTarget {
  * unavailable instead of failing the sheet. A user has no single-account route in the API, so a reported user shows
  * without a name (backend work: GET /api/v1/admin/users/{id}).
  */
-async function fetchReportTarget(report: ReportWithReporter): Promise<ReportTarget> {
+async function fetchReportTarget(report: ReportWithReporter, unitLabel: (code: string) => string): Promise<ReportTarget> {
   try {
     switch (report.target_type) {
       case 'listing':
@@ -384,39 +395,46 @@ async function fetchReportTarget(report: ReportWithReporter): Promise<ReportTarg
           heading: listing.title,
           body: listing.description,
           facts: [
-            `${formatRs(listing.price)} per ${listing.unit}`,
-            `Seller: ${listing.owner?.full_name || 'Unknown'}`,
-            `Now: ${statusMeta('listing', listing.status).label}`,
+            adminText('reportTarget.price', { price: formatRs(listing.price), unit: unitLabel(listing.unit) }),
+            adminText('reportTarget.seller', { name: listing.owner?.full_name || adminText('reportTarget.unknown') }),
+            adminText('reportTarget.now', { status: statusMeta('listing', listing.status).label }),
           ],
         };
       }
       case 'review': {
         const review = await fetchReviewById(report.target_id);
-        return { heading: 'Review', body: review.comment ?? 'No comment, only a rating.', facts: [`Rated ${review.rating} out of 5`] };
+        return {
+          heading: adminText('reportTarget.review'),
+          body: review.comment ?? adminText('reportTarget.noComment'),
+          facts: [adminText('reportTarget.rated', { rating: review.rating })],
+        };
       }
       case 'message': {
         const message = await fetchMessageById(report.target_id);
-        return { heading: 'Message', body: message.body, facts: [] };
+        return { heading: adminText('reportTarget.message'), body: message.body, facts: [] };
       }
       case 'expert': {
         const expert = await fetchExpertById(report.target_id);
-        return { heading: expert.profile?.full_name || 'Expert', body: null, facts: ['An expert account'] };
+        return { heading: expert.profile?.full_name || adminText('reportTarget.expert'), body: null, facts: [adminText('reportTarget.expertAccount')] };
       }
       case 'user':
-        return { heading: 'A user account', body: null, facts: [`Account ${report.target_id.slice(0, 8)}`] };
+        return { heading: adminText('reportTarget.user'), body: null, facts: [adminText('reportTarget.account', { id: report.target_id.slice(0, 8) })] };
       default:
-        return { heading: 'Reported item', body: null, facts: [report.target_id] };
+        return { heading: adminText('reportTarget.item'), body: null, facts: [report.target_id] };
     }
   } catch {
-    return { heading: 'This content is no longer available', body: null, facts: ['It may have been removed already.'], unavailable: true };
+    return { heading: adminText('reportTarget.gone'), body: null, facts: [adminText('reportTarget.goneDetail')], unavailable: true };
   }
 }
 
 /** The reported item behind one report, read when its sheet opens (not once for every row of the list). */
 export function useReportTarget(report: ReportWithReporter | null) {
+  // The listing's unit is a stored code; the fact shows its label in the admin's language (D21).
+  const unitLabel = useUnitLabel();
   return useQuery({
-    queryKey: [...queryKeys.admin.reports(undefined), 'target', report?.id],
-    queryFn: () => fetchReportTarget(report as ReportWithReporter),
+    // The language is part of the key: the headings and facts are built in it, so a switch reads them again.
+    queryKey: [...queryKeys.admin.reports(undefined), 'target', report?.id, i18n.language],
+    queryFn: () => fetchReportTarget(report as ReportWithReporter, unitLabel),
     enabled: !!report,
     staleTime: 60 * 1000,
   });
@@ -432,7 +450,7 @@ async function applyReportAction(report: ReportWithReporter) {
       return setProfileSuspended(report.target_id, true);
     case 'review':
       // A reported review is hidden, never deleted; the report's own reason is the hidden reason (1-500 characters).
-      return hideReview(report.target_id, `Reported: ${report.reason}`.slice(0, 500));
+      return hideReview(report.target_id, adminText('reportTarget.hiddenReason', { reason: report.reason }).slice(0, 500));
     case 'message':
       return redactMessage(report.target_id);
     case 'expert':
@@ -526,6 +544,12 @@ export function useUpdateDiseaseKnowledge() {
 export function useReviewDiseaseKnowledge() {
   const store = useStoreKnowledgeEntry();
   return useMutation({ mutationFn: (classLabel: string) => reviewDiseaseKnowledge(classLabel), onSuccess: store });
+}
+
+// Marks an entry's Urdu advice as reviewed (D21), separately from the English.
+export function useReviewDiseaseKnowledgeUrdu() {
+  const store = useStoreKnowledgeEntry();
+  return useMutation({ mutationFn: (classLabel: string) => reviewDiseaseKnowledgeUrdu(classLabel), onSuccess: store });
 }
 
 // ---- orders (SRDS §14)

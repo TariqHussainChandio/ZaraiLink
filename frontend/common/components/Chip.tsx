@@ -34,7 +34,7 @@ export function Chip({ label, selected = false, onPress, icon: Icon, count, disa
       accessibilityState={{ selected, disabled }}
     >
       {Lead ? <Lead color={fg} size={theme.size.iconSm} /> : null}
-      <Text style={[styles.label, { color: fg }]}>{label}</Text>
+      <Text style={[styles.label, { color: fg }]}>{theme.fitText(label)}</Text>
       {count != null ? <Text style={[styles.count, selected && { color: accent.ink }]}>{count}</Text> : null}
     </Pressable>
   );

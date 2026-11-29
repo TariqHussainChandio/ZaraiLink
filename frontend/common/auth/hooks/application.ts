@@ -12,6 +12,7 @@ import {
   submitApplication,
 } from '../services/applicationService';
 import type { ApplicationRole, DealerApplicationInput } from '../types/application';
+import { authText } from '../i18n/translations';
 
 /*
  * The signed-in applicant's own application (A3b). Never written to the on-disk cache; the server decides what may
@@ -46,16 +47,14 @@ export function useSaveDealerApplication() {
   });
 }
 
-/** Thrown before any upload when a chosen file is over the buckets' 10 MB limit. */
-const TOO_LARGE_MESSAGE = 'This file is larger than 10 MB. Choose a smaller file or take a photo instead.';
-
 // Checks the file size, uploads the file and attaches it to the application.
 export function useAttachDocument(role: ApplicationRole, userId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ file, requiredDocumentId }: { file: PickedDocument; requiredDocumentId: string | null }) => {
-      if (!userId) throw new Error('Sign in again to add documents.');
-      if (file.sizeBytes !== undefined && file.sizeBytes > MAX_DOCUMENT_BYTES) throw new Error(TOO_LARGE_MESSAGE);
+      if (!userId) throw new Error(authText('errors.signInToAddDocuments'));
+      // Checked before any upload: the buckets refuse a file over 10 MB.
+      if (file.sizeBytes !== undefined && file.sizeBytes > MAX_DOCUMENT_BYTES) throw new Error(authText('errors.fileTooLarge'));
       return attachDocument(role, userId, file, requiredDocumentId);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.application.documents(role) }),

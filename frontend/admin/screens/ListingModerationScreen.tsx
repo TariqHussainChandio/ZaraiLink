@@ -17,25 +17,29 @@ import type { ListingStatus, ListingWithRelations } from '../../common/marketpla
 import { statusMeta } from '../../common/constants/status';
 import { useTheme, type Theme } from '../../theme';
 import { formatRs } from '../../utils/money';
+import { useUnitLabel } from '../../common/reference-data';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
 import { LoadMore } from '../components/LoadMore';
 import { useModerationListingPages, useSetListingStatus } from '../hooks/admin';
+import { useAdminText } from '../i18n/translations';
 
 type Filter = ListingStatus | 'all';
 
-// The status words come from the shared vocabulary, so the filter, the badge and the action all say "Listed" and "Hidden".
-const FILTERS: ChipOption<Filter>[] = [
-  { value: 'all', label: 'All' },
-  { value: 'active', label: statusMeta('listing', 'active').label },
-  { value: 'inactive', label: statusMeta('listing', 'inactive').label },
-  { value: 'sold', label: statusMeta('listing', 'sold').label },
-];
+const FILTERS: Filter[] = ['all', 'active', 'inactive', 'sold'];
 
 /** Every listing, hidden and sold ones too, so the admin can hide one that breaks the rules and list it again (SRDS §8).
  * The API takes a status and nothing else for a listing, so no reason is asked; the audit row records who, what and when. */
 export function ListingModerationScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
+  const unitLabel = useUnitLabel();
+  // The status words come from the shared vocabulary, so the filter, the badge and the action all say "Listed" and
+  // "Hidden"; read at render, so they follow the language.
+  const filterOptions: ChipOption<Filter>[] = FILTERS.map(value => ({
+    value,
+    label: value === 'all' ? t('listings.all') : statusMeta('listing', value).label,
+  }));
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState<ListingWithRelations | null>(null);
@@ -64,20 +68,20 @@ export function ListingModerationScreen() {
     setAction(
       hiding
         ? {
-            title: `Hide "${listing.title}"?`,
-            message: `Buyers will no longer find "${listing.title}" in the marketplace. ${listing.owner?.full_name || 'The seller'} keeps the listing and you can restore it.`,
-            confirmLabel: 'Hide listing',
+            title: t('listings.hideTitle', { title: listing.title }),
+            message: t('listings.hideMessage', { title: listing.title, seller: listing.owner?.full_name || t('listings.theSeller') }),
+            confirmLabel: t('listings.hide'),
             destructive: true,
             run: () => setListingStatus.mutateAsync({ id: listing.id, status: 'inactive' }),
-            done: 'Listing hidden',
+            done: t('listings.hidden'),
             undo: () => setListingStatus.mutateAsync({ id: listing.id, status: 'active' }),
           }
         : {
-            title: `Restore "${listing.title}"?`,
-            message: `"${listing.title}" shows in the marketplace again.`,
-            confirmLabel: 'Restore listing',
+            title: t('listings.restoreTitle', { title: listing.title }),
+            message: t('listings.restoreMessage', { title: listing.title }),
+            confirmLabel: t('listings.restore'),
             run: () => setListingStatus.mutateAsync({ id: listing.id, status: 'active' }),
-            done: 'Listing restored',
+            done: t('listings.restored'),
             undo: () => setListingStatus.mutateAsync({ id: listing.id, status: 'inactive' }),
           },
     );
@@ -86,16 +90,16 @@ export function ListingModerationScreen() {
   return (
     <>
       <ScreenScaffold onRefresh={() => refetch()} refreshing={query.isRefetching && !query.isFetchingNextPage}>
-        <TextField label="Find a listing" placeholder="Title or seller" value={search} onChangeText={setSearch} autoCorrect={false} />
-        <ChipRow options={FILTERS} value={filter} onChange={setFilter} />
+        <TextField label={t('listings.find')} placeholder={t('listings.findPlaceholder')} value={search} onChangeText={setSearch} autoCorrect={false} />
+        <ChipRow options={filterOptions} value={filter} onChange={setFilter} />
         <QueryState
           query={query}
-          failureTitle="Couldn't load listings"
+          failureTitle={t('listings.failed')}
           isEmpty={shown.length === 0 && !query.hasNextPage && !query.isFetching}
           empty={
             needle || filter !== 'all'
-              ? { title: 'No listing matches', description: 'Try a different title, seller or status.' }
-              : { title: 'No listings yet', description: 'Listings show up here once sellers start publishing.' }
+              ? { title: t('listings.noMatchTitle'), description: t('listings.noMatchHint') }
+              : { title: t('listings.emptyTitle'), description: t('listings.emptyHint') }
           }
         >
           <ListGroup>
@@ -103,23 +107,23 @@ export function ListingModerationScreen() {
               <ListRow
                 key={listing.id}
                 title={listing.title}
-                meta={listing.owner?.full_name || 'Unknown seller'}
-                trailing={<Text style={styles.price}>{`${formatRs(listing.price)}/${listing.unit}`}</Text>}
+                meta={listing.owner?.full_name || t('listings.unknownSeller')}
+                trailing={<Text style={styles.price}>{t('listings.price', { price: formatRs(listing.price), unit: unitLabel(listing.unit) })}</Text>}
                 status={<StatusBadge kind="listing" status={listing.status} />}
                 // A sold listing has nothing to moderate.
                 onPress={listing.status === 'sold' ? undefined : () => setSelected(listing)}
               />
             ))}
           </ListGroup>
-          <LoadMore hasMore={!!query.hasNextPage} loading={query.isFetchingNextPage} onLoadMore={() => query.fetchNextPage()} noun="listings" />
+          <LoadMore hasMore={!!query.hasNextPage} loading={query.isFetchingNextPage} onLoadMore={() => query.fetchNextPage()} noun={t('listings.noun')} />
         </QueryState>
       </ScreenScaffold>
 
-      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected?.title ?? 'Listing'}>
+      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected?.title ?? t('listings.listing')}>
         <ListGroup>
           <ListRow
-            title={selected?.status === 'active' ? 'Hide listing' : 'Restore listing'}
-            meta={selected?.status === 'active' ? 'Buyers stop seeing it' : 'Buyers see it again'}
+            title={selected?.status === 'active' ? t('listings.hide') : t('listings.restore')}
+            meta={selected?.status === 'active' ? t('listings.hideMeta') : t('listings.restoreMeta')}
             onPress={() => selected && toggle(selected)}
           />
         </ListGroup>

@@ -14,6 +14,7 @@ from app.ai.schemas import (
     SupportedCropsResponse,
 )
 from app.auth.dependencies import AuthenticatedUser, require_authenticated_user, require_farmer
+from app.common.language import Language, get_language
 from app.middleware.rate_limit import limiter
 
 router = APIRouter(prefix="/api/v1/disease", tags=["disease"])
@@ -43,12 +44,14 @@ async def create_case(
 async def get_case(
     disease_case_id: str,
     user: AuthenticatedUser = Depends(require_authenticated_user),
+    language: Language = Depends(get_language),
 ) -> DiseaseCaseWithPredictionResponse:
-    case = await disease_service.get_case_for_user(user, disease_case_id)
+    case = await disease_service.get_case_for_user(user, disease_case_id, language)
     return DiseaseCaseWithPredictionResponse(**case)
 
 
-# POST /predict: runs the model on a case photo (farmers only, 10 per minute).
+# POST /predict: runs the model on a case photo (farmers only, 10 per minute). slowapi needs the parameter named
+# `request`, so the report language (D21) is read from it directly rather than through a second `Depends`.
 @router.post("/predict", response_model=PredictResponse)
 @limiter.limit("10/minute")
 async def predict_disease(
@@ -56,7 +59,8 @@ async def predict_disease(
     body: PredictRequest,
     user: AuthenticatedUser = Depends(require_farmer),
 ) -> PredictResponse:
-    prediction = await disease_service.predict(user, body.disease_case_id, body.chosen_crop)
+    language = get_language(request)
+    prediction = await disease_service.predict(user, body.disease_case_id, body.chosen_crop, language)
     return PredictResponse(**prediction)
 
 
@@ -64,6 +68,7 @@ async def predict_disease(
 @router.get("/knowledge", response_model=list[DiseaseKnowledge])
 async def list_knowledge(
     user: AuthenticatedUser = Depends(require_authenticated_user),
+    language: Language = Depends(get_language),
 ) -> list[DiseaseKnowledge]:
-    rows = await disease_service.list_knowledge(user)
+    rows = await disease_service.list_knowledge(user, language)
     return [DiseaseKnowledge(**row) for row in rows]

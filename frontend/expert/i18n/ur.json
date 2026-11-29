@@ -1,0 +1,50 @@
+{
+  "dashboard": {
+    "accepted": "{{name}} کی درخواست قبول ہو گئی",
+    "theRequester": "درخواست دینے والے",
+    "theRequesterStart": "درخواست دینے والے",
+    "open": "کھولیں",
+    "acceptFailed": "درخواست قبول نہیں ہو سکی۔ {{reason}}",
+    "profileFailedTitle": "آپ کا ماہر پروفائل لوڈ نہیں ہو سکا",
+    "retry": "دوبارہ کوشش کریں",
+    "completeTitle": "اپنا ماہر پروفائل مکمل کریں",
+    "completeAction": "پروفائل مکمل کریں",
+    "completeBody": "اپنی قابلیت جمع کرائیں تاکہ خریدار اور کسان آپ کو تلاش کر سکیں۔",
+    "pendingTitle": "درخواست جائزے کے لیے زیرِ غور ہے",
+    "pendingBody": "خریداروں اور کسانوں کو دکھائی دینے سے پہلے ایک ایڈمن آپ کے پروفائل کی تصدیق کرے گا۔",
+    "rejectedTitle": "درخواست منظور نہیں ہوئی",
+    "rejectedAction": "پروفائل اپ ڈیٹ کریں",
+    "rejectedBody": "اپنا پروفائل اپ ڈیٹ کریں، اس کا دوبارہ جائزہ لیا جائے گا۔",
+    "newRequests": "نئی درخواستیں",
+    "activeCases": "جاری کیس",
+    "resolved": "حل شدہ",
+    "analytics": "تجزیہ",
+    "emptyTitle": "کوئی نئی درخواست نہیں",
+    "emptyBody": "کسانوں اور خریداروں کی نئی درخواستیں یہاں نظر آئیں گی۔ جو کیس آپ نے قبول کیے وہ کیسز میں ہیں۔",
+    "failureTitle": "آپ کی درخواستیں لوڈ نہیں ہو سکیں",
+    "unknown": "نامعلوم",
+    "declineTitle": "یہ درخواست مسترد کریں؟",
+    "declineMessage": "{{name}} کو بتا دیا جائے گا کہ آپ نے اسے مسترد کر دیا۔ یہ واپس نہیں ہو سکتا۔",
+    "declineConfirm": "درخواست مسترد کریں",
+    "declineKeep": "درخواست رہنے دیں"
+  },
+  "analytics": {
+    "failureTitle": "تجزیہ لوڈ نہیں ہو سکا",
+    "total": "کل مشورے",
+    "completed": "مکمل",
+    "averageRating": "اوسط ریٹنگ",
+    "outOfFive": "5 میں سے",
+    "fromReviews_one": "{{count}} ریویو سے",
+    "fromReviews_other": "{{count}} ریویوز سے",
+    "noReviews": "ابھی کوئی ریویو نہیں",
+    "byMonth": "ماہانہ مشورے",
+    "byMonthSpoken": "ماہانہ مشورے: {{months}}",
+    "monthValue": "{{month}} {{value}}",
+    "listSeparator": "، ",
+    "noConsultations": "ابھی کوئی مشورہ نہیں"
+  },
+  "application": {
+    "save": "پروفائل محفوظ کریں",
+    "saved": "پیشہ ورانہ پروفائل محفوظ ہو گیا"
+  }
+}

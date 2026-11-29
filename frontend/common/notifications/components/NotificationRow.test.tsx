@@ -1,7 +1,9 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { NotificationRow } from './NotificationRow';
 import { lightColors } from '../../../theme/colors';
+import { i18n } from '../../../config/i18n';
+import { statusMeta } from '../../constants/status';
 import type { Notification } from '../types/notifications';
 
 const NOW = new Date('2026-01-01T10:05:00.000Z');
@@ -105,5 +107,50 @@ describe('NotificationRow', () => {
     await render(<NotificationRow notification={baseNotification} onPress={onPress} />);
     await fireEvent.press(screen.getByText('New order received'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+// D21: the app writes a notification's words from its type and payload, so they follow the chosen language; a name in
+// the payload is shown as it is. The status word is the shared vocabulary's (statusMeta), read in the same language.
+describe('NotificationRow in Urdu', () => {
+  beforeEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('ur');
+    });
+  });
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+  });
+
+  it.each([
+    ['order_new', {}, 'نیا آرڈر موصول ہوا'],
+    ['new_message', { sender_name: 'Green Farms' }, 'Green Farms کی طرف سے نیا پیغام'],
+    ['inventory_low_stock', { stock_quantity: 3, min_stock_threshold: 10 }, 'اسٹاک کم ہے: 3 باقی (10 پر الرٹ)'],
+    ['account_suspension_changed', { is_suspended: true }, 'آپ کا اکاؤنٹ معطل کر دیا گیا'],
+    ['something_new', {}, 'اطلاع'],
+  ] as const)('describes %s in Urdu', async (type, payload, text) => {
+    await render(<NotificationRow notification={{ ...baseNotification, type, payload }} onPress={() => {}} />);
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it.each([
+    ['order_status_changed', 'order', 'dispatched', 'آرڈر کی صورتحال بدل گئی'],
+    ['payment_status_changed', 'payment', 'successful', 'ادائیگی کی اطلاع'],
+    ['account_status_changed', 'application', 'approved', 'درخواست کی تازہ صورتحال'],
+  ] as const)('writes the %s sentence in Urdu around the vocabulary word', async (type, kind, status, sentence) => {
+    await render(<NotificationRow notification={{ ...baseNotification, type, payload: { status } }} onPress={() => {}} />);
+    expect(screen.getByText(`${sentence}: ${statusMeta(kind, status).label}`)).toBeTruthy();
+  });
+
+  it('says "unread" in Urdu to a screen reader', async () => {
+    await render(<NotificationRow notification={baseNotification} onPress={() => {}} now={NOW} />);
+    expect(screen.getByLabelText(/^نیا آرڈر موصول ہوا، .+، نہیں پڑھی گئی$/)).toBeTruthy();
+  });
+
+  it('falls back to the vocabulary for a status it has no word for, never a key', async () => {
+    await render(<NotificationRow notification={{ ...baseNotification, type: 'order_status_changed', payload: { status: 'in_transit' } }} onPress={() => {}} />);
+    expect(screen.getByText('آرڈر کی صورتحال بدل گئی: In transit')).toBeTruthy();
   });
 });

@@ -3,13 +3,13 @@ import type { NativeStackNavigationOptions, NativeStackScreenProps } from '@reac
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { type ParamListBase, useNavigation } from '@react-navigation/native';
-import { ArrowLeft } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { IconButton } from '../../common/components';
+import { BackIcon, IconButton } from '../../common/components';
 import { ProfilePhoto } from '../../common/profile';
 import { type Theme, useTheme } from '../../theme';
 import { PROFILE_ROUTES } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { BusinessDetailsScreen } from '../../dealer/screens/BusinessDetailsScreen';
 import { ChangePasswordScreen } from '../../common/profile/screens/ChangePasswordScreen';
 import { DeleteAccountScreen } from '../../common/profile/screens/DeleteAccountScreen';
@@ -40,9 +40,10 @@ function ProfileHeaderLeading({ back }: { back: boolean }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const tabs = useNavigation().getParent<BottomTabNavigationProp<ParamListBase>>();
+  const t = useCommonText();
   return (
     <View style={styles.leading}>
-      {back ? <IconButton icon={ArrowLeft} label="Back to the Overview" onPress={() => tabs?.navigate('Home')} /> : null}
+      {back ? <IconButton icon={BackIcon} label={t('nav.backToOverview')} onPress={() => tabs?.navigate('Home')} /> : null}
       <ProfilePhoto compact />
     </View>
   );
@@ -61,43 +62,44 @@ const PROFILE_STACK_OPTIONS = profileStackOptions();
 
 /** `screenOptions`: a shell's own app bar for the account screens (the admin's, with Back to the Overview, D20). */
 export function ProfileNavigator({ screenOptions = PROFILE_STACK_OPTIONS }: { screenOptions?: NativeStackNavigationOptions }) {
+  const t = useCommonText();
   return (
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen
         name={PROFILE_ROUTES.ViewProfile}
         component={ViewProfileScreen}
         // The bar's title becomes the person's name (useNameTitle), beside their photo.
-        options={{ title: 'Account', headerLargeTitle: false }}
+        options={{ title: t('nav.account'), headerLargeTitle: false }}
       />
       <Stack.Screen
         name={PROFILE_ROUTES.EditProfile}
         component={EditProfileScreen}
-        options={{ title: 'Edit profile' }}
+        options={{ title: t('nav.editProfile') }}
       />
       <Stack.Screen
         name={PROFILE_ROUTES.Settings}
         component={SettingsScreen}
-        options={{ title: 'Settings' }}
+        options={{ title: t('nav.settings') }}
       />
       <Stack.Screen
         name={PROFILE_ROUTES.ChangePassword}
         component={ChangePasswordScreen}
-        options={{ title: 'Change password' }}
+        options={{ title: t('nav.changePassword') }}
       />
       <Stack.Screen
         name={PROFILE_ROUTES.MfaEnrollment}
         component={MfaEnrollmentScreen}
-        options={{ title: 'Two-step verification' }}
+        options={{ title: t('nav.twoStepVerification') }}
       />
       <Stack.Screen
         name={PROFILE_ROUTES.BusinessDetails}
         component={BusinessDetailsScreen}
-        options={{ title: 'Business details' }}
+        options={{ title: t('nav.businessDetails') }}
       />
       <Stack.Screen
         name={PROFILE_ROUTES.DeleteAccount}
         component={DeleteAccountScreen}
-        options={{ title: 'Delete account' }}
+        options={{ title: t('nav.deleteAccount') }}
       />
     </Stack.Navigator>
   );

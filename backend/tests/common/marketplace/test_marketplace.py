@@ -364,3 +364,213 @@ async def test_filter_options_of_an_empty_market_have_no_cities_and_no_prices():
     ):
         options = await service.fetch_filter_options()
     assert options == {"cities": [], "min_price": None, "max_price": None}
+
+
+# ---- D21: category names in the request's language (Accept-Language), filters by id or slug only
+
+SEEDS = {"id": "cat-1", "name": "Seeds", "name_ur": "بیج", "slug": "seeds", "icon": None, "created_at": "2026-10-01"}
+BUYER = AuthenticatedUser(id="buyer-1", email="b@x.com", role="buyer", access_token="tok4")
+# A category the admin added after C1 has no Urdu name yet.
+TOOLS = {"id": "cat-2", "name": "Farm tools", "name_ur": None, "slug": "farm-tools", "icon": None, "created_at": "2026"}
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [
+        ({"Accept-Language": "ur"}, ["بیج", "Farm tools"]),
+        ({"Accept-Language": "ur-PK,en;q=0.5"}, ["بیج", "Farm tools"]),
+        ({"Accept-Language": "en"}, ["Seeds", "Farm tools"]),
+        ({}, ["Seeds", "Farm tools"]),
+    ],
+    ids=["urdu", "urdu-region", "english", "no-header"],
+)
+def test_categories_are_named_in_the_request_language_and_fall_back_to_english(headers, expected):
+    with patch("app.common.marketplace.service.repo.fetch_categories", return_value=[dict(SEEDS), dict(TOOLS)]):
+        response = client.get("/api/v1/marketplace/categories", headers=headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [category["name"] for category in body] == expected
+    # Same shape in both languages: the id and slug the filters use are untouched, and name_ur is not added.
+    assert [(category["id"], category["slug"]) for category in body] == [("cat-1", "seeds"), ("cat-2", "farm-tools")]
+    assert all("name_ur" not in category for category in body)
+
+
+@pytest.mark.parametrize(
+    ("category", "language", "expected"),
+    [
+        (SEEDS, "ur", "بیج"),
+        (SEEDS, "en", "Seeds"),
+        (TOOLS, "ur", "Farm tools"),
+        ({**SEEDS, "name_ur": "  "}, "ur", "Seeds"),
+    ],
+    ids=["urdu", "english", "urdu-missing", "urdu-blank"],
+)
+def test_browse_and_detail_name_the_embedded_category_in_the_request_language(category, language, expected):
+    # Signed out (a guest): no Authorization header, so get_optional_user reads None.
+    row = {**LISTING_ROW, "category_id": category["id"], "category": dict(category)}
+    headers = {"Accept-Language": language}
+    with (
+        patch("app.common.marketplace.service.repo.fetch_listings", return_value=[dict(row)]),
+        patch("app.common.marketplace.service.repo.fetch_listing_by_id", return_value=dict(row)),
+        patch("app.common.marketplace.service.repo.fetch_availability", return_value={"listing-1": "in_stock"}),
+    ):
+        browse = client.get("/api/v1/marketplace/listings", headers=headers)
+        detail = client.get("/api/v1/marketplace/listings/listing-1", headers=headers)
+    for response in (browse, detail):
+        assert response.status_code == 200, response.text
+    for listing in (browse.json()[0], detail.json()):
+        assert listing["category"] == {"id": category["id"], "name": expected, "slug": category["slug"]}
+
+
+@pytest.mark.parametrize(("language", "expected"), [("ur", "بیج"), ("en", "Seeds")])
+def test_the_moderation_list_names_categories_in_the_admins_language(signed_in, language, expected):
+    # D21 amendment (2026-11-28): the admin console is translated, so its display reads follow its language.
+    signed_in(ADMIN)
+    row = {**LISTING_ROW, "category_id": "cat-1", "category": dict(SEEDS)}
+    with patch("app.common.marketplace.service.repo.fetch_all_listings_for_moderation", return_value=[row]):
+        response = client.get("/api/v1/marketplace/listings/moderation", headers={"Accept-Language": language})
+    assert response.status_code == 200, response.text
+    assert response.json()[0]["category"] == {"id": "cat-1", "name": expected, "slug": "seeds"}
+
+
+@pytest.mark.parametrize("caller", [ADMIN, BUYER, None], ids=["admin", "buyer", "guest"])
+def test_every_caller_the_admin_included_reads_category_names_in_the_request_language(caller):
+    # The public list is a display read for everyone (D21 amendment); the admin's Rename field reads the raw route.
+    app.dependency_overrides[get_optional_user] = lambda: caller
+    try:
+        with patch("app.common.marketplace.service.repo.fetch_categories", return_value=[dict(SEEDS), dict(TOOLS)]):
+            response = client.get("/api/v1/marketplace/categories", headers={"Accept-Language": "ur"})
+    finally:
+        app.dependency_overrides.pop(get_optional_user, None)
+    assert response.status_code == 200, response.text
+    assert [category["name"] for category in response.json()] == ["بیج", "Farm tools"]
+    assert all("name_ur" not in category for category in response.json())
+
+
+# ---- D21 amendment: the admin's bilingual category edit form reads and writes both names raw
+
+ADMIN_CATEGORIES = "/api/v1/marketplace/admin/categories"
+
+
+@pytest.mark.parametrize("language", ["ur", "en"])
+def test_the_admin_raw_category_read_has_both_names_untranslated(signed_in, language):
+    signed_in(ADMIN)
+    with patch("app.common.marketplace.service.repo.fetch_categories", return_value=[dict(SEEDS), dict(TOOLS)]):
+        response = client.get(ADMIN_CATEGORIES, headers={"Accept-Language": language})
+    assert response.status_code == 200, response.text
+    assert response.json() == [SEEDS, TOOLS]
+
+
+@pytest.mark.parametrize("caller", [BUYER, DEALER], ids=["buyer", "dealer"])
+def test_the_admin_raw_category_read_refuses_everyone_else(signed_in, caller):
+    signed_in(caller)
+    with patch("app.common.marketplace.service.repo.fetch_categories") as fetch:
+        response = client.get(ADMIN_CATEGORIES)
+    assert response.status_code == 403
+    fetch.assert_not_called()
+
+
+def test_the_admin_raw_category_read_needs_a_signed_in_caller():
+    with patch("app.common.marketplace.service.repo.fetch_categories") as fetch:
+        response = client.get(ADMIN_CATEGORIES)
+    assert response.status_code == 401
+    fetch.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("name_ur", "written"),
+    [("بیج", "بیج"), ("  بیج  ", "بیج"), ("   ", None), ("", None), (None, None)],
+    ids=["urdu", "trimmed", "blank", "empty", "null"],
+)
+def test_creating_a_category_writes_the_urdu_name(signed_in, name_ur, written):
+    signed_in(ADMIN)
+    created = {**SEEDS, "name_ur": written}
+    with patch("app.common.marketplace.service.repo.create_category", return_value=created) as create:
+        response = client.post(
+            "/api/v1/marketplace/categories", json={"name": "Seeds", "name_ur": name_ur, "slug": "seeds"}
+        )
+    assert response.status_code == 200, response.text
+    assert create.call_args.args[1] == {"name": "Seeds", "name_ur": written, "slug": "seeds", "icon": None}
+    # The answer is the raw row, so the edit form sees the Urdu name it saved.
+    assert response.json()["name_ur"] == written
+
+
+@pytest.mark.parametrize(
+    ("body", "written"),
+    [
+        ({"name_ur": "کھاد"}, {"name_ur": "کھاد"}),
+        ({"name_ur": None}, {"name_ur": None}),
+        ({"name_ur": " "}, {"name_ur": None}),
+        ({"name": "Seed"}, {"name": "Seed"}),
+    ],
+    ids=["set-urdu", "clear-urdu", "blank-clears", "english-only-keeps-urdu"],
+)
+def test_updating_a_category_writes_only_what_was_sent(signed_in, body, written):
+    signed_in(ADMIN)
+    with patch("app.common.marketplace.service.repo.update_category", return_value={**SEEDS, **written}) as update:
+        response = client.patch("/api/v1/marketplace/categories/cat-1", json=body)
+    assert response.status_code == 200, response.text
+    assert update.call_args.args[1:] == ("cat-1", written)
+
+
+@pytest.mark.parametrize("method", ["post", "patch"])
+def test_an_urdu_name_longer_than_the_database_allows_is_refused(signed_in, method):
+    # categories_name_ur_check: char_length(btrim(name_ur)) between 1 and 120.
+    signed_in(ADMIN)
+    body = {"name": "Seeds", "slug": "seeds", "name_ur": "ب" * 121}
+    with (
+        patch("app.common.marketplace.service.repo.create_category") as create,
+        patch("app.common.marketplace.service.repo.update_category") as update,
+    ):
+        if method == "post":
+            response = client.post("/api/v1/marketplace/categories", json=body)
+        else:
+            response = client.patch("/api/v1/marketplace/categories/cat-1", json=body)
+    assert response.status_code == 422
+    create.assert_not_called()
+    update.assert_not_called()
+
+
+def test_an_urdu_name_of_exactly_120_characters_is_written(signed_in):
+    signed_in(ADMIN)
+    with patch("app.common.marketplace.service.repo.update_category", return_value=SEEDS) as update:
+        response = client.patch("/api/v1/marketplace/categories/cat-1", json={"name_ur": "ب" * 120})
+    assert response.status_code == 200, response.text
+    assert update.call_args.args[2] == {"name_ur": "ب" * 120}
+
+
+def test_a_farmer_cannot_write_an_urdu_category_name(signed_in):
+    signed_in(FARMER)
+    with patch("app.common.marketplace.service.repo.update_category") as update:
+        response = client.patch("/api/v1/marketplace/categories/cat-1", json={"name_ur": "بیج"})
+    assert response.status_code == 403
+    update.assert_not_called()
+
+
+def test_a_listing_without_a_category_reads_the_same_in_urdu():
+    with (
+        patch("app.common.marketplace.service.repo.fetch_listings", return_value=[{**LISTING_ROW, "category": None}]),
+        patch("app.common.marketplace.service.repo.fetch_availability", return_value={}),
+    ):
+        response = client.get("/api/v1/marketplace/listings", headers={"Accept-Language": "ur"})
+    assert response.status_code == 200, response.text
+    assert response.json()[0]["category"] is None
+
+
+def test_an_urdu_request_still_filters_listings_by_category_id():
+    # The filter goes to the database as the id the app sent; the translated name is never a filter value (D21).
+    with (
+        patch("app.common.marketplace.service.repo.fetch_listings", return_value=[]) as fetch,
+        patch("app.common.marketplace.service.repo.fetch_availability", return_value={}),
+    ):
+        response = client.get(
+            "/api/v1/marketplace/listings", params={"category_id": "cat-1"}, headers={"Accept-Language": "ur"}
+        )
+    assert response.status_code == 200, response.text
+    assert fetch.call_args.args[0] == "cat-1"
+
+
+def test_the_category_embed_selects_the_urdu_name_beside_the_english():
+    from app.common.marketplace.repository import LISTING_SELECT
+
+    assert "category:categories(id,name,name_ur,slug)" in LISTING_SELECT

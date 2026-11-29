@@ -7,6 +7,7 @@ import { RatingSummary, ReviewCard } from '../../reviews';
 import { CONSULTATIONS_ROUTES } from '../../constants/routes';
 import { useExpertProfile } from '../../../expert';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationsScreenProps } from '../../../navigation/stacks/ConsultationsNavigator';
 import { SPECIALIZATION_LABELS } from '../../constants/labels';
 
@@ -14,6 +15,7 @@ import { SPECIALIZATION_LABELS } from '../../constants/labels';
 export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenProps<'ExpertProfile'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const { expertId, prefill } = route.params;
   const query = useExpertProfile(expertId);
   const { data } = query;
@@ -26,16 +28,16 @@ export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenPr
     <ScreenScaffold>
       <QueryState
         query={query}
-        failureTitle="Couldn't load this expert"
+        failureTitle={t('profile.loadFailed')}
         isEmpty={!!data && !data.expert}
-        empty={{ title: 'Expert not found', description: 'This expert may no longer be available.', icon: UserX }}
+        empty={{ title: t('profile.notFound'), description: t('profile.notFoundDescription'), icon: UserX }}
       >
         {expert ? (
           <>
             <View style={styles.header}>
               <Avatar name={expert.profile?.full_name} uri={expert.profile?.avatar_url} size={theme.size.avatarLg} />
               <Text style={styles.name} accessibilityRole="header">
-                {expert.profile?.full_name || 'Expert'}
+                {expert.profile?.full_name || t('shared.expert')}
               </Text>
               {expert.degree ? <Text style={styles.degree}>{expert.degree}</Text> : null}
               <RatingSummary reviews={reviews} />
@@ -44,7 +46,7 @@ export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenPr
             {specializations.length > 0 ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle} accessibilityRole="header">
-                  Specializations
+                  {t('profile.specializations')}
                 </Text>
                 <Text style={styles.sectionText}>{specializations.join(', ')}</Text>
               </View>
@@ -53,7 +55,7 @@ export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenPr
             {expert.qualifications ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle} accessibilityRole="header">
-                  Qualifications
+                  {t('profile.qualifications')}
                 </Text>
                 <Text style={styles.sectionText}>{expert.qualifications}</Text>
               </View>
@@ -62,7 +64,7 @@ export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenPr
             {expert.experience ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle} accessibilityRole="header">
-                  Experience
+                  {t('profile.experience')}
                 </Text>
                 <Text style={styles.sectionText}>{expert.experience}</Text>
               </View>
@@ -71,7 +73,7 @@ export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenPr
             {expert.professional_description ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle} accessibilityRole="header">
-                  About
+                  {t('profile.about')}
                 </Text>
                 <Text style={styles.sectionText}>{expert.professional_description}</Text>
               </View>
@@ -79,7 +81,7 @@ export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenPr
 
             {/* No direct "Message" here: a farmer talks to an expert inside a consultation (SRDS §30, A5). */}
             <Button
-              label="Ask an expert"
+              label={t('profile.ask')}
               icon={MessageSquarePlus}
               onPress={() =>
                 navigation.navigate(CONSULTATIONS_ROUTES.RequestConsultation, {
@@ -93,7 +95,7 @@ export function ExpertProfileScreen({ route, navigation }: ConsultationsScreenPr
             {reviews.length > 0 ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle} accessibilityRole="header">
-                  Reviews
+                  {t('shared.reviews')}
                 </Text>
                 {reviews.map(review => (
                   <ReviewCard key={review.id} review={review} />

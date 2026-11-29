@@ -11,31 +11,29 @@ import { cappedText, TEXT_LIMITS, toTextOrNull } from '../components/formValues'
 import { makeScreenStyles } from '../components/screenStyles';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useRemoveSupplier, useSaveSupplier, useSuppliers } from '../hooks/inventory';
+import { type InventoryText, useInventoryText } from '../i18n/translations';
 import type { INVENTORY_ROUTES, InventoryScreenProps } from '../types/navigation';
 
-// Validation rules for the form.
-const schema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Enter the supplier’s name')
-    .max(TEXT_LIMITS.name, `Use at most ${TEXT_LIMITS.name} characters`),
-  contact: cappedText(TEXT_LIMITS.contact),
-  productsSupplied: cappedText(TEXT_LIMITS.text),
-  notes: cappedText(TEXT_LIMITS.text),
-  status: z.enum(['active', 'inactive']),
-});
+// Validation rules for the form, built from the translate function so the messages are in the language shown (D21).
+function makeSchema(t: InventoryText) {
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(2, t('supplierForm.nameRequired'))
+      .max(TEXT_LIMITS.name, t('form.tooLong', { max: TEXT_LIMITS.name })),
+    contact: cappedText(t, TEXT_LIMITS.contact),
+    productsSupplied: cappedText(t, TEXT_LIMITS.text),
+    notes: cappedText(t, TEXT_LIMITS.text),
+    status: z.enum(['active', 'inactive']),
+  });
+}
 
-type FormValues = z.infer<typeof schema>;
-
-// Active or inactive choices.
-const STATUS_OPTIONS = [
-  { id: 'active', label: 'Active' },
-  { id: 'inactive', label: 'Inactive' },
-];
+type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
 /** Adds a supplier or edits one. */
 export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.SupplierForm>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const supplierId = route.params?.supplierId;
@@ -46,6 +44,15 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const schema = useMemo(() => makeSchema(t), [t]);
+  // Active or inactive choices.
+  const statusOptions = useMemo(
+    () => [
+      { id: 'active', label: t('shared.active') },
+      { id: 'inactive', label: t('shared.inactive') },
+    ],
+    [t],
+  );
 
   const {
     control,
@@ -83,7 +90,7 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
     try {
       if (supplierId) await save.mutateAsync({ id: supplierId, input });
       else await save.mutateAsync({ input });
-      toast.success('Supplier saved');
+      toast.success(t('supplierForm.saved'));
       navigation.goBack();
     } catch (err) {
       setFormError(inventoryErrorMessage(err));
@@ -97,7 +104,7 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
     try {
       await remove.mutateAsync(supplierId);
       setConfirmingRemove(false);
-      toast.success('Supplier removed');
+      toast.success(t('supplierForm.removed'));
       navigation.goBack();
     } catch (err) {
       setConfirmingRemove(false);
@@ -112,8 +119,8 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
             "not found". */}
         <ScreenState
           query={{ ...suppliers, data: supplier }}
-          errorTitle="Couldn't load this supplier"
-          empty={{ title: 'Supplier not found', description: 'It may have been removed. Go back to the list.' }}
+          errorTitle={t('supplierForm.error')}
+          empty={{ title: t('supplierForm.notFoundTitle'), description: t('supplierForm.notFoundDescription') }}
         />
       </View>
     );
@@ -126,7 +133,7 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
         name="name"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
-            label="Supplier name"
+            label={t('supplierForm.name')}
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
@@ -139,7 +146,7 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
         name="contact"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
-            label="Contact"
+            label={t('supplierForm.contact')}
             optional
             value={value}
             onChangeText={onChange}
@@ -154,7 +161,7 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
         name="productsSupplied"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
-            label="Products supplied"
+            label={t('supplierForm.productsSupplied')}
             optional
             value={value}
             onChangeText={onChange}
@@ -169,7 +176,7 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
         name="notes"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
-            label="Notes"
+            label={t('shared.notes')}
             optional
             value={value}
             onChangeText={onChange}
@@ -183,23 +190,23 @@ export function SupplierFormScreen({ route, navigation }: InventoryScreenProps<t
         control={control}
         name="status"
         render={({ field: { onChange, value } }) => (
-          <SelectField label="Status" value={value} options={STATUS_OPTIONS} onSelect={onChange} searchable={false} />
+          <SelectField label={t('shared.status')} value={value} options={statusOptions} onSelect={onChange} searchable={false} />
         )}
       />
       {formError ? (
-        <Banner tone="danger" title="Not saved">
+        <Banner tone="danger" title={t('shared.notSaved')}>
           {formError}
         </Banner>
       ) : null}
-      <Button label={supplierId ? 'Save changes' : 'Add supplier'} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
+      <Button label={t(supplierId ? 'shared.saveChanges' : 'supplierForm.add')} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
       {supplierId ? (
-        <Button label="Remove supplier" variant="danger" onPress={() => setConfirmingRemove(true)} />
+        <Button label={t('supplierForm.remove')} variant="danger" onPress={() => setConfirmingRemove(true)} />
       ) : null}
       <ConfirmSheet
         visible={confirmingRemove}
-        title="Remove this supplier?"
-        message="A supplier with recorded purchases is kept as inactive."
-        confirmLabel="Remove supplier"
+        title={t('supplierForm.removeTitle')}
+        message={t('supplierForm.removeMessage')}
+        confirmLabel={t('supplierForm.remove')}
         destructive
         loading={remove.isPending}
         onConfirm={onRemove}

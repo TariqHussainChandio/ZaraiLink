@@ -2,6 +2,7 @@
 import * as Crypto from 'expo-crypto';
 import { client as generatedClient } from './generated/client.gen';
 import { ENV } from '../../config/env';
+import { i18n, type Language } from '../../config/i18n';
 import { useAuthStore } from '../../state/authStore';
 import { useNetworkStore } from '../../state/networkStore';
 import { addApiBreadcrumb } from '../observability/breadcrumbs';
@@ -40,6 +41,12 @@ const MAX_RETRY_AFTER_MS = 5_000;
 // 401 codes that mean "this token is no good": worth one silent refresh, and a sign-out if that fails. A 401 with any
 // other code (the wrong password on a re-authentication prompt) is an ordinary error, not a dead session.
 const SESSION_CODES = new Set(['unauthenticated', 'token_invalid']);
+
+/** The language the app shows now, sent as `Accept-Language` so the backend answers with Urdu names and text where it
+ * has them (D21, `get_language`). Read on every request: the language can change while the app runs. */
+function requestLanguage(): Language {
+  return i18n.language === 'ur' ? 'ur' : 'en';
+}
 
 // Builds the full API URL from a path and optional query parameters.
 function buildUrl(path: string, query?: ApiFetchOptions['query']): string {
@@ -101,6 +108,7 @@ async function tryOnce(request: PreparedRequest, token: string | undefined, requ
  *   the global offline flag and any response clears it.
  * - A3a: a 403 `account_not_approved` routes a dealer or expert whose application is waiting to the Application Status
  *   screen, and a 403 `sign_in_again` (approved after this session began) to the screen that asks them to sign in again.
+ * - Every request carries `Accept-Language` (en or ur, the language shown; D21).
  * - Every request carries an `X-Request-ID` that the backend echoes into its logs, and reports a breadcrumb (see
  *   services/observability) so a crash report can be matched to the server side.
  */
@@ -108,7 +116,8 @@ async function performRequest(request: PreparedRequest): Promise<Response> {
   const requestId = Crypto.randomUUID();
   const started = Date.now();
   const path = new URL(request.url).pathname;
-  const headers = { ...request.headers, 'X-Request-ID': requestId };
+  // Every call, `apiFetch` and the generated client alike, carries the language (D21).
+  const headers = { ...request.headers, 'Accept-Language': requestLanguage(), 'X-Request-ID': requestId };
   const prepared = { ...request, headers };
   const idempotent = request.method === 'GET' || request.method === 'HEAD';
 
@@ -262,7 +271,8 @@ async function generatedTransport(input: RequestInfo | URL, init?: RequestInit):
   const request = input instanceof Request ? input : new Request(input, init);
   const headers: Record<string, string> = {};
   request.headers.forEach((value, key) => {
-    if (key.toLowerCase() !== 'authorization') headers[key] = value; // the pipeline attaches the real session token
+    // The pipeline attaches the real session token and the language shown.
+    if (key.toLowerCase() !== 'authorization' && key.toLowerCase() !== 'accept-language') headers[key] = value;
   });
   const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.text();
   return performRequest({

@@ -14,19 +14,21 @@ import type { BusinessType } from '../../types/application';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { FormErrorSummary } from '../FormErrorSummary';
 import { FormSkeleton, StepActions, StepLoadFailure } from './StepParts';
+import { type AuthText, useAuthText } from '../../i18n/translations';
 
 const BUSINESS_TYPES = Object.keys(BUSINESS_TYPE_LABELS) as BusinessType[];
 
-// The lengths match the database checks on dealer_profiles (20261012080000_applications.sql).
-function makeSchema() {
+// The lengths match the database checks on dealer_profiles (20261012080000_applications.sql). Built at render time from
+// `t`, so the messages are in the language the app shows (D21).
+function makeSchema(t: AuthText) {
   const text = (min: number, max: number, message: string) => z.string().trim().min(min, message).max(max, message);
   return z.object({
-    businessName: text(2, 120, 'Enter the name of your business'),
+    businessName: text(2, 120, t('dealerStep.businessNameRequired')),
     businessType: z.enum(BUSINESS_TYPES as [BusinessType, ...BusinessType[]]),
-    registrationNumber: text(2, 60, 'Enter the registration or licence number'),
-    businessAddress: text(5, 300, 'Enter the street address of your business'),
-    province: z.string().trim().min(2, 'Choose the province of your business'),
-    city: z.string().trim().min(2, 'Enter the city of your business'),
+    registrationNumber: text(2, 60, t('dealerStep.registrationRequired')),
+    businessAddress: text(5, 300, t('dealerStep.addressRequired')),
+    province: z.string().trim().min(2, t('dealerStep.provinceRequired')),
+    city: z.string().trim().min(2, t('dealerStep.cityRequired')),
   });
 }
 
@@ -36,18 +38,20 @@ type Values = z.infer<ReturnType<typeof makeSchema>>;
 export function DealerBusinessStep({
   onDone,
   onBack,
-  submitLabel = 'Save and continue',
+  submitLabel,
 }: {
   onDone: () => void;
   /** Present when another step comes before this one. */
   onBack?: () => void;
+  /** "Save and continue" when left out. */
   submitLabel?: string;
 }) {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const saved = useDealerApplication();
   const save = useSaveDealerApplication();
-  const schema = useMemo(() => makeSchema(), []);
+  const schema = useMemo(() => makeSchema(t), [t]);
   const {
     control,
     handleSubmit,
@@ -115,7 +119,7 @@ export function DealerBusinessStep({
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Business name"
+              label={t('dealerStep.businessName')}
               returnKeyType="next"
               onSubmitEditing={() => setFocus('registrationNumber')}
               value={value}
@@ -125,7 +129,7 @@ export function DealerBusinessStep({
             />
           )}
         />
-        <ChoiceGroup label="Business type" single error={errors.businessType?.message}>
+        <ChoiceGroup label={t('dealerStep.businessType')} single error={errors.businessType?.message}>
           {BUSINESS_TYPES.map(type => (
             <Chip
               key={type}
@@ -141,8 +145,8 @@ export function DealerBusinessStep({
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Registration or licence number"
-              helper="As it appears on your business registration certificate"
+              label={t('dealerStep.registration')}
+              helper={t('dealerStep.registrationHelper')}
               autoCapitalize="characters"
               returnKeyType="next"
               onSubmitEditing={() => setFocus('businessAddress')}
@@ -159,7 +163,7 @@ export function DealerBusinessStep({
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Business address"
+              label={t('dealerStep.businessAddress')}
               autoComplete="street-address"
               value={value}
               onChangeText={onChange}
@@ -178,7 +182,7 @@ export function DealerBusinessStep({
       </View>
       <FormErrorSummary errors={errors} submitted={submitCount > 0} />
       {save.error ? <Banner tone="danger">{errorMessage(save.error)}</Banner> : null}
-      <StepActions onBack={onBack} primaryLabel={submitLabel} loading={save.isPending} onPrimary={handleSubmit(onSubmit)} />
+      <StepActions onBack={onBack} primaryLabel={submitLabel ?? t('common.saveAndContinue')} loading={save.isPending} onPrimary={handleSubmit(onSubmit)} />
     </View>
   );
 }

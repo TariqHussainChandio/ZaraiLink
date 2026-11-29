@@ -115,9 +115,10 @@ jobs:
         run: >-
           npm run test:ci --
           --coverageReporters=json-summary --coverageReporters=text-summary --coverageReporters=lcov
-      # Dead code (knip) and ESLint warnings may only go down, via the reality gate.
-      - name: Dead-code and lint-warning ratchets
-        run: python scripts/check_reality.py --tools knip,eslint
+      # Dead code (knip), ESLint warnings and English literals in JSX text (i18n-literals, plan C4,
+      # scripts/eslint-i18n.config.js) may only go down, via the reality gate.
+      - name: Dead-code, lint-warning and i18n-literal ratchets
+        run: python scripts/check_reality.py --tools knip,eslint,i18n-literals
       - name: Coverage summary
         run: python scripts/ci/coverage_summary.py "Frontend (jest)" coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

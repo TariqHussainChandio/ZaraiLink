@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
 import { formatRs } from '../../utils/money';
+import { useCommonText } from '../../config/commonText';
 
 export interface PriceBreakdownProps {
   /** Whole rupees. */
@@ -19,16 +20,17 @@ export interface PriceBreakdownProps {
 
 /** Products, the delivery charge and the total, each on its own line (BR-09). ZaraiLink never holds money (BR-11), so
  * the payment note names the person who is paid. */
-export function PriceBreakdown({ subtotal, delivery, total, itemsLabel = 'Products', payTo }: PriceBreakdownProps) {
+export function PriceBreakdown({ subtotal, delivery, total, itemsLabel, payTo }: PriceBreakdownProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   const sum = total ?? subtotal + delivery;
   return (
     <View style={styles.box}>
-      <Line label={itemsLabel} amount={subtotal} styles={styles} />
-      <Line label="Delivery charge" amount={delivery} styles={styles} />
-      <View style={styles.totalRow} accessible accessibilityLabel={`Total ${formatRs(sum)}`}>
-        <Text style={styles.totalLabel}>Total</Text>
+      <Line label={itemsLabel ?? t('priceBreakdown.products')} amount={subtotal} styles={styles} />
+      <Line label={t('priceBreakdown.delivery')} amount={delivery} styles={styles} />
+      <View style={styles.totalRow} accessible accessibilityLabel={t('priceBreakdown.totalSpoken', { amount: formatRs(sum) })}>
+        <Text style={styles.totalLabel}>{theme.fitText(t('priceBreakdown.total'))}</Text>
         <Text style={styles.totalAmount}>{formatRs(sum)}</Text>
       </View>
       {payTo ? (

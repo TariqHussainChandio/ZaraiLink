@@ -37,11 +37,13 @@ import type { AdminTabParamList } from '../../navigation/stacks/AdminNavigator';
 import { useAuthStore } from '../../state/authStore';
 import { type Theme, useRoleAccent, useTheme, type Accent } from '../../theme';
 import { useAdminQueues } from '../hooks/admin';
+import { useAdminText } from '../i18n/translations';
 
 type Tabs = BottomTabNavigationProp<AdminTabParamList>;
 type Queues = NonNullable<ReturnType<typeof useAdminQueues>['data']>;
 
 interface MenuItem {
+  /** The item's text key under `menu.items` (also its React key). */
   label: string;
   icon: LucideIcon;
   /** The screen this item opens, to mark the one the admin is on. */
@@ -52,6 +54,7 @@ interface MenuItem {
 }
 
 interface MenuGroup {
+  /** The group's text key under `menu.groups` (also its identity in the open set). */
   title: string;
   items: MenuItem[];
 }
@@ -60,25 +63,25 @@ interface MenuGroup {
 // screen underneath (navigateInTab), so Back behaves as it does from the bottom tabs.
 const GROUPS: MenuGroup[] = [
   {
-    title: 'Overview',
+    title: 'overview',
     items: [
-      { label: 'Overview', icon: LayoutDashboard, route: ADMIN_HOME_ROUTES.Dashboard, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.Dashboard) },
-      { label: 'Analytics', icon: BarChart3, route: ADMIN_HOME_ROUTES.Analytics, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.Analytics) },
-      { label: 'Notifications', icon: Bell, route: ADMIN_HOME_ROUTES.Notifications, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.Notifications) },
+      { label: 'overview', icon: LayoutDashboard, route: ADMIN_HOME_ROUTES.Dashboard, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.Dashboard) },
+      { label: 'analytics', icon: BarChart3, route: ADMIN_HOME_ROUTES.Analytics, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.Analytics) },
+      { label: 'notifications', icon: Bell, route: ADMIN_HOME_ROUTES.Notifications, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.Notifications) },
     ],
   },
   {
-    title: 'Approvals',
+    title: 'approvals',
     items: [
       {
-        label: 'Applications',
+        label: 'applications',
         icon: BadgeCheck,
         route: ADMIN_HOME_ROUTES.Approvals,
         go: t => navigateInTab(t, ADMIN_TABS.Approvals, ADMIN_HOME_ROUTES.Approvals),
         count: q => q.pending_dealer_applications + q.pending_expert_applications,
       },
       {
-        label: 'Required documents',
+        label: 'requiredDocuments',
         icon: FileText,
         route: ADMIN_HOME_ROUTES.RequiredDocuments,
         go: t => navigateInTab(t, ADMIN_TABS.Approvals, ADMIN_HOME_ROUTES.RequiredDocuments),
@@ -86,28 +89,28 @@ const GROUPS: MenuGroup[] = [
     ],
   },
   {
-    title: 'People and marketplace',
+    title: 'people',
     items: [
-      { label: 'Users', icon: Users, route: ADMIN_HOME_ROUTES.UserManagement, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.UserManagement) },
-      { label: 'Listings', icon: Store, route: ADMIN_HOME_ROUTES.ListingModeration, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ListingModeration) },
-      { label: 'Orders', icon: Receipt, route: ADMIN_HOME_ROUTES.Orders, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Orders) },
+      { label: 'users', icon: Users, route: ADMIN_HOME_ROUTES.UserManagement, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.UserManagement) },
+      { label: 'listings', icon: Store, route: ADMIN_HOME_ROUTES.ListingModeration, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ListingModeration) },
+      { label: 'orders', icon: Receipt, route: ADMIN_HOME_ROUTES.Orders, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Orders) },
       {
-        label: 'Disputed orders',
+        label: 'disputedOrders',
         icon: Scale,
         route: `${ADMIN_HOME_ROUTES.Orders}:disputed`,
         go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Orders, { status: 'disputed' }),
         count: q => q.disputed_orders,
       },
       {
-        label: 'Reports',
+        label: 'reports',
         icon: Flag,
         route: ADMIN_HOME_ROUTES.Reports,
         go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Reports),
         count: q => q.open_reports,
       },
-      { label: 'Reviews', icon: Star, route: ADMIN_HOME_ROUTES.ReviewModeration, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ReviewModeration) },
+      { label: 'reviews', icon: Star, route: ADMIN_HOME_ROUTES.ReviewModeration, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ReviewModeration) },
       {
-        label: 'Consultations',
+        label: 'consultations',
         icon: Stethoscope,
         route: ADMIN_HOME_ROUTES.ConsultationModeration,
         go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ConsultationModeration),
@@ -116,32 +119,32 @@ const GROUPS: MenuGroup[] = [
     ],
   },
   {
-    title: 'Platform setup',
+    title: 'setup',
     items: [
-      { label: 'Categories', icon: Tags, route: ADMIN_HOME_ROUTES.Categories, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Categories) },
-      { label: 'Reference data', icon: List, route: ADMIN_HOME_ROUTES.ReferenceData, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ReferenceData) },
-      { label: 'Disease knowledge', icon: Leaf, route: ADMIN_HOME_ROUTES.DiseaseKnowledge, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.DiseaseKnowledge) },
-      { label: 'AI activity', icon: Sparkles, route: ADMIN_HOME_ROUTES.AiActivity, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.AiActivity) },
+      { label: 'categories', icon: Tags, route: ADMIN_HOME_ROUTES.Categories, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Categories) },
+      { label: 'referenceData', icon: List, route: ADMIN_HOME_ROUTES.ReferenceData, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ReferenceData) },
+      { label: 'diseaseKnowledge', icon: Leaf, route: ADMIN_HOME_ROUTES.DiseaseKnowledge, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.DiseaseKnowledge) },
+      { label: 'aiActivity', icon: Sparkles, route: ADMIN_HOME_ROUTES.AiActivity, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.AiActivity) },
     ],
   },
   {
-    title: 'Audit',
+    title: 'audit',
     items: [
-      { label: 'Audit log', icon: ScrollText, route: ADMIN_HOME_ROUTES.AuditLogs, go: t => navigateInTab(t, ADMIN_TABS.Audit, ADMIN_HOME_ROUTES.AuditLogs) },
+      { label: 'auditLog', icon: ScrollText, route: ADMIN_HOME_ROUTES.AuditLogs, go: t => navigateInTab(t, ADMIN_TABS.Audit, ADMIN_HOME_ROUTES.AuditLogs) },
     ],
   },
   {
-    title: 'Account',
+    title: 'account',
     items: [
-      { label: 'Account', icon: ClipboardList, route: PROFILE_ROUTES.ViewProfile, go: t => navigateInTab(t, ADMIN_TABS.Profile, PROFILE_ROUTES.ViewProfile) },
-      { label: 'Change password', icon: KeyRound, route: PROFILE_ROUTES.ChangePassword, go: t => navigateInTab(t, ADMIN_TABS.Profile, PROFILE_ROUTES.ChangePassword) },
+      { label: 'account', icon: ClipboardList, route: PROFILE_ROUTES.ViewProfile, go: t => navigateInTab(t, ADMIN_TABS.Profile, PROFILE_ROUTES.ViewProfile) },
+      { label: 'changePassword', icon: KeyRound, route: PROFILE_ROUTES.ChangePassword, go: t => navigateInTab(t, ADMIN_TABS.Profile, PROFILE_ROUTES.ChangePassword) },
     ],
   },
 ];
 
 /** The group holding the screen the admin is on starts open; the others start closed, so the menu fits one screen. */
 function groupOf(route: string): string {
-  return GROUPS.find(group => group.items.some(item => item.route === route))?.title ?? 'Overview';
+  return GROUPS.find(group => group.items.some(item => item.route === route))?.title ?? 'overview';
 }
 
 /**
@@ -154,6 +157,7 @@ export function AdminMenu({ onClose, currentRoute, top }: { onClose: () => void;
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
+  const t = useAdminText();
   const insets = useInsets();
   const window = useWindowDimensions();
   const maxHeight = window.height - top - insets.bottom - theme.space[4];
@@ -200,17 +204,18 @@ export function AdminMenu({ onClose, currentRoute, top }: { onClose: () => void;
         style={[StyleSheet.absoluteFill, styles.scrim]}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="Close the menu"
+        accessibilityLabel={t('menu.close')}
         importantForAccessibility="no-hide-descendants"
       />
       <Animated.View
         style={[styles.panel, { top, maxHeight, opacity: slide, transform: [{ translateY }] }]}
         accessibilityViewIsModal
-        accessibilityLabel="Admin menu"
+        accessibilityLabel={t('menu.label')}
       >
         <ScrollView contentContainerStyle={styles.body}>
           {GROUPS.map(group => {
             const expanded = open.has(group.title);
+            const groupTitle = t(`menu.groups.${group.title}`);
             const waiting = queues.data ? group.items.reduce((sum, item) => sum + (item.count?.(queues.data) ?? 0), 0) : 0;
             return (
               <View key={group.title} style={styles.group}>
@@ -220,9 +225,9 @@ export function AdminMenu({ onClose, currentRoute, top }: { onClose: () => void;
                   android_ripple={{ color: theme.colors.ripple }}
                   accessibilityRole="button"
                   accessibilityState={{ expanded }}
-                  accessibilityLabel={waiting > 0 ? `${group.title}, ${waiting} waiting` : group.title}
+                  accessibilityLabel={waiting > 0 ? t('menu.waiting', { name: groupTitle, count: waiting }) : groupTitle}
                 >
-                  <Text style={styles.groupTitle}>{group.title}</Text>
+                  <Text style={styles.groupTitle}>{groupTitle}</Text>
                   {!expanded && waiting > 0 ? <Count value={waiting} styles={styles} /> : null}
                   {expanded ? (
                     <ChevronUp color={theme.colors.ink2} size={theme.size.iconMd} />
@@ -235,6 +240,7 @@ export function AdminMenu({ onClose, currentRoute, top }: { onClose: () => void;
                       const current = item.route === currentRoute;
                       const count = queues.data && item.count ? item.count(queues.data) : 0;
                       const Icon = item.icon;
+                      const label = t(`menu.items.${item.label}`);
                       return (
                         <Pressable
                           key={item.label}
@@ -243,10 +249,10 @@ export function AdminMenu({ onClose, currentRoute, top }: { onClose: () => void;
                           android_ripple={{ color: theme.colors.ripple }}
                           accessibilityRole="menuitem"
                           accessibilityState={{ selected: current }}
-                          accessibilityLabel={count > 0 ? `${item.label}, ${count} waiting` : item.label}
+                          accessibilityLabel={count > 0 ? t('menu.waiting', { name: label, count }) : label}
                         >
                           <Icon color={current ? accent.ink : theme.colors.ink2} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
-                          <Text style={current ? styles.itemLabelCurrent : styles.itemLabel}>{item.label}</Text>
+                          <Text style={current ? styles.itemLabelCurrent : styles.itemLabel}>{label}</Text>
                           {count > 0 ? <Count value={count} styles={styles} /> : null}
                         </Pressable>
                       );
@@ -263,10 +269,10 @@ export function AdminMenu({ onClose, currentRoute, top }: { onClose: () => void;
             }}
             android_ripple={{ color: theme.colors.ripple }}
             accessibilityRole="menuitem"
-            accessibilityLabel="Sign out"
+            accessibilityLabel={t('menu.signOut')}
           >
             <LogOut color={theme.colors.ink2} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
-            <Text style={styles.itemLabel}>Sign out</Text>
+            <Text style={styles.itemLabel}>{t('menu.signOut')}</Text>
           </Pressable>
         </ScrollView>
       </Animated.View>
@@ -289,6 +295,7 @@ export function AdminMenuBar() {
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
+  const t = useAdminText();
   const route = useRoute();
   const queues = useAdminQueues();
   const [barHeight, setBarHeight] = useState(0);
@@ -317,10 +324,10 @@ export function AdminMenuBar() {
           android_ripple={{ color: theme.colors.ripple }}
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          accessibilityLabel={waiting > 0 ? `Menu, ${waiting} waiting` : 'Menu'}
+          accessibilityLabel={waiting > 0 ? t('menu.waiting', { name: t('menu.button'), count: waiting }) : t('menu.button')}
         >
           <Menu color={accent.ink} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
-          <Text style={styles.menuBarLabel}>Menu</Text>
+          <Text style={styles.menuBarLabel}>{t('menu.button')}</Text>
           {waiting > 0 ? <Count value={waiting} styles={styles} /> : null}
         </Pressable>
       </View>

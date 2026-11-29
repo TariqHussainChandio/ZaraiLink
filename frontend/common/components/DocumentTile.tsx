@@ -3,6 +3,7 @@ import { FileText, Image as ImageIcon } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 import { Button } from './Button';
 
 export interface DocumentTileProps {
@@ -32,10 +33,11 @@ function formatFileSize(bytes: number): string {
 export function DocumentTile({ fileName, mimeType, sizeBytes, onView, onRemove, busy = false }: DocumentTileProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   const isImage = mimeType?.startsWith('image/') ?? false;
   const Icon = isImage ? ImageIcon : FileText;
-  const kind = isImage ? 'Photo' : mimeType === 'application/pdf' ? 'PDF' : 'File';
-  const meta = [kind, sizeBytes ? formatFileSize(sizeBytes) : null, busy ? 'Working…' : null].filter(Boolean).join(' · ');
+  const kind = isImage ? t('document.photo') : mimeType === 'application/pdf' ? 'PDF' : t('document.file');
+  const meta = [kind, sizeBytes ? formatFileSize(sizeBytes) : null, busy ? t('document.working') : null].filter(Boolean).join(' · ');
   return (
     <View style={styles.tile}>
       <Icon color={theme.colors.ink2} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
@@ -46,10 +48,10 @@ export function DocumentTile({ fileName, mimeType, sizeBytes, onView, onRemove, 
         <Text style={styles.meta}>{meta}</Text>
       </View>
       {onView ? (
-        <Button label="View" variant="quiet" size="sm" fullWidth={false} disabled={busy} onPress={onView} accessibilityLabel={`View ${fileName}`} />
+        <Button label={t('document.view')} variant="quiet" size="sm" fullWidth={false} disabled={busy} onPress={onView} accessibilityLabel={t('document.viewNamed', { name: fileName })} />
       ) : null}
       {onRemove ? (
-        <Button label="Remove" variant="quiet" size="sm" fullWidth={false} disabled={busy} onPress={onRemove} accessibilityLabel={`Remove ${fileName}`} />
+        <Button label={t('document.remove')} variant="quiet" size="sm" fullWidth={false} disabled={busy} onPress={onRemove} accessibilityLabel={t('document.removeNamed', { name: fileName })} />
       ) : null}
     </View>
   );

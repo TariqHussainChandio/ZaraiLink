@@ -1,0 +1,28 @@
+{
+  "stars": {
+    "outOfFive": "{{rating}} out of 5 stars",
+    "yourRating": "Your rating",
+    "notRated": "Not rated"
+  },
+  "summary": {
+    "none": "No reviews yet",
+    "count_one": "{{average}} ({{count}} review)",
+    "count_other": "{{average}} ({{count}} reviews)"
+  },
+  "card": {
+    "aBuyer": "A buyer",
+    "hiddenTitle": "Hidden by a moderator",
+    "hiddenBody": "Others no longer see this review, and it does not count in ratings.",
+    "hiddenBodyReason": "Others no longer see this review, and it does not count in ratings. Reason: {{reason}}"
+  },
+  "write": {
+    "submitted": "Review submitted",
+    "submit": "Submit review",
+    "failed": "Couldn't submit your review",
+    "yourOrder": "Your order",
+    "from": "from {{name}}",
+    "tapToRate": "Tap a star to rate.",
+    "comment": "Comment",
+    "commentPlaceholder": "How was your experience?"
+  }
+}

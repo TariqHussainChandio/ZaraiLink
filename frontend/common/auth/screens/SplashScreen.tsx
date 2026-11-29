@@ -3,18 +3,20 @@ import React, { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTheme, type Theme } from '../../../theme';
 import { BrandPanel } from '../components/BrandPanel';
+import { useAuthText } from '../i18n/translations';
 
 /** The board panel, full screen, while the session is restored. The spinner is chalk-coloured: the accent mark would be
  * the farmer green on the blackboard green. */
 export function SplashScreen() {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
     <View style={styles.screen}>
       <BrandPanel fill />
       <View style={styles.spinner}>
-        <ActivityIndicator testID="spinner" accessibilityLabel="Loading" color={theme.colors.onBoard} size="large" />
+        <ActivityIndicator testID="spinner" accessibilityLabel={t('splash.loading')} color={theme.colors.onBoard} size="large" />
       </View>
     </View>
   );

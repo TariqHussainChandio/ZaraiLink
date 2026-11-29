@@ -35,6 +35,7 @@ function profile(overrides: Partial<Profile>): Profile {
     account_status_changed_at: null,
     application_submitted_at: null,
     notifications_enabled: true,
+    preferred_language: 'en',
     created_at: '2026-10-05T08:00:00Z',
     updated_at: '2026-10-05T08:00:00Z',
     ...overrides,

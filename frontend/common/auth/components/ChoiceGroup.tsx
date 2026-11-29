@@ -3,6 +3,7 @@ import { CircleAlert } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme } from '../../../theme';
+import { useAuthText } from '../i18n/translations';
 
 export interface ChoiceGroupProps {
   label: string;
@@ -21,12 +22,13 @@ export interface ChoiceGroupProps {
  * reads the group by its label. */
 export function ChoiceGroup({ label, optional, error, single = false, helper, children }: ChoiceGroupProps) {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <View style={styles.container} accessibilityRole={single ? 'radiogroup' : undefined} accessibilityLabel={label}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
-        {optional ? <Text style={styles.optional}>Optional</Text> : null}
+        {optional ? <Text style={styles.optional}>{t('common.optional')}</Text> : null}
       </View>
       <View style={styles.chips}>{children}</View>
       {error ? (

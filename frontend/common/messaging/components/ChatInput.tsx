@@ -6,6 +6,7 @@ import { Button, IconButton } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
 import { hapticTap } from '../../../utils/haptics';
 import { pickPhotos, type PickedPhoto } from '../../../utils/photoPicker';
+import { useMessagingText } from '../i18n/translations';
 
 export interface ChatInputProps {
   /** Sends the message. The composer is cleared only once this resolves; if it rejects, the words and photos stay where
@@ -20,6 +21,7 @@ const MAX_PHOTOS = 4;
 // Message composer with photo previews and a send button.
 export function ChatInput({ onSend, sending = false }: ChatInputProps) {
   const theme = useTheme();
+  const t = useMessagingText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [value, setValue] = useState('');
   const [images, setImages] = useState<PickedPhoto[]>([]);
@@ -62,7 +64,7 @@ export function ChatInput({ onSend, sending = false }: ChatInputProps) {
     <View style={styles.container}>
       {failed ? (
         <Text style={styles.failure} accessibilityRole="alert">
-          {"Couldn't send. Your message is still here, so you can try again."}
+          {t('chatInput.sendFailed')}
         </Text>
       ) : null}
       {images.length > 0 ? (
@@ -74,14 +76,14 @@ export function ChatInput({ onSend, sending = false }: ChatInputProps) {
                 style={styles.previewImage}
                 accessible
                 accessibilityRole="image"
-                accessibilityLabel={`Photo ${index + 1} of ${images.length} to send`}
+                accessibilityLabel={t('chatInput.photoToSend', { index: index + 1, total: images.length })}
               />
               <Pressable
                 style={styles.removeButton}
                 onPress={() => removeImage(image.uri)}
                 hitSlop={theme.components.hitSlop(theme.size.countBadge)}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove photo ${index + 1}`}
+                accessibilityLabel={t('chatInput.removePhoto', { index: index + 1 })}
               >
                 <X size={theme.size.iconSm} color={theme.colors.onAccent} />
               </Pressable>
@@ -90,18 +92,18 @@ export function ChatInput({ onSend, sending = false }: ChatInputProps) {
         </ScrollView>
       ) : null}
       <View style={styles.row}>
-        {images.length < MAX_PHOTOS ? <IconButton icon={ImagePlus} label="Add photo" onPress={pickImages} /> : null}
+        {images.length < MAX_PHOTOS ? <IconButton icon={ImagePlus} label={t('chatInput.addPhoto')} onPress={pickImages} /> : null}
         <TextInput
           style={styles.input}
-          placeholder="Write a message"
+          placeholder={t('chatInput.placeholder')}
           placeholderTextColor={theme.colors.ink3}
-          accessibilityLabel="Message"
+          accessibilityLabel={t('chatInput.messageLabel')}
           value={value}
           onChangeText={setValue}
           editable={!busy}
           multiline
         />
-        <Button label="Send" size="md" fullWidth={false} loading={busy} disabled={empty || busy} onPress={submit} accessibilityLabel="Send message" />
+        <Button label={t('chatInput.send')} size="md" fullWidth={false} loading={busy} disabled={empty || busy} onPress={submit} accessibilityLabel={t('chatInput.sendLabel')} />
       </View>
     </View>
   );

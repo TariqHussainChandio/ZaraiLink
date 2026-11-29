@@ -7,14 +7,15 @@ import { useTheme } from '../../../theme';
 import { errorMessage } from '../../../utils/errorMessage';
 import { pickFromLibrary } from '../../../utils/photoPicker';
 import { useUpdateProfile, useUploadAvatar } from '../hooks/profile';
+import { type ProfileText, useProfileText } from '../i18n/translations';
 
 /** Asks before the gallery opens. Android's own photo picker hands the app only the photo chosen, so no blanket storage
  * permission is involved; this is the person's yes to opening their gallery at all. */
-function askToOpenGallery(): Promise<boolean> {
+function askToOpenGallery(t: ProfileText): Promise<boolean> {
   return new Promise(resolve => {
-    Alert.alert('Open your gallery?', 'ZaraiLink opens your photo gallery so you can choose a new profile picture.', [
-      { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Allow', onPress: () => resolve(true) },
+    Alert.alert(t('photo.askTitle'), t('photo.askMessage'), [
+      { text: t('photo.notNow'), style: 'cancel', onPress: () => resolve(false) },
+      { text: t('photo.allow'), onPress: () => resolve(true) },
     ]);
   });
 }
@@ -27,6 +28,7 @@ function askToOpenGallery(): Promise<boolean> {
  */
 export function ProfilePhoto({ compact = false }: { compact?: boolean }) {
   const theme = useTheme();
+  const t = useProfileText();
   const side = compact ? theme.size.avatarMd : theme.size.avatarLg;
   const styles = useMemo(() => makeStyles(side), [side]);
   const snackbar = useSnackbar();
@@ -43,7 +45,7 @@ export function ProfilePhoto({ compact = false }: { compact?: boolean }) {
   // Asks first, picks a photo from the gallery, uploads it and saves it on the profile.
   const changePhoto = async () => {
     setViewing(false);
-    if (!userId || !(await askToOpenGallery())) return;
+    if (!userId || !(await askToOpenGallery(t))) return;
     const [photo] = await pickFromLibrary({ selectionLimit: 1 });
     if (!photo) return;
     setSaving(true);
@@ -51,9 +53,9 @@ export function ProfilePhoto({ compact = false }: { compact?: boolean }) {
       const avatarUrl = await uploadAvatar({ userId, image: photo });
       await updateProfile({ avatar_url: avatarUrl });
       await refreshProfile();
-      snackbar.show('Profile photo updated');
+      snackbar.show(t('photo.updated'));
     } catch (error) {
-      snackbar.show(`Couldn't change the photo. ${errorMessage(error)}`);
+      snackbar.show(t('photo.changeFailed', { reason: errorMessage(error) }));
     } finally {
       setSaving(false);
     }
@@ -65,8 +67,8 @@ export function ProfilePhoto({ compact = false }: { compact?: boolean }) {
         onPress={() => (profile.avatar_url ? setViewing(true) : changePhoto())}
         disabled={saving}
         accessibilityRole="imagebutton"
-        accessibilityLabel={profile.avatar_url ? 'Your profile photo' : 'Add a profile photo'}
-        accessibilityHint={profile.avatar_url ? 'Opens the photo, with Edit photo' : 'Opens your gallery'}
+        accessibilityLabel={profile.avatar_url ? t('photo.yours') : t('photo.add')}
+        accessibilityHint={profile.avatar_url ? t('photo.openHint') : t('photo.galleryHint')}
         style={styles.photo}
       >
         <Avatar name={profile.full_name} uri={profile.avatar_url} role={profile.role} size={side} ring={!compact} />
@@ -80,8 +82,8 @@ export function ProfilePhoto({ compact = false }: { compact?: boolean }) {
         <PhotoViewer
           visible={viewing}
           onClose={() => setViewing(false)}
-          photos={[{ uri: profile.avatar_url, label: 'Your profile photo' }]}
-          action={{ label: 'Edit photo', onPress: changePhoto }}
+          photos={[{ uri: profile.avatar_url, label: t('photo.yours') }]}
+          action={{ label: t('photo.edit'), onPress: changePhoto }}
         />
       ) : null}
     </>

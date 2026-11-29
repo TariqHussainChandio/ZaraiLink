@@ -3,10 +3,12 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, StatusBadge } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationWithRelations } from '../../../expert';
 import { formatAgo } from '../../../utils/dates';
 import { PriorityBadge, priorityLabel } from './PriorityBadge';
 import { isActiveStatus } from '../utils/requests';
+import { cropLabel } from '../../constants/crops';
 
 // The accept and decline actions shown on a new request.
 interface ConsultationCardActions {
@@ -26,12 +28,12 @@ export interface ConsultationCardProps {
 }
 
 // Joins a count with the singular or plural word, e.g. "1 photo", "3 photos".
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** One consultation: what it is about, who with, how urgent, how long ago, and how many photos came with it. */
 export function ConsultationCard({ consultation, counterpartyName, onPress, actions }: ConsultationCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const photos = consultation.images.length;
   const active = isActiveStatus(consultation.status);
   // A request in the expert's queue is all "requested": the priority says more than the status, which they know.
@@ -39,20 +41,20 @@ export function ConsultationCard({ consultation, counterpartyName, onPress, acti
 
   const details = [
     counterpartyName,
-    consultation.crop?.name,
+    consultation.crop ? cropLabel(consultation.crop.name) : null,
     formatAgo(consultation.created_at),
-    photos > 0 ? plural(photos, 'photo', 'photos') : null,
+    photos > 0 ? t('shared.photos', { count: photos }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
 
   const spoken = [
     consultation.subject,
-    `from ${counterpartyName}`,
-    consultation.crop ? `crop ${consultation.crop.name}` : null,
-    active ? priorityLabel(consultation.priority) : null,
+    t('card.from', { name: counterpartyName }),
+    consultation.crop ? t('card.crop', { crop: cropLabel(consultation.crop.name) }) : null,
+    active ? priorityLabel(t, consultation.priority) : null,
     formatAgo(consultation.created_at),
-    photos > 0 ? plural(photos, 'photo', 'photos') : null,
+    photos > 0 ? t('shared.photos', { count: photos }) : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -76,7 +78,7 @@ export function ConsultationCard({ consultation, counterpartyName, onPress, acti
       {actions ? (
         <View style={styles.actions}>
           <Button
-            label="Decline"
+            label={t('shared.decline')}
             variant="secondary"
             size="md"
             fullWidth={false}
@@ -86,7 +88,7 @@ export function ConsultationCard({ consultation, counterpartyName, onPress, acti
             onPress={actions.onDecline}
           />
           <Button
-            label="Accept"
+            label={t('shared.accept')}
             size="md"
             fullWidth={false}
             style={styles.action}

@@ -8,15 +8,14 @@ import { useFarmerAnalytics } from '../../common/analytics';
 import { useAuthStore } from '../../state/authStore';
 import { useTheme, type Theme } from '../../theme';
 import { formatRs } from '../../utils/money';
-
-// "1 unit sold" or "3 units sold".
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import { useFarmerText } from '../i18n/translations';
 
 /** The farmer's sales picture (FA-24): the totals as tiles, then the products ranked by what they earned. One list, not a
  * chart and a list saying the same thing. The API sends totals and a product ranking, not a month-by-month series, so
  * there is no month axis to name. */
 export function FarmerAnalyticsScreen() {
   const theme = useTheme();
+  const t = useFarmerText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const userId = useAuthStore(state => state.user?.id);
   const query = useFarmerAnalytics(!!userId);
@@ -37,31 +36,31 @@ export function FarmerAnalyticsScreen() {
 
   return (
     <ScreenScaffold onRefresh={reload} refreshing={query.isRefetching && !query.isPending}>
-      <QueryState query={query} failureTitle="Couldn't load your analytics">
+      <QueryState query={query} failureTitle={t('analytics.loadFailed')}>
         {analytics ? (
           <>
             {/* Said in words first: the figures below are tiles, and the ranking is a list, so this is the one-line summary. */}
             <Text style={styles.summary} accessibilityRole="header">
-              {`${formatRs(analytics.totalSales)} in completed sales`}
+              {t('analytics.summary', { amount: formatRs(analytics.totalSales) })}
             </Text>
 
             <View style={styles.tiles}>
-              <StatTile label="Sales" value={formatRs(analytics.totalSales)} note="From completed orders" />
-              <StatTile label="Orders" value={analytics.totalOrders} note="Received, any status" />
-              <StatTile label="Listing views" value={analytics.totalListingViews} />
+              <StatTile label={t('analytics.sales')} value={formatRs(analytics.totalSales)} note={t('analytics.salesNote')} />
+              <StatTile label={t('analytics.orders')} value={analytics.totalOrders} note={t('analytics.ordersNote')} />
+              <StatTile label={t('analytics.views')} value={analytics.totalListingViews} />
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Top products by sales</Text>
+              <Text style={styles.sectionTitle}>{t('analytics.topTitle')}</Text>
               {ranked.length === 0 ? (
-                <Text style={styles.empty}>No completed sales yet. Your best sellers will be ranked here.</Text>
+                <Text style={styles.empty}>{t('analytics.empty')}</Text>
               ) : (
                 <ListGroup>
                   {ranked.map((product, index) => (
                     <ListRow
                       key={product.listingId}
-                      title={`${index + 1}. ${product.title}`}
-                      meta={plural(product.unitsSold, 'unit sold', 'units sold')}
+                      title={t('analytics.rank', { rank: index + 1, title: product.title })}
+                      meta={t('analytics.unitsSold', { count: product.unitsSold })}
                       trailing={<Text style={styles.revenue}>{formatRs(product.revenue)}</Text>}
                     />
                   ))}

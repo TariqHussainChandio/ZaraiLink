@@ -3,6 +3,7 @@ import { CircleAlert, Eye, EyeOff } from 'lucide-react-native';
 import React, { forwardRef, useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 import { IconButton } from './TopAppBar';
 
 export interface TextFieldProps extends TextInputProps {
@@ -28,6 +29,7 @@ export interface TextFieldProps extends TextInputProps {
 export const TextField = forwardRef<TextInput, TextFieldProps>(
   ({ label, helper, error, prefix, suffix, optional, numeric, editable = true, secureTextEntry, style, onFocus, onBlur, ...rest }, ref) => {
     const theme = useTheme();
+    const t = useCommonText();
     const styles = useMemo(() => makeStyles(theme), [theme]);
     const [focused, setFocused] = useState(false);
     // The box holds the input; a tap anywhere in it (its border, the prefix, the suffix) focuses the input, so the whole
@@ -48,8 +50,10 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(
       <View style={styles.container}>
         {label ? (
           <View style={styles.labelRow}>
-            <Text style={styles.label}>{label}</Text>
-            {optional ? <Text style={styles.optional}>Optional</Text> : null}
+            <Text style={styles.label} numberOfLines={theme.singleLine}>
+              {theme.fitText(label)}
+            </Text>
+            {optional ? <Text style={styles.optional}>{theme.fitText(t('field.optional'))}</Text> : null}
           </View>
         ) : null}
         <Pressable
@@ -88,7 +92,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(
             <View style={styles.toggle}>
               <IconButton
                 icon={revealed ? EyeOff : Eye}
-                label={revealed ? 'Hide password' : 'Show password'}
+                label={revealed ? t('field.hidePassword') : t('field.showPassword')}
                 onPress={() => setRevealed(shown => !shown)}
               />
             </View>

@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
 import { formatDay, formatTime } from '../../../utils/dates';
+import { useMessagingText, type MessagingText } from '../i18n/translations';
 import type { ConversationContextType, ConversationWithPreview } from '../types/messaging';
 
 // What the conversation is about (SRDS §30, A5); conversations from before A5 carry no context and show none.
-const CONTEXT_LABELS: Record<ConversationContextType, string> = {
-  listing: 'Listing inquiry',
-  order: 'Order',
-  consultation: 'Consultation',
+const CONTEXT_KEYS: Record<ConversationContextType, string> = {
+  listing: 'conversationItem.context.listing',
+  order: 'conversationItem.context.order',
+  consultation: 'conversationItem.context.consultation',
 };
 
 export interface ConversationListItemProps {
@@ -23,11 +24,12 @@ export interface ConversationListItemProps {
 }
 
 /** What the row says the last message was: its words, or "Photo" / "3 photos" when it had none. */
-export function previewOf(conversation: ConversationWithPreview, userId: string | undefined): string {
+export function previewOf(conversation: ConversationWithPreview, userId: string | undefined, t: MessagingText): string {
   const last = conversation.lastMessage;
-  if (!last) return 'No messages yet';
-  const what = last.body.trim() || (last.attachments.length === 1 ? 'Photo' : `${last.attachments.length} photos`);
-  return last.sender_id === userId ? `You: ${what}` : what;
+  if (!last) return t('conversationItem.noMessages');
+  // The words are what the person typed, shown as they are (never translated).
+  const what = last.body.trim() || t('conversationItem.photos', { count: last.attachments.length });
+  return last.sender_id === userId ? t('conversationItem.youSaid', { what }) : what;
 }
 
 /** Today shows the time, any other day the date. */
@@ -40,20 +42,23 @@ function whenOf(iso: string): string {
  * new. */
 export function ConversationListItem({ conversation, userId, unread, onPress }: ConversationListItemProps) {
   const theme = useTheme();
+  const t = useMessagingText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   // An empty name reads like a missing one, never as a blank row.
-  const name = conversation.otherParticipant?.full_name || 'Unknown';
-  const preview = previewOf(conversation, userId);
+  const name = conversation.otherParticipant?.full_name || t('conversationItem.unknownName');
+  const preview = previewOf(conversation, userId, t);
   const when = conversation.lastMessage ? whenOf(conversation.lastMessage.created_at) : null;
-  const context = conversation.context_type ? CONTEXT_LABELS[conversation.context_type] : null;
+  const context = conversation.context_type ? t(CONTEXT_KEYS[conversation.context_type]) : null;
+  // "Green Farms, unread, Order, 9:31 am: Is it still available?": the parts that apply, with the language's own comma.
+  const details = [name, unread ? t('conversationItem.unread') : null, context, when].filter(Boolean).join(t('separator'));
 
   return (
     <Pressable
       style={styles.row}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}${unread ? ', unread' : ''}${context ? `, ${context}` : ''}${when ? `, ${when}` : ''}: ${preview}`}
-      accessibilityHint="Opens the chat"
+      accessibilityLabel={t('conversationItem.rowLabel', { details, preview })}
+      accessibilityHint={t('conversationItem.opensChat')}
       android_ripple={{ color: theme.colors.ripple }}
     >
       <Avatar name={name} uri={conversation.otherParticipant?.avatar_url} size={theme.size.avatarMd} />

@@ -5,6 +5,7 @@ jest.mock('../supabase/client', () => {
 
 import { adminGetPlatformStats } from './generated';
 import { makeSupabaseMock } from '../../testUtils/supabaseMock';
+import { i18n } from '../../config/i18n';
 import { useAuthStore } from '../../state/authStore';
 import { useNetworkStore } from '../../state/networkStore';
 import { setBreadcrumbSink, type ApiBreadcrumb } from '../observability/breadcrumbs';
@@ -90,6 +91,20 @@ describe('apiFetch: success', () => {
     globalThis.fetch = jest.fn(() => Promise.resolve(response(200, []))) as never;
     await apiFetch('/api/v1/orders/checkout', { method: 'POST', body: {}, idempotencyKey: 'zl-abc' });
     expect(sentHeaders()['Idempotency-Key']).toBe('zl-abc');
+  });
+
+  it('sends the language shown as Accept-Language, and follows a change of language (D21)', async () => {
+    globalThis.fetch = jest.fn(() => Promise.resolve(response(200, {}))) as never;
+    await apiFetch('/api/v1/thing');
+    expect(sentHeaders(0)['Accept-Language']).toBe('en');
+
+    await i18n.changeLanguage('ur');
+    try {
+      await apiFetch('/api/v1/thing');
+      expect(sentHeaders(1)['Accept-Language']).toBe('ur');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('clears the offline flag once any response arrives', async () => {
@@ -382,5 +397,19 @@ describe('the generated client goes through the same pipeline', () => {
     expect((result as PromiseRejectedResult).reason).toBeInstanceOf(ApiError);
     expect((result as PromiseRejectedResult).reason.code).toBe('insufficient_role');
     expect(sentHeaders().Authorization).toBe('Bearer token-1');
+  });
+
+  it('sends Accept-Language on a generated call too, once, in the language shown', async () => {
+    configureGeneratedClient();
+    globalThis.fetch = jest.fn(() => Promise.resolve(response(200, {}))) as never;
+    await i18n.changeLanguage('ur');
+    try {
+      await settle(adminGetPlatformStats());
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+    const names = Object.keys(sentHeaders()).filter(name => name.toLowerCase() === 'accept-language');
+    expect(names).toEqual(['Accept-Language']);
+    expect(sentHeaders()['Accept-Language']).toBe('ur');
   });
 });

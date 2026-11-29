@@ -11,6 +11,7 @@ import { useListings } from '../hooks/marketplace';
 import { useAuthStore } from '../../../state/authStore';
 import { useMarketplaceStore } from '../../../state/marketplaceStore';
 import { useTheme, type Theme } from '../../../theme';
+import { useMarketplaceText } from '../i18n/translations';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
 
 /** The market: a two-column grid people scan for price. Each card leads with its price, then the name and who sells
@@ -19,6 +20,7 @@ import type { MarketplaceScreenProps } from '../../../navigation/stacks/Marketpl
 export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useMarketplaceText();
   const role = useAuthStore(state => state.role);
   const canSell = role === 'farmer' || role === 'dealer';
   const { filters, setFilters, resetFilters } = useMarketplaceStore();
@@ -61,7 +63,7 @@ export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
         // Beside the cart in the app bar once the navigator offers it there (a request to zl-app-core); until then it
         // is the first thing under the title, a real button of its own, never a floating one over the last row (MK-18).
         <View style={styles.sell}>
-          <Button label="New listing" icon={Plus} variant="secondary" size="sm" fullWidth={false} onPress={newListing} />
+          <Button label={t('shared.newListing')} icon={Plus} variant="secondary" size="sm" fullWidth={false} onPress={newListing} />
         </View>
       ) : null}
       <FilterBar
@@ -77,14 +79,14 @@ export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
         <QueryState
           query={query}
           skeleton="cards"
-          failureTitle="Couldn't load the market"
+          failureTitle={t('browse.loadFailed')}
           isEmpty={listings.length === 0}
           empty={
             filtered
-              ? { title: 'No listings match', description: 'Try a wider price range or another city.', icon: SearchX, actionLabel: 'Clear filters', onAction: resetFilters }
+              ? { title: t('browse.noMatch'), description: t('browse.noMatchDescription'), icon: SearchX, actionLabel: t('shared.clearFilters'), onAction: resetFilters }
               : canSell
-                ? { title: 'Nothing is listed yet', description: 'List what you sell and buyers will see it here.', icon: Store, actionLabel: 'New listing', onAction: newListing }
-                : { title: 'Nothing is listed yet', description: 'Check back soon. New listings appear here.', icon: Store }
+                ? { title: t('browse.nothingListed'), description: t('browse.sellerEmpty'), icon: Store, actionLabel: t('shared.newListing'), onAction: newListing }
+                : { title: t('browse.nothingListed'), description: t('browse.buyerEmpty'), icon: Store }
           }
         >
           <FlashList
@@ -103,7 +105,7 @@ export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
                 <Spinner />
               ) : isFetchNextPageError ? (
                 <View style={styles.more}>
-                  <Button label="Couldn't load more. Try again" variant="secondary" fullWidth={false} onPress={() => fetchNextPage()} />
+                  <Button label={t('browse.loadMoreFailed')} variant="secondary" fullWidth={false} onPress={() => fetchNextPage()} />
                 </View>
               ) : null
             }

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Avatar, Banner, Card } from '../../components';
 import { RatingStars } from './RatingStars';
 import { useTheme, type Theme } from '../../../theme';
+import { useReviewsText } from '../i18n/translations';
 import type { ReviewWithBuyer } from '../types/reviews';
 import { formatDay } from '../../../utils/dates';
 
@@ -14,13 +15,14 @@ import { formatDay } from '../../../utils/dates';
 export function ReviewCard({ review }: { review: ReviewWithBuyer }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const name = review.buyer?.full_name || 'A buyer';
+  const t = useReviewsText();
+  const name = review.buyer?.full_name || t('card.aBuyer');
   const date = formatDay(review.created_at);
   // The review read as one TalkBack stop: who, how many stars, when, and what they said, instead of an avatar, a name,
   // a date and five stars in turn (A8 finding).
   const label = [
     name,
-    `${review.rating} out of 5 stars`,
+    t('stars.outOfFive', { rating: review.rating }),
     date,
     review.comment,
   ]
@@ -31,10 +33,8 @@ export function ReviewCard({ review }: { review: ReviewWithBuyer }) {
     <Card style={styles.card}>
       {review.hidden_at ? (
         <View style={styles.hidden}>
-          <Banner tone="warning" title="Hidden by a moderator">
-            {`Others no longer see this review, and it does not count in ratings.${
-              review.hidden_reason ? ` Reason: ${review.hidden_reason}` : ''
-            }`}
+          <Banner tone="warning" title={t('card.hiddenTitle')}>
+            {review.hidden_reason ? t('card.hiddenBodyReason', { reason: review.hidden_reason }) : t('card.hiddenBody')}
           </Banner>
         </View>
       ) : null}

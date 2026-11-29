@@ -2,6 +2,7 @@
 import React from 'react';
 import { ExpertProfessionalStep } from '../../common/auth';
 import { ScreenScaffold, useSnackbar } from '../../common/components';
+import { useExpertText } from '../i18n/translations';
 
 /**
  * The expert's professional profile: what clients see in the directory. A pending expert fills it in as the first step
@@ -9,10 +10,14 @@ import { ScreenScaffold, useSnackbar } from '../../common/components';
  * labels, the rules and the load-failure handling are the application's own.
  */
 export function ExpertApplicationScreen() {
+  const t = useExpertText();
   const snackbar = useSnackbar();
   return (
     <ScreenScaffold>
-      <ExpertProfessionalStep submitLabel="Save profile" onDone={() => snackbar.show('Professional profile saved')} />
+      <ExpertProfessionalStep
+        submitLabel={t('application.save')}
+        onDone={() => snackbar.show(t('application.saved'))}
+      />
     </ScreenScaffold>
   );
 }

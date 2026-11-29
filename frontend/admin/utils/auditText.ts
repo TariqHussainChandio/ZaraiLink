@@ -2,8 +2,11 @@
 import { ROLE_LABELS, type Role } from '../../common/constants/roles';
 import { statusMeta, type StatusKind } from '../../common/constants/status';
 import type { AuditLogEntryWithActor } from '../types/audit';
+import { adminText } from '../i18n/translations';
 
-/** The audit log in plain words (AD-07, SRDS §51): "Sana approved a dealer application", not `dealer_application_approved`,
+/** The audit log in plain words (AD-07, SRDS §51), in the admin's language (D21): every word is read through
+ * adminText when a row is described, never at import, and each sentence is one translated key, because Urdu puts the
+ * verb last and pieces joined in English order would read wrongly. In English: "Sana approved a dealer application", not `dealer_application_approved`,
  * and "Listed → Hidden" from the old and new state, not JSON. The API sends no name for the item acted on (only its table
  * and id), so a sentence names the kind of item and the detail sheet shows its short id.
  *
@@ -20,45 +23,70 @@ interface AuditChange {
 
 export interface AuditDescription {
   sentence: string;
-  /** What the item is, for the detail sheet: "Account", "Listing". */
+  /** What the item is, for the detail sheet: "Account", "Listing" (translated). */
   item: string;
   changes: AuditChange[];
   reason: string | null;
 }
 
-const ITEM_LABEL: Record<string, string> = {
-  profiles: 'Account',
-  'auth.users': 'Admin sign-in',
-  listings: 'Listing',
-  reports: 'Report',
-  order: 'Order',
-  orders: 'Order',
-  reviews: 'Review',
-  messages: 'Message',
-  categories: 'Category',
-  required_documents: 'Required document',
-  units: 'Unit',
-  currencies: 'Currency',
-  consultations: 'Consultation',
-  disease_knowledge: 'Disease advice',
-};
+// The item kinds and field names with a word of their own; each is a key under `audit.item` / `audit.field` (D21). Any
+// other table or field reads as its own name in words (sentenceCase), in either language.
+const ITEM_KEYS = new Set([
+  'profiles',
+  'auth.users',
+  'listings',
+  'reports',
+  'order',
+  'orders',
+  'reviews',
+  'messages',
+  'categories',
+  'required_documents',
+  'units',
+  'currencies',
+  'consultations',
+  'disease_knowledge',
+]);
 
-const FIELD_LABEL: Record<string, string> = {
-  role: 'Role',
-  account_status: 'Application',
-  is_suspended: 'Account',
-  status: 'Status',
-  name: 'Name',
-  label: 'Name',
-  email: 'Email',
-  description: 'Description',
-  is_required: 'Needed',
-  active: 'In use',
-  code: 'Code',
-  symbol: 'Symbol',
-  applies_to: 'Used for',
-  hidden_at: 'Review',
-};
+// D21: the Urdu columns an admin edits (names, labels, the Urdu disease advice and its own review) read as words too.
+const FIELD_KEYS = new Set([
+  'role',
+  'account_status',
+  'is_suspended',
+  'status',
+  'name',
+  'label',
+  'email',
+  'description',
+  'is_required',
+  'active',
+  'code',
+  'symbol',
+  'applies_to',
+  'hidden_at',
+  'name_ur',
+  'label_ur',
+  'description_ur',
+  'review_status',
+  'review_status_ur',
+  'crop',
+  'disease',
+  'symptoms',
+  'treatment',
+  'precautions',
+  'advisory',
+  'crop_ur',
+  'disease_ur',
+  'symptoms_ur',
+  'treatment_ur',
+  'precautions_ur',
+  'advisory_ur',
+]);
+
+// i18next reads a dot as a key separator, so a table name such as auth.users is looked up with an underscore.
+const itemLabel = (entity: string) =>
+  ITEM_KEYS.has(entity) ? adminText(`audit.item.${entity.replace('.', '_')}`) : sentenceCase(entity);
+const fieldLabel = (key: string) => (FIELD_KEYS.has(key) ? adminText(`audit.field.${key}`) : sentenceCase(key));
 
 // Not worth a line: the item's own id, bookkeeping, and fields a person never typed or that the sentence already carries.
 // The reasons are shown on their own line (reasonOf), so they are not repeated as a change.
@@ -89,20 +117,23 @@ const STATUS_KIND_BY_ENTITY: Record<string, StatusKind> = {
   consultations: 'consultation',
 };
 
-// Shows one recorded field value in plain words (status labels, Yes/No, None).
+// Shows one recorded field value in plain words (status labels, Yes/No, None), in the admin's language.
 function formatValue(entity: string, key: string, value: unknown): string {
-  if (key === 'hidden_at') return value ? 'Hidden' : 'Shown';
-  if (value === null || value === undefined || value === '') return 'None';
+  const word = (name: string) => adminText(`audit.value.${name}`);
+  if (key === 'hidden_at') return word(value ? 'hidden' : 'shown');
+  if (value === null || value === undefined || value === '') return word('none');
   if (key === 'role' && typeof value === 'string' && value in ROLE_LABELS) return ROLE_LABELS[value as Role];
   if (key === 'account_status') return statusMeta('application', String(value)).label;
-  if (key === 'is_suspended') return value ? 'Suspended' : 'Active';
-  if (key === 'active') return value ? 'Yes' : 'No';
-  if (key === 'is_required') return value ? 'Required' : 'Optional';
+  if (key === 'review_status' || key === 'review_status_ur') return statusMeta('knowledge', String(value)).label;
+  if (key === 'is_suspended') return word(value ? 'suspended' : 'active');
+  if (key === 'active') return word(value ? 'yes' : 'no');
+  if (key === 'is_required') return word(value ? 'required' : 'optional');
   if (key === 'status') {
     const kind = STATUS_KIND_BY_ENTITY[entity];
     return kind ? statusMeta(kind, String(value)).label : sentenceCase(String(value));
   }
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return word(value ? 'yes' : 'no');
+  if (Array.isArray(value)) return value.join('; ');
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }
@@ -120,7 +151,7 @@ function changesOf(entry: AuditLogEntryWithActor): AuditChange[] {
     if (before && after && JSON.stringify(was) === JSON.stringify(now)) continue;
     if (!after && before) continue;
     changes.push({
-      label: FIELD_LABEL[key] ?? sentenceCase(key),
+      label: fieldLabel(key),
       from: before && key in before ? formatValue(entry.target_entity, key, was) : null,
       to: formatValue(entry.target_entity, key, now),
     });
@@ -151,70 +182,70 @@ function changeOf(entry: AuditLogEntryWithActor): string {
   return 'update';
 }
 
-// The verb part of the sentence, e.g. 'approved a dealer application'.
-function verbPhrase(entry: AuditLogEntryWithActor): string {
+/** One sentence: its key under `audit.sentence` and what fills it, besides `who`. */
+interface Sentence {
+  key: string;
+  values?: Record<string, string>;
+}
+
+// Which sentence an entry reads as, e.g. 'dealerApplication_approved'.
+function sentenceOf(entry: AuditLogEntryWithActor): Sentence {
   const application = /^(dealer|expert)_application_(approved|rejected)$/.exec(entry.action);
-  if (application) return `${application[2] === 'approved' ? 'approved' : 'rejected'} ${application[1] === 'expert' ? 'an' : 'a'} ${application[1]} application`;
+  if (application) return { key: `${application[1]}Application_${application[2]}` };
   const named = (typeof entry.new_state?.name === 'string' && entry.new_state.name) || (typeof entry.new_state?.label === 'string' && entry.new_state.label) || null;
   const change = changeOf(entry);
   // A create, update or delete of a settings row ("create_category" on rows renamed in A7).
   const kind = /create/.test(change) ? 'create' : /delete/.test(change) ? 'delete' : 'update';
+  const withName = (key: string): Sentence => (named ? { key: `${key}Named`, values: { name: named } } : { key });
   switch (entry.action) {
     case 'user_suspended':
-      return 'suspended an account';
     case 'user_reactivated':
-      return 'lifted the suspension on an account';
     case 'user_role_changed':
-      return "changed an account's role";
     case 'report_resolved':
-      return 'resolved a report';
     case 'report_dismissed':
-      return 'dismissed a report';
     case 'report_updated':
-      return 'updated a report';
+    case 'message_redacted':
+    case 'admin_email_changed':
+    case 'account_self_deleted':
+      return { key: entry.action };
     case 'product_moderated': {
       const status = entry.new_state?.status;
-      return status === 'inactive' ? 'hid a listing' : status === 'active' ? 'restored a listing' : 'changed a listing';
+      return { key: status === 'inactive' ? 'listingHidden' : status === 'active' ? 'listingRestored' : 'listingChanged' };
     }
     case 'review_moderated':
-      return change === 'restore' ? 'restored a review' : change === 'hide' ? 'hid a review' : 'moderated a review';
+      return { key: change === 'restore' ? 'reviewRestored' : change === 'hide' ? 'reviewHidden' : 'reviewModerated' };
     case 'order_administrative_action':
-      if (change === 'cancel') return 'cancelled an order';
-      if (change === 'resolve_dispute' || change === 'resolve_order_dispute') return 'settled an order dispute';
-      return 'acted on an order';
+      if (change === 'cancel') return { key: 'orderCancelled' };
+      if (change === 'resolve_dispute' || change === 'resolve_order_dispute') return { key: 'orderDisputeSettled' };
+      return { key: 'orderActedOn' };
     case 'consultation_moderated':
-      return change === 'close' ? 'closed a consultation' : change === 'cancel' ? 'cancelled a consultation' : 'moderated a consultation';
-    case 'message_redacted':
-      return 'removed a message';
+      return { key: change === 'close' ? 'consultationClosed' : change === 'cancel' ? 'consultationCancelled' : 'consultationModerated' };
     case 'category_changed':
-      if (kind === 'create') return named ? `added the category "${named}"` : 'added a category';
-      if (kind === 'delete') return 'deleted a category';
-      return named ? `renamed a category to "${named}"` : 'changed a category';
+      if (kind === 'create') return withName('categoryAdded');
+      if (kind === 'delete') return { key: 'categoryDeleted' };
+      return named ? { key: 'categoryRenamed', values: { name: named } } : { key: 'categoryChanged' };
     case 'reference_data_changed':
-      if (kind === 'create') return `added an entry to the ${entry.target_entity} list`;
-      if (kind === 'delete') return `deleted an entry from the ${entry.target_entity} list`;
-      return `changed an entry in the ${entry.target_entity} list`;
+      return { key: `referenceData_${kind}`, values: { list: entry.target_entity } };
     case 'required_document_changed':
-      if (kind === 'create') return named ? `added the required document "${named}"` : 'added a required document';
-      return named ? `changed the required document "${named}"` : 'changed a required document';
+      return withName(kind === 'create' ? 'requiredDocumentAdded' : 'requiredDocumentChanged');
     case 'ai_configuration_changed':
-      return 'changed the disease advice';
-    case 'admin_email_changed':
-      return 'changed their sign-in email';
-    case 'account_self_deleted':
-      return 'deleted their own account';
+      // D21: the Urdu advice is reviewed on its own route, which the trigger records as an edit of review_status_ur.
+      if (change === 'review') return { key: 'diseaseAdviceReviewed' };
+      if (entry.new_state?.review_status_ur === 'reviewed') return { key: 'diseaseAdviceUrduReviewed' };
+      return { key: 'diseaseAdviceChanged' };
     default:
       // A name outside this list still reads as words: the API's own §51 label, else the name itself.
-      return (entry.action_label || sentenceCase(entry.action)).toLowerCase();
+      return { key: 'other', values: { label: (entry.action_label || sentenceCase(entry.action)).toLowerCase() } };
   }
 }
 
-// Builds the full plain-English description of one audit entry.
+// Builds the full plain-language description of one audit entry.
 export function describeAudit(entry: AuditLogEntryWithActor): AuditDescription {
-  const who = entry.actor?.full_name || 'The system';
+  const who = entry.actor?.full_name || adminText('audit.system');
+  const { key, values } = sentenceOf(entry);
   return {
-    sentence: `${who} ${verbPhrase(entry)}`,
-    item: ITEM_LABEL[entry.target_entity] ?? sentenceCase(entry.target_entity),
+    sentence: adminText(`audit.sentence.${key}`, { who, ...values }),
+    item: itemLabel(entry.target_entity),
     changes: changesOf(entry),
     reason: reasonOf(entry),
   };

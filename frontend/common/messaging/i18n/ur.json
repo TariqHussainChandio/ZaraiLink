@@ -1,0 +1,79 @@
+{
+  "separator": "، ",
+  "chatInput": {
+    "sendFailed": "پیغام نہیں بھیجا جا سکا۔ آپ کا پیغام یہیں موجود ہے، دوبارہ کوشش کریں۔",
+    "photoToSend": "بھیجنے کے لیے تصویر {{index}} از {{total}}",
+    "removePhoto": "تصویر {{index}} ہٹائیں",
+    "addPhoto": "تصویر شامل کریں",
+    "placeholder": "پیغام لکھیں",
+    "messageLabel": "پیغام",
+    "send": "بھیجیں",
+    "sendLabel": "پیغام بھیجیں"
+  },
+  "conversationItem": {
+    "context": {
+      "listing": "اشتہار کے بارے میں سوال",
+      "order": "آرڈر",
+      "consultation": "مشورہ"
+    },
+    "noMessages": "ابھی کوئی پیغام نہیں",
+    "photos_one": "تصویر",
+    "photos_other": "{{count}} تصاویر",
+    "youSaid": "آپ: {{what}}",
+    "unknownName": "نامعلوم",
+    "unread": "نہیں پڑھا گیا",
+    "rowLabel": "{{details}}: {{preview}}",
+    "opensChat": "بات چیت کھولتا ہے"
+  },
+  "bubble": {
+    "sending": "بھیجا جا رہا ہے…",
+    "notSent": "نہیں بھیجا گیا · دوبارہ بھیجنے کے لیے دبائیں",
+    "you": "آپ",
+    "they": "دوسرا فریق",
+    "head": "{{who}}، {{time}}",
+    "headWithBody": "{{who}}، {{time}}: {{body}}",
+    "photos_one": "{{count}} تصویر",
+    "photos_other": "{{count}} تصاویر",
+    "stateNotSent": "نہیں بھیجا گیا، دوبارہ بھیجنے کے لیے دو بار دبائیں",
+    "stateSending": "بھیجا جا رہا ہے",
+    "stateRead": "پڑھ لیا گیا",
+    "stateSent": "بھیج دیا گیا",
+    "openPhotos": "تصاویر کھولیں"
+  },
+  "days": {
+    "today": "آج",
+    "yesterday": "کل"
+  },
+  "announce": {
+    "photos_one": "ایک تصویر",
+    "photos_other": "{{count}} تصاویر",
+    "one": "{{name}} کی طرف سے نیا پیغام: {{content}}",
+    "many": "{{name}} کی طرف سے {{count}} نئے پیغامات۔ تازہ ترین: {{content}}"
+  },
+  "chatScreen": {
+    "otherPerson": "دوسرے فریق",
+    "photoFromYou": "آپ کی طرف سے تصویر {{index}} از {{total}}",
+    "photoFrom": "{{name}} کی طرف سے تصویر {{index}} از {{total}}",
+    "emptyTitle": "ابھی کوئی پیغام نہیں",
+    "emptyDescription": "{{name}} کو پہلا پیغام لکھیں۔",
+    "failure": "پیغامات لوڈ نہیں ہو سکے"
+  },
+  "conversationList": {
+    "emptyTitle": "ابھی کوئی بات چیت نہیں",
+    "failure": "آپ کی بات چیت لوڈ نہیں ہو سکی",
+    "empty": {
+      "trader": {
+        "description": "کسی آرڈر سے خریدار کو، یا کسی اشتہار سے بیچنے والے کو پیغام بھیجیں۔",
+        "action": "آرڈر دیکھیں"
+      },
+      "buyer": {
+        "description": "بات چیت شروع کرنے کے لیے کسی اشتہار یا آرڈر سے بیچنے والے کو پیغام بھیجیں۔",
+        "action": "منڈی دیکھیں"
+      },
+      "expert": {
+        "description": "کسی کیس کے جوابات اسی کیس میں ہوتے ہیں۔ دوسرے لوگوں کے پیغامات یہاں نظر آتے ہیں۔",
+        "action": "کیس کھولیں"
+      }
+    }
+  }
+}

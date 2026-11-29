@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, ScreenScaffold, StickyActionBar, useSnackbar 
 import { CartItemRow } from '../components/CartItemRow';
 import { MARKETPLACE_ROUTES } from '../../constants/routes';
 import { useCartListings } from '../hooks/orders';
+import { useOrdersText } from '../i18n/translations';
 import { currentPrice, groupBySeller, productsTotal, sellerLabel } from '../utils/cartGroups';
 import { useAuthStore } from '../../../state/authStore';
 import { useCartStore } from '../../../state/cartStore';
@@ -24,6 +25,7 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const snackbar = useSnackbar();
+  const t = useOrdersText();
   const { items, updateQuantity, removeItem, addItem } = useCartStore();
   const listings = useCartListings(items.map(item => item.listingId));
   const groups = groupBySeller(items);
@@ -39,7 +41,7 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
       return;
     }
     requestCheckout();
-    promptSignIn(navigation.getParent<BottomTabNavigationProp<AppTabParamList>>(), 'Sign in to place your order', 'Your cart is kept. New here? Create an account: farmers, buyers and dealers can buy.');
+    promptSignIn(navigation.getParent<BottomTabNavigationProp<AppTabParamList>>(), t('cart.signInTitle'), t('cart.signInMessage'));
   };
 
   if (items.length === 0) {
@@ -47,9 +49,9 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
       <ScreenScaffold>
         <EmptyState
           icon={ShoppingCart}
-          title="Your cart is empty"
-          description="Find products in the market."
-          actionLabel="Browse the market"
+          title={t('shared.emptyCart')}
+          description={t('cart.emptyDescription')}
+          actionLabel={t('shared.browse')}
           onAction={() => openMarket(navigation)}
         />
       </ScreenScaffold>
@@ -61,18 +63,18 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
       footer={
         <StickyActionBar
           leading={
-            <View accessible accessibilityLabel={`Products ${formatRs(total)}`}>
-              <Text style={styles.totalLabel}>Products</Text>
+            <View accessible accessibilityLabel={t('cart.productsTotal', { total: formatRs(total) })}>
+              <Text style={styles.totalLabel}>{t('cart.products')}</Text>
               <Text style={styles.total}>{formatRs(total)}</Text>
             </View>
           }
         >
-          <Button label={signedIn ? 'Go to checkout' : 'Sign in to check out'} size="lg" onPress={goToCheckout} />
+          <Button label={signedIn ? t('cart.checkout') : t('cart.signInToCheckout')} size="lg" onPress={goToCheckout} />
         </StickyActionBar>
       }
     >
       {groups.map(group => {
-        const seller = sellerLabel(group, listings);
+        const seller = sellerLabel(group, listings, t('shared.seller'));
         return (
           <Card key={group.sellerId} style={styles.seller}>
             <Text style={styles.sellerName} accessibilityRole="header">
@@ -86,14 +88,14 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
                 onQuantityChange={quantity => updateQuantity(item.listingId, quantity)}
                 onRemove={() => {
                   removeItem(item.listingId);
-                  snackbar.show(`${item.title} removed`, { label: 'Undo', onPress: () => addItem({ ...item }, item.quantity) });
+                  snackbar.show(t('cart.removed', { title: item.title }), { label: t('cart.undo'), onPress: () => addItem({ ...item }, item.quantity) });
                 }}
               />
             ))}
           </Card>
         );
       })}
-      <Text style={styles.note}>Delivery is agreed with each seller. You enter the charge at checkout.</Text>
+      <Text style={styles.note}>{t('cart.deliveryNote')}</Text>
     </ScreenScaffold>
   );
 }

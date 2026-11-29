@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useInsets } from '../../hooks/useInsets';
 import { useNetworkStore } from '../../state/networkStore';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 import { Banner } from './Banner';
 
 // P4 (4B.2): a network-level apiFetch failure (offline, unreachable host) shows this instead of signing the user out or
@@ -20,13 +21,14 @@ export function OfflineBanner() {
   const insets = useInsets();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
 
   if (!isOffline) return null;
 
   return (
     <View style={[styles.wrap, { paddingTop: insets.top + theme.space[2] }]}>
-      <Banner tone="offline" title="No connection">
-        Check your internet. Pages you opened may be out of date, and changes can&apos;t be saved until you are back online.
+      <Banner tone="offline" title={t('offline.title')}>
+        {t('offline.body')}
       </Banner>
     </View>
   );

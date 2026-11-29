@@ -18,31 +18,35 @@ import { useUnits } from '../../common/reference-data';
 import type { HomeScreenProps } from '../../navigation/stacks/HomeNavigator';
 import { errorMessage } from '../../utils/errorMessage';
 import { ChoiceField } from '../components/ChoiceField';
-import { DATE_HELPER, growthStageOptions, isValidArea, isValidDate, parseArea } from '../constants/forms';
+import { areaUnitLabel, cropLabel, growthStageOptions, isValidArea, isValidDate, parseArea } from '../constants/forms';
 import { useDeleteFarmCrop, useFarm, useFarmCrop, useSaveFarmCrop } from '../hooks/farmer';
+import { useFarmerText, type FarmerText } from '../i18n/translations';
 import type { FarmCropWithCrop } from '../types/farmer';
 
-// Error shown when a date is not in year-month-day form.
-const dateMessage = 'Use year-month-day, for example 2026-03-14';
+/** Validation rules for the crop form, built at render time with the translate function so the messages follow the
+ * language (D21). */
+function makeCropSchema(t: FarmerText) {
+  const dateMessage = t('form.dateInvalid');
+  return (
+    z
+      .object({
+        cropId: z.string().min(1, t('cropForm.cropRequired')),
+        variety: z.string(),
+        plantingDate: z.string().refine(isValidDate, dateMessage),
+        expectedHarvestDate: z.string().refine(isValidDate, dateMessage),
+        area: z.string().refine(isValidArea, t('form.areaInvalid')),
+        growthStage: z.string(),
+        notes: z.string(),
+      })
+      // Both dates are year-month-day text, so comparing the text compares the days.
+      .refine(v => !v.plantingDate.trim() || !v.expectedHarvestDate.trim() || v.expectedHarvestDate >= v.plantingDate, {
+        path: ['expectedHarvestDate'],
+        message: t('cropForm.harvestBeforePlanting'),
+      })
+  );
+}
 
-// Validation rules for the crop form.
-const cropSchema = z
-  .object({
-    cropId: z.string().min(1, 'Choose a crop'),
-    variety: z.string(),
-    plantingDate: z.string().refine(isValidDate, dateMessage),
-    expectedHarvestDate: z.string().refine(isValidDate, dateMessage),
-    area: z.string().refine(isValidArea, 'Enter the area as a number, for example 2.5'),
-    growthStage: z.string(),
-    notes: z.string(),
-  })
-  // Both dates are year-month-day text, so comparing the text compares the days.
-  .refine(v => !v.plantingDate.trim() || !v.expectedHarvestDate.trim() || v.expectedHarvestDate >= v.plantingDate, {
-    path: ['expectedHarvestDate'],
-    message: 'The harvest date cannot be before the planting date',
-  });
-
-type CropFormValues = z.infer<typeof cropSchema>;
+type CropFormValues = z.infer<ReturnType<typeof makeCropSchema>>;
 
 // Starting values for a new crop.
 const EMPTY_CROP: CropFormValues = {
@@ -72,12 +76,13 @@ function cropToFormValues(crop: FarmCropWithCrop): CropFormValues {
  * from chips and the area is a number. Dates are typed with their format shown, until the native picker is allowed. */
 export function AddCropScreen({ route, navigation }: HomeScreenProps<'AddCrop'>) {
   const { farmId, cropId } = route.params;
+  const t = useFarmerText();
   const cropQuery = useFarmCrop(cropId);
 
   if (cropId && !cropQuery.data) {
     return (
       <ScreenScaffold>
-        <QueryState query={cropQuery} failureTitle="Couldn't load this crop">
+        <QueryState query={cropQuery} failureTitle={t('cropForm.loadFailed')}>
           {null}
         </QueryState>
       </ScreenScaffold>
@@ -104,6 +109,7 @@ interface CropFormProps {
 // The crop form itself: fields, save button and the remove confirm sheet.
 function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
   const isEditing = Boolean(cropId);
+  const t = useFarmerText();
   const snackbar = useSnackbar();
   const { data: crops = [] } = useCrops();
   const { data: units = [] } = useUnits();
@@ -111,17 +117,20 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
   const saveCrop = useSaveFarmCrop(farmId);
   const removeCrop = useDeleteFarmCrop();
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const schema = useMemo(() => makeCropSchema(t), [t]);
   const {
     control,
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm<CropFormValues>({ resolver: zodResolver(cropSchema), defaultValues: initial });
+  } = useForm<CropFormValues>({ resolver: zodResolver(schema), defaultValues: initial });
 
-  const stageOptions = useMemo(() => growthStageOptions(initial.growthStage), [initial.growthStage]);
+  const stageOptions = useMemo(() => growthStageOptions(initial.growthStage, t), [initial.growthStage, t]);
   // A crop's area is in its farm's unit; the form says so instead of asking for a second unit.
-  const farmUnit = units.find(u => u.code === farm?.land_unit)?.label ?? farm?.land_unit ?? undefined;
-  const chosenCrop = crops.find(c => c.id === watch('cropId'))?.name;
+  const farmUnitRecord = units.find(u => u.code === farm?.land_unit);
+  const farmUnit = farmUnitRecord ? areaUnitLabel(farmUnitRecord.code, farmUnitRecord.label, t) : (farm?.land_unit ?? undefined);
+  const chosenCropName = crops.find(c => c.id === watch('cropId'))?.name;
+  const chosenCrop = chosenCropName ? cropLabel(chosenCropName) : undefined;
 
   // Saves the crop, shows a message, and goes back; shows the error on failure.
   const onSubmit = async (values: CropFormValues) => {
@@ -139,10 +148,10 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
         },
       });
     } catch (err) {
-      snackbar.show(`Couldn't save the crop. ${errorMessage(err)}`);
+      snackbar.show(t('cropForm.saveFailed', { reason: errorMessage(err) }));
       return;
     }
-    snackbar.show(isEditing ? 'Crop updated' : 'Crop added');
+    snackbar.show(isEditing ? t('cropForm.updated') : t('cropForm.added'));
     goBack();
   };
 
@@ -150,7 +159,7 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
   const onRemove = async () => {
     if (!cropId) return;
     await removeCrop.mutateAsync(cropId);
-    snackbar.show('Crop removed');
+    snackbar.show(t('cropForm.removed'));
     goBack();
   };
 
@@ -159,7 +168,7 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
       <ScreenScaffold
         footer={
           <StickyActionBar>
-            <Button label={isEditing ? 'Save changes' : 'Add crop'} size="lg" loading={saveCrop.isPending} onPress={handleSubmit(onSubmit)} />
+            <Button label={isEditing ? t('form.saveChanges') : t('crops.add')} size="lg" loading={saveCrop.isPending} onPress={handleSubmit(onSubmit)} />
           </StickyActionBar>
         }
       >
@@ -168,10 +177,10 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
           name="cropId"
           render={({ field: { onChange, value } }) => (
             <SelectField
-              label="Crop"
-              placeholder="Choose a crop"
+              label={t('cropForm.crop')}
+              placeholder={t('cropForm.cropPlaceholder')}
               value={value || null}
-              options={crops.map(c => ({ id: c.id, label: c.name }))}
+              options={crops.map(c => ({ id: c.id, label: cropLabel(c.name) }))}
               onSelect={onChange}
               error={errors.cropId?.message}
             />
@@ -182,7 +191,7 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
           control={control}
           name="variety"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextField label="Variety" optional value={value} onChangeText={onChange} onBlur={onBlur} />
+            <TextField label={t('cropForm.variety')} optional value={value} onChangeText={onChange} onBlur={onBlur} />
           )}
         />
 
@@ -191,10 +200,10 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
           name="plantingDate"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label="Planting date"
+              label={t('cropForm.plantingDate')}
               optional
               placeholder="2026-03-14"
-              helper={DATE_HELPER}
+              helper={t('form.dateHelper')}
               keyboardType="numbers-and-punctuation"
               value={value}
               onChangeText={onChange}
@@ -209,10 +218,10 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
           name="expectedHarvestDate"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label="Expected harvest date"
+              label={t('cropForm.harvestDate')}
               optional
               placeholder="2026-08-20"
-              helper={DATE_HELPER}
+              helper={t('form.dateHelper')}
               keyboardType="numbers-and-punctuation"
               value={value}
               onChangeText={onChange}
@@ -227,7 +236,7 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
           name="area"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label={chosenCrop ? `Area of ${chosenCrop}` : 'Area'}
+              label={chosenCrop ? t('cropForm.areaOf', { crop: chosenCrop }) : t('cropForm.area')}
               optional
               numeric
               keyboardType="decimal-pad"
@@ -244,7 +253,7 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
           control={control}
           name="growthStage"
           render={({ field: { onChange, value } }) => (
-            <ChoiceField label="Growth stage" optional options={stageOptions} value={value} onChange={onChange} />
+            <ChoiceField label={t('cropForm.growthStage')} optional options={stageOptions} value={value} onChange={onChange} />
           )}
         />
 
@@ -252,20 +261,20 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
           control={control}
           name="notes"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextField label="Notes" optional value={value} onChangeText={onChange} onBlur={onBlur} multiline numberOfLines={3} />
+            <TextField label={t('form.notes')} optional value={value} onChangeText={onChange} onBlur={onBlur} multiline numberOfLines={3} />
           )}
         />
 
-        {isEditing ? <Button label="Remove this crop" variant="dangerQuiet" onPress={() => setConfirmingRemove(true)} /> : null}
+        {isEditing ? <Button label={t('cropForm.remove')} variant="dangerQuiet" onPress={() => setConfirmingRemove(true)} /> : null}
       </ScreenScaffold>
 
       <ConfirmSheet
         visible={confirmingRemove}
         onClose={() => setConfirmingRemove(false)}
-        title={chosenCrop ? `Remove ${chosenCrop}?` : 'Remove this crop?'}
-        message="It is taken off this farm's record. This cannot be undone."
-        confirmLabel="Remove crop"
-        keepLabel="Keep the crop"
+        title={chosenCrop ? t('cropForm.removeTitleNamed', { crop: chosenCrop }) : t('cropForm.removeTitle')}
+        message={t('cropForm.removeMessage')}
+        confirmLabel={t('cropForm.removeConfirm')}
+        keepLabel={t('cropForm.keep')}
         destructive
         onConfirm={onRemove}
       />

@@ -5,6 +5,7 @@ import { Banner, Button, Card, ScreenScaffold, StickyActionBar, TextField, useSn
 import { useOrderDetail } from '../../orders';
 import { RatingStars } from '../components/RatingStars';
 import { useCreateReview } from '../hooks/reviews';
+import { useReviewsText } from '../i18n/translations';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
@@ -15,6 +16,7 @@ import { errorMessage } from '../../../utils/errorMessage';
 export function WriteReviewScreen({ route, navigation }: OrdersScreenProps<'WriteReview'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useReviewsText();
   const { orderId, listingId } = route.params;
   const buyerId = useAuthStore(state => state.user?.id);
   const snackbar = useSnackbar();
@@ -31,7 +33,7 @@ export function WriteReviewScreen({ route, navigation }: OrdersScreenProps<'Writ
     setFailure(null);
     try {
       await createReview.mutateAsync({ orderId, listingId, rating, comment: comment.trim() || null });
-      snackbar.show('Review submitted');
+      snackbar.show(t('write.submitted'));
       navigation.goBack();
     } catch (error) {
       setFailure(errorMessage(error));
@@ -42,32 +44,32 @@ export function WriteReviewScreen({ route, navigation }: OrdersScreenProps<'Writ
     <ScreenScaffold
       footer={
         <StickyActionBar>
-          <Button label="Submit review" size="lg" disabled={rating === 0} loading={createReview.isPending} onPress={onSubmit} />
+          <Button label={t('write.submit')} size="lg" disabled={rating === 0} loading={createReview.isPending} onPress={onSubmit} />
         </StickyActionBar>
       }
     >
       {failure ? (
-        <Banner tone="danger" title="Couldn't submit your review">
+        <Banner tone="danger" title={t('write.failed')}>
           {failure}
         </Banner>
       ) : null}
       {item ? (
         <Card style={styles.subject}>
-          <Text style={styles.item}>{item.listing?.title ?? 'Your order'}</Text>
-          {order?.seller?.full_name ? <Text style={styles.seller}>{`from ${order.seller.full_name}`}</Text> : null}
+          <Text style={styles.item}>{item.listing?.title ?? t('write.yourOrder')}</Text>
+          {order?.seller?.full_name ? <Text style={styles.seller}>{t('write.from', { name: order.seller.full_name })}</Text> : null}
         </Card>
       ) : null}
       <View style={styles.rating}>
         <Text style={styles.label} accessibilityRole="header">
-          Your rating
+          {t('stars.yourRating')}
         </Text>
         <RatingStars value={rating} size={theme.size.iconLg} onChange={setRating} />
-        {rating === 0 ? <Text style={styles.hint}>Tap a star to rate.</Text> : null}
+        {rating === 0 ? <Text style={styles.hint}>{t('write.tapToRate')}</Text> : null}
       </View>
       <TextField
-        label="Comment"
+        label={t('write.comment')}
         optional
-        placeholder="How was your experience?"
+        placeholder={t('write.commentPlaceholder')}
         value={comment}
         onChangeText={setComment}
         multiline

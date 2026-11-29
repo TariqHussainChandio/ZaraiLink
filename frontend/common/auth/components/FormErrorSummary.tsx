@@ -2,6 +2,7 @@
 import type { FieldErrors, FieldValues } from 'react-hook-form';
 import React from 'react';
 import { Banner } from '../../components';
+import { useAuthText } from '../i18n/translations';
 
 /** Every message in a form's errors, once each, in field order (nested objects such as an address included). */
 export function collectErrorMessages(errors: FieldErrors<FieldValues>): string[] {
@@ -32,10 +33,11 @@ export interface FormErrorSummaryProps {
 /** What stops the form from being sent, in one place above the button. On a long form the field that is wrong can be
  * screens above the button; this says so where the finger is, and the first wrong field is focused as well. */
 export function FormErrorSummary({ errors, submitted, extra = [] }: FormErrorSummaryProps) {
+  const t = useAuthText();
   const messages = [...new Set([...collectErrorMessages(errors), ...extra.filter((m): m is string => !!m)])];
   if (!submitted || messages.length === 0) return null;
   return (
-    <Banner tone="danger" title={messages.length === 1 ? 'Fix this to continue' : `Fix these ${messages.length} things to continue`}>
+    <Banner tone="danger" title={t('formErrorSummary.title', { count: messages.length })}>
       {messages.join('\n')}
     </Banner>
   );

@@ -4,14 +4,8 @@ import type { ReportRange } from '../types/inventory';
 /** The periods a dealer picks a report by: rolling days, or a calendar month. */
 export type RangePreset = '7' | '30' | '90' | 'this-month' | 'last-month';
 
-// The preset choices shown to the dealer.
-export const RANGE_PRESETS: { value: RangePreset; label: string }[] = [
-  { value: '7', label: '7 days' },
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: 'this-month', label: 'This month' },
-  { value: 'last-month', label: 'Last month' },
-];
+// The preset choices shown to the dealer, in order; each one's words are `reportRange.<preset>` (D21).
+export const RANGE_PRESETS: readonly RangePreset[] = ['7', '30', '90', 'this-month', 'last-month'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

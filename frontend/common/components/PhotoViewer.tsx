@@ -1,10 +1,12 @@
 // Full-screen photo viewer with pinch zoom, drag, next/previous and zoom buttons.
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react-native';
+import { X, ZoomIn, ZoomOut } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useInsets } from '../../hooks/useInsets';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
+import { NextIcon, PreviousIcon } from './directionalIcons';
 import { IconButton } from './TopAppBar';
 
 interface ViewerPhoto {
@@ -110,6 +112,7 @@ export function PhotoViewer({ visible, onClose, photos, initialIndex = 0, action
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const insets = useInsets();
+  const t = useCommonText();
   const [index, setIndex] = useState(initialIndex);
   const [zoom] = useState(() => new Zoom());
   const [wasVisible, setWasVisible] = useState(visible);
@@ -168,16 +171,16 @@ export function PhotoViewer({ visible, onClose, photos, initialIndex = 0, action
                 source={{ uri: photo.uri }}
                 resizeMode="contain"
                 style={[styles.photo, { transform: [{ translateX: zoom.pan.x }, { translateY: zoom.pan.y }, { scale: zoom.scale }] }]}
-                accessibilityLabel={photo.label ?? `Photo ${index + 1} of ${count}`}
+                accessibilityLabel={photo.label ?? t('photoViewer.photoLabel', { index: index + 1, count })}
               />
             </Animated.View>
           </GestureDetector>
         ) : null}
 
         <View style={[styles.top, { paddingTop: insets.top }]}>
-          <Text style={styles.counter} accessibilityLiveRegion="polite">{`${Math.min(index + 1, count)} of ${count}`}</Text>
-          <IconButton icon={ZoomOut} label="Zoom out" color={theme.colors.onBoard} onPress={() => zoom.to(zoom.current - ZOOM_STEP)} />
-          <IconButton icon={ZoomIn} label="Zoom in" color={theme.colors.onBoard} onPress={() => zoom.to(zoom.current + ZOOM_STEP)} />
+          <Text style={styles.counter} accessibilityLiveRegion="polite">{t('photoViewer.counter', { index: Math.min(index + 1, count), count })}</Text>
+          <IconButton icon={ZoomOut} label={t('photoViewer.zoomOut')} color={theme.colors.onBoard} onPress={() => zoom.to(zoom.current - ZOOM_STEP)} />
+          <IconButton icon={ZoomIn} label={t('photoViewer.zoomIn')} color={theme.colors.onBoard} onPress={() => zoom.to(zoom.current + ZOOM_STEP)} />
           {action ? (
             <Pressable
               style={styles.action}
@@ -189,18 +192,18 @@ export function PhotoViewer({ visible, onClose, photos, initialIndex = 0, action
               <Text style={styles.actionText}>{action.label}</Text>
             </Pressable>
           ) : null}
-          <IconButton icon={X} label="Close photos" color={theme.colors.onBoard} onPress={close} />
+          <IconButton icon={X} label={t('photoViewer.close')} color={theme.colors.onBoard} onPress={close} />
         </View>
 
         {count > 1 ? (
           <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, theme.space[4]) }]}>
             {index > 0 ? (
-              <IconButton icon={ChevronLeft} label="Previous photo" color={theme.colors.onBoard} onPress={() => go(index - 1)} />
+              <IconButton icon={PreviousIcon} label={t('photoViewer.previous')} color={theme.colors.onBoard} onPress={() => go(index - 1)} />
             ) : (
               <View style={styles.placeholder} />
             )}
             {index < count - 1 ? (
-              <IconButton icon={ChevronRight} label="Next photo" color={theme.colors.onBoard} onPress={() => go(index + 1)} />
+              <IconButton icon={NextIcon} label={t('photoViewer.next')} color={theme.colors.onBoard} onPress={() => go(index + 1)} />
             ) : (
               <View style={styles.placeholder} />
             )}

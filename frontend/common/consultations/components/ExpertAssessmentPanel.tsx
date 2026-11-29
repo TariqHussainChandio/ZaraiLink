@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card, StatusBadge } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationAssessment } from '../types/consultations';
 
 // Props for ExpertAssessmentPanel.
@@ -18,6 +19,7 @@ interface ExpertAssessmentPanelProps {
 export function ExpertAssessmentPanel({ assessments, expertName, action }: ExpertAssessmentPanelProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   // Sorts the assessments so the newest comes first.
   const newestFirst = useMemo(
     () => [...assessments].sort((a, b) => b.created_at.localeCompare(a.created_at)),
@@ -27,11 +29,11 @@ export function ExpertAssessmentPanel({ assessments, expertName, action }: Exper
   return (
     <Card style={styles.card}>
       <Text style={styles.overline} accessibilityRole="header">
-        Expert assessment
+        {t('assessmentPanel.title')}
       </Text>
-      <Text style={styles.byline}>{`By ${expertName}`}</Text>
+      <Text style={styles.byline}>{t('assessmentPanel.by', { name: expertName })}</Text>
       {newestFirst.length === 0 ? (
-        <Text style={styles.empty}>The expert has not given an assessment yet.</Text>
+        <Text style={styles.empty}>{t('assessmentPanel.none')}</Text>
       ) : (
         newestFirst.map((assessment, index) => (
           <View key={assessment.id} style={[styles.entry, index > 0 && styles.divided]}>
@@ -41,13 +43,13 @@ export function ExpertAssessmentPanel({ assessments, expertName, action }: Exper
             </View>
             {assessment.diagnosis ? (
               <>
-                <Text style={styles.label}>Diagnosis</Text>
+                <Text style={styles.label}>{t('shared.diagnosis')}</Text>
                 <Text style={styles.text}>{assessment.diagnosis}</Text>
               </>
             ) : null}
             {assessment.recommendations ? (
               <>
-                <Text style={styles.label}>Recommendations</Text>
+                <Text style={styles.label}>{t('shared.recommendations')}</Text>
                 <Text style={styles.text}>{assessment.recommendations}</Text>
               </>
             ) : null}

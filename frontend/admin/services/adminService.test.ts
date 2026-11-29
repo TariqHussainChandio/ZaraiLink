@@ -209,7 +209,7 @@ describe('dealer applications (A3b)', () => {
 describe('required documents (A3b)', () => {
   it('lists, creates and changes entries', async () => {
     mockApiFetch.mockResolvedValue({});
-    const input = { role: 'dealer' as const, code: 'tax', label: 'Tax certificate', description: null, is_required: true, sort_order: 40 };
+    const input = { role: 'dealer' as const, code: 'tax', label: 'Tax certificate', description: null, label_ur: null, description_ur: null, is_required: true, sort_order: 40 };
     await fetchAllRequiredDocuments();
     await createRequiredDocument(input);
     await updateRequiredDocument('d1', { active: false });

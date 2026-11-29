@@ -28,11 +28,13 @@ async def fetch_dealer_listings(access_token: str, dealer_id: str) -> list[dict]
 
 # --- the dealer application (A3b) -----------------------------------------------------------------------------------
 
+# `label_ur` is read so the service can answer in the request language (D21); the service drops it again, so the
+# response keeps the shape of `RequiredDocumentRef`.
 APPLICATION_FOR_ADMIN_SELECT = (
     "id,full_name,phone,account_status,account_status_reason,application_submitted_at,created_at,"
     "dealer_profile:dealer_profiles(*),"
     "dealer_documents(id,required_document_id,file_name,mime_type,size_bytes,created_at,"
-    "required_document:required_documents(id,code,label))"
+    "required_document:required_documents(id,code,label,label_ur))"
 )
 
 

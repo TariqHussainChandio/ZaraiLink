@@ -3,19 +3,15 @@ import { LogOut, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../common/components';
+import { useCommonText } from '../config/commonText';
 import { useAuthStore } from '../state/authStore';
 import { useTheme, type Theme } from '../theme';
 import { logger } from '../utils/logger';
 
+// The text keys for each reason, under `accountUnavailable.` in the common namespace.
 const COPY = {
-  offline: {
-    title: "We can't check your account while you're offline",
-    description: 'Your account decides which part of ZaraiLink opens. Connect to the internet and try again.',
-  },
-  failed: {
-    title: "We couldn't check your account",
-    description: 'Try again. If this keeps happening, sign out and sign in again.',
-  },
+  offline: { title: 'accountUnavailable.offlineTitle', description: 'accountUnavailable.offlineDescription' },
+  failed: { title: 'accountUnavailable.failedTitle', description: 'accountUnavailable.failedDescription' },
 } as const;
 
 /**
@@ -29,6 +25,7 @@ export function AccountUnavailableScreen() {
   const reason = useAuthStore(state => state.unavailableReason);
   const refreshProfile = useAuthStore(state => state.refreshProfile);
   const signOut = useAuthStore(state => state.signOut);
+  const t = useCommonText();
   const [retrying, setRetrying] = useState(false);
 
   const offline = reason === 'offline';
@@ -58,12 +55,12 @@ export function AccountUnavailableScreen() {
         <Icon color={theme.colors.ink2} size={theme.size.iconLg} />
       </View>
       <Text style={styles.title} accessibilityRole="header">
-        {copy.title}
+        {t(copy.title)}
       </Text>
-      <Text style={styles.description}>{copy.description}</Text>
+      <Text style={styles.description}>{t(copy.description)}</Text>
       <View style={styles.actions}>
-        <Button label="Retry" icon={RefreshCw} loading={retrying} onPress={retry} />
-        <Button label="Sign out" icon={LogOut} variant="quiet" onPress={leave} />
+        <Button label={t('button.retry')} icon={RefreshCw} loading={retrying} onPress={retry} />
+        <Button label={t('button.signOut')} icon={LogOut} variant="quiet" onPress={leave} />
       </View>
     </View>
   );

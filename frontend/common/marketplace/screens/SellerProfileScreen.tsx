@@ -9,6 +9,7 @@ import { ListingCard } from '../components/ListingCard';
 import { useMyListings } from '../hooks/marketplace';
 import type { ListingWithRelations } from '../types/marketplace';
 import { useTheme, type Theme } from '../../../theme';
+import { useMarketplaceText } from '../i18n/translations';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
 
 /** Shop reviews shown before "Show all": enough to judge the seller without a long scroll past their listings. */
@@ -29,6 +30,7 @@ function pairs<T>(items: T[]): T[][] {
 export function SellerProfileScreen({ route, navigation }: MarketplaceScreenProps<'SellerProfile'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useMarketplaceText();
   const { sellerId, name, avatarUrl, role, city } = route.params;
   const listingsQuery = useMyListings(sellerId);
   const reviewsQuery = useSellerReviews(sellerId);
@@ -52,7 +54,7 @@ export function SellerProfileScreen({ route, navigation }: MarketplaceScreenProp
         <Avatar name={name} uri={avatarUrl} role={role ?? undefined} size={theme.size.avatarLg} />
         <View style={styles.identity}>
           <Text style={styles.name} accessibilityRole="header">
-            {name || 'Seller'}
+            {name || t('shared.seller')}
           </Text>
           <View style={styles.badges}>
             {role ? <RoleBadge role={role} /> : null}
@@ -63,21 +65,21 @@ export function SellerProfileScreen({ route, navigation }: MarketplaceScreenProp
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          Shop rating
+          {t('seller.rating')}
         </Text>
         {reviewsQuery.isPending ? <Skeleton style={styles.skeleton} /> : <RatingSummary reviews={reviews} />}
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          {listingsQuery.data ? `For sale (${listings.length})` : 'For sale'}
+          {listingsQuery.data ? t('seller.forSaleCount', { count: listings.length }) : t('seller.forSale')}
         </Text>
         <QueryState
           query={listingsQuery}
           skeleton="cards"
-          failureTitle="Couldn't load this seller's listings"
+          failureTitle={t('seller.listingsFailed')}
           isEmpty={listings.length === 0}
-          empty={{ title: 'Nothing for sale right now', description: 'This seller has no open listings.', icon: Store }}
+          empty={{ title: t('seller.nothingForSale'), description: t('seller.nothingForSaleDescription'), icon: Store }}
         >
           <View style={styles.grid}>
             {pairs(listings).map(row => (
@@ -99,20 +101,20 @@ export function SellerProfileScreen({ route, navigation }: MarketplaceScreenProp
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          Shop reviews
+          {t('seller.reviews')}
         </Text>
         <QueryState
           query={reviewsQuery}
-          failureTitle="Couldn't load the reviews"
+          failureTitle={t('seller.reviewsFailed')}
           isEmpty={reviews.length === 0}
-          empty={{ title: 'No reviews yet', description: 'Buyers review a seller after an order arrives.', icon: MessageSquare }}
+          empty={{ title: t('shared.noReviews'), description: t('seller.noReviewsDescription'), icon: MessageSquare }}
         >
           <View style={styles.reviews}>
             {visibleReviews.map(review => (
               <ReviewCard key={review.id} review={review} />
             ))}
             {reviews.length > REVIEWS_PREVIEW && !showAllReviews ? (
-              <Button label={`Show all ${reviews.length} reviews`} variant="quiet" onPress={() => setShowAllReviews(true)} />
+              <Button label={t('shared.showAllReviews', { count: reviews.length })} variant="quiet" onPress={() => setShowAllReviews(true)} />
             ) : null}
           </View>
         </QueryState>

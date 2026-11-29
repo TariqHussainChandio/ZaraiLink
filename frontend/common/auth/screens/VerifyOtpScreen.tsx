@@ -13,13 +13,12 @@ import { formatCountdown, useResendCooldown } from '../hooks/useResendCooldown';
 import { useTheme, type Theme } from '../../../theme';
 import { mapAuthErrorMessage } from './mapAuthError';
 import type { AuthScreenProps } from '../../../navigation/stacks/AuthNavigator';
-
-// supabase/config.toml: `otp_expiry = 900`. Said on the screen so a person who comes back late knows to ask for a new one.
-const CODE_LIFETIME = 'Check your spam folder. The code works for 15 minutes.';
+import { useAuthText } from '../i18n/translations';
 
 // Code entry screen with a resend button and a cooldown.
 export function VerifyOtpScreen({ route, navigation }: AuthScreenProps<'VerifyOtp'>) {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { mutateAsync: verifyRecoveryOtp } = useVerifyRecoveryOtp();
   const { mutateAsync: verifySignupOtp } = useVerifySignupOtp();
@@ -51,7 +50,7 @@ export function VerifyOtpScreen({ route, navigation }: AuthScreenProps<'VerifyOt
         await verifySignupOtp({ email, token });
       }
     } catch (err) {
-      setError(mapAuthErrorMessage(err, 'That code did not work. Check it, or ask for a new one.'));
+      setError(mapAuthErrorMessage(err, t('verifyOtp.verifyFailed')));
     } finally {
       setSubmitting(false);
     }
@@ -70,43 +69,42 @@ export function VerifyOtpScreen({ route, navigation }: AuthScreenProps<'VerifyOt
       }
       restart();
       setCode('');
-      setResendResult({ ok: true, text: 'New code sent. The old one no longer works.' });
+      setResendResult({ ok: true, text: t('verifyOtp.newCodeSent') });
     } catch (err) {
-      setResendResult({ ok: false, text: mapAuthErrorMessage(err, 'Could not send a new code. Try again.') });
+      setResendResult({ ok: false, text: mapAuthErrorMessage(err, t('verifyOtp.resendFailed')) });
     } finally {
       setResending(false);
     }
   };
 
-  const title = purpose === 'recovery' ? 'Enter your reset code' : 'Check your email';
+  const title = t(purpose === 'recovery' ? 'verifyOtp.recoveryTitle' : 'verifyOtp.signupTitle');
   const subtitle =
-    purpose === 'recovery'
-      ? `A password reset code was sent to ${email}.`
-      : `A code to confirm your account was sent to ${email}.`;
-  const backLabel = purpose === 'recovery' ? 'Back' : 'Back to sign up';
+    purpose === 'recovery' ? t('verifyOtp.recoverySubtitle', { email }) : t('verifyOtp.signupSubtitle', { email });
+  const backLabel = purpose === 'recovery' ? t('common.back') : t('verifyOtp.backToSignUp');
 
   return (
     <AuthScreen title={title} subtitle={subtitle} onBack={navigation.goBack}>
       <View>
         <CodeField
-          label="Code from your email"
+          label={t('common.codeFromEmail')}
           value={code}
           onChange={setCode}
           onComplete={onVerify}
           error={error ?? undefined}
         />
-        <Text style={styles.helper}>{CODE_LIFETIME}</Text>
+        {/* supabase/config.toml: `otp_expiry = 900`. Said so a person who comes back late knows to ask for a new one. */}
+        <Text style={styles.helper}>{t('verifyOtp.codeLifetime')}</Text>
       </View>
 
-      <Button label="Verify" size="lg" loading={submitting} disabled={code.length !== 6} onPress={() => onVerify(code)} />
+      <Button label={t('common.verify')} size="lg" loading={submitting} disabled={code.length !== 6} onPress={() => onVerify(code)} />
 
       <View style={styles.resend}>
         {remaining > 0 ? (
-          <Text style={styles.countdown} accessibilityLabel={`You can ask for a new code in ${remaining} seconds`}>
-            {`Resend code in ${formatCountdown(remaining)}`}
+          <Text style={styles.countdown} accessibilityLabel={t('verifyOtp.countdownLabel', { seconds: remaining })}>
+            {t('verifyOtp.countdown', { time: formatCountdown(remaining) })}
           </Text>
         ) : (
-          <Button label="Resend code" variant="secondary" fullWidth={false} loading={resending} onPress={onResend} />
+          <Button label={t('verifyOtp.resend')} variant="secondary" fullWidth={false} loading={resending} onPress={onResend} />
         )}
         {resendResult ? (
           <Text

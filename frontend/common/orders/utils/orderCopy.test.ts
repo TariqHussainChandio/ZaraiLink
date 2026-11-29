@@ -1,4 +1,11 @@
-import { orderNextStep } from './orderCopy';
+import { i18n } from '../../../config/i18n';
+import '../i18n/translations';
+import type { OrdersText } from '../i18n/translations';
+import { orderNextStep as nextStep } from './orderCopy';
+
+// The sentences are read in English here; the Urdu ones are the same keys (orders/i18n/ur.json).
+const orderNextStep = (...args: Parameters<typeof nextStep> extends [unknown, ...infer Rest] ? Rest : never) =>
+  nextStep(i18n.getFixedT('en', 'orders') as OrdersText, ...args);
 
 const names = { buyer: 'Ali Khan', seller: 'Green Farms' };
 

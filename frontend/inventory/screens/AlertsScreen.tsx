@@ -11,10 +11,12 @@ import { makeScreenStyles } from '../components/screenStyles';
 import { SpokenRow } from '../components/SpokenRow';
 import { useStockAlerts } from '../hooks/inventory';
 import { useLookups } from '../hooks/lookups';
+import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
 /** The alert centre (SRDS §24): every product that is out of stock or at or under its reorder level. */
 export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Alerts>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const result = useStockAlerts();
@@ -30,7 +32,7 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
   if (!data) {
     return (
       <View style={styles.screen}>
-        <ScreenState query={result} errorTitle="Couldn't load the alerts" />
+        <ScreenState query={result} errorTitle={t('alerts.error')} />
       </View>
     );
   }
@@ -45,7 +47,7 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
         ListHeaderComponent={
           <View style={styles.header}>
             <Button
-              label="Alert settings"
+              label={t('alerts.settings')}
               icon={Settings}
               variant="quiet"
               size="sm"
@@ -59,8 +61,8 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
             label={[
               alert.name,
               statusMeta('stock', alert.status).label,
-              `${formatQuantity(alert.quantity, alert.unit)} left`,
-              `reorder at ${formatQuantity(alert.reorder_threshold)}`,
+              t('alerts.left', { quantity: formatQuantity(alert.quantity, alert.unit) }),
+              t('alerts.reorderAt', { quantity: formatQuantity(alert.reorder_threshold) }),
               alert.location_id ? locationById.get(alert.location_id)?.name : null,
             ]
               .filter(Boolean)
@@ -69,8 +71,8 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
             meta={[
               alert.sku,
               alert.location_id ? locationById.get(alert.location_id)?.name : null,
-              `${formatQuantity(alert.quantity, alert.unit)} left`,
-              `reorder at ${formatQuantity(alert.reorder_threshold)}`,
+              t('alerts.left', { quantity: formatQuantity(alert.quantity, alert.unit) }),
+              t('alerts.reorderAt', { quantity: formatQuantity(alert.reorder_threshold) }),
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -79,7 +81,7 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
           />
         )}
         ListEmptyComponent={
-          <EmptyState icon={CircleCheck} title="No stock alerts" description="Every product is above its reorder level." />
+          <EmptyState icon={CircleCheck} title={t('alerts.emptyTitle')} description={t('alerts.emptyDescription')} />
         }
       />
     </View>

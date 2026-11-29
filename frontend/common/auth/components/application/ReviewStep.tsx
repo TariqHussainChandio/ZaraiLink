@@ -3,12 +3,14 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Banner, Button, Card, StatusBadge, useToast } from '../../../components';
 import { BUSINESS_TYPE_LABELS, SPECIALIZATION_LABELS } from '../../../constants/labels';
+import { placeLabel } from '../../../constants/locations';
 import { useOwnExpertProfile } from '../../../../expert';
 import { useTheme, type Theme } from '../../../../theme';
 import { errorMessage } from '../../../../utils/errorMessage';
 import { useApplicationDocuments, useDealerApplication, useRequiredDocuments, useSubmitApplication } from '../../hooks/application';
 import type { ApplicationRole } from '../../types/application';
 import { FormSkeleton, StepActions } from './StepParts';
+import { useAuthText } from '../../i18n/translations';
 
 const YEARS_FORMAT = new Intl.NumberFormat('en-PK');
 
@@ -30,6 +32,7 @@ export interface ReviewStepProps {
  */
 export function ReviewStep({ role, editable, onSubmitted, onBack, onChangeDetails, onChangeDocuments }: ReviewStepProps) {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const dealer = useDealerApplication(role === 'dealer');
   const expert = useOwnExpertProfile(role === 'expert');
@@ -46,7 +49,7 @@ export function ReviewStep({ role, editable, onSubmitted, onBack, onChangeDetail
   if (loading) return <FormSkeleton />;
   if (failed) {
     return (
-      <Banner tone="danger" title="Couldn't load your application" actionLabel="Try again" onAction={() => queries.forEach(query => query.refetch())}>
+      <Banner tone="danger" title={t('review.loadFailed')} actionLabel={t('common.tryAgain')} onAction={() => queries.forEach(query => query.refetch())}>
         {errorMessage(failed.error)}
       </Banner>
     );
@@ -55,22 +58,22 @@ export function ReviewStep({ role, editable, onSubmitted, onBack, onChangeDetail
   const rows: [string, string | null | undefined][] =
     role === 'dealer'
       ? [
-          ['Business name', dealer.data?.business_name],
-          ['Business type', dealer.data ? BUSINESS_TYPE_LABELS[dealer.data.business_type] : null],
-          ['Registration number', dealer.data?.registration_number],
-          ['Address', dealer.data?.business_address],
-          ['Location', dealer.data ? [dealer.data.city, dealer.data.province, dealer.data.country].join(', ') : null],
+          [t('review.businessName'), dealer.data?.business_name],
+          [t('review.businessType'), dealer.data ? BUSINESS_TYPE_LABELS[dealer.data.business_type] : null],
+          [t('review.registrationNumber'), dealer.data?.registration_number],
+          [t('review.address'), dealer.data?.business_address],
+          [t('review.location'), dealer.data ? placeLabel(dealer.data) : null],
         ]
       : [
-          ['Qualifications', expert.data?.qualifications],
-          ['Highest degree or certification', expert.data?.degree],
+          [t('review.qualifications'), expert.data?.qualifications],
+          [t('review.degree'), expert.data?.degree],
           [
-            'Years of experience',
+            t('review.years'),
             expert.data?.years_experience == null ? null : YEARS_FORMAT.format(expert.data.years_experience),
           ],
-          ['Institution', expert.data?.institution_affiliation],
+          [t('review.institution'), expert.data?.institution_affiliation],
           [
-            'Specializations',
+            t('review.specializations'),
             expert.data?.expert_specializations.map(s => SPECIALIZATION_LABELS[s.specialization]).join(', ') || null,
           ],
         ];
@@ -84,7 +87,7 @@ export function ReviewStep({ role, editable, onSubmitted, onBack, onChangeDetail
     // A refusal (application_incomplete) is shown from the mutation's own error.
     const sent = await submit.mutateAsync().then(() => true, () => false);
     if (sent) {
-      toast.success('Application sent');
+      toast.success(t('review.sent'));
       onSubmitted();
     }
   };
@@ -93,22 +96,22 @@ export function ReviewStep({ role, editable, onSubmitted, onBack, onChangeDetail
     <View style={styles.list}>
       <Card>
         <View style={styles.heading}>
-          <Text style={styles.headingText}>{role === 'dealer' ? 'Business' : 'Professional details'}</Text>
+          <Text style={styles.headingText}>{role === 'dealer' ? t('review.business') : t('review.professionalDetails')}</Text>
           {editable && onChangeDetails ? (
             <Button
-              label="Change"
+              label={t('common.change')}
               variant="quiet"
               size="sm"
               fullWidth={false}
               onPress={onChangeDetails}
-              accessibilityLabel={`Change ${role === 'dealer' ? 'business' : 'professional'} details`}
+              accessibilityLabel={t(`review.changeDetails.${role}`)}
             />
           ) : null}
         </View>
         {rows.map(([label, value]) => (
           <View key={label} style={styles.row}>
             <Text style={styles.term}>{label}</Text>
-            <Text style={[styles.value, !value && styles.missing]}>{value || 'Not filled in'}</Text>
+            <Text style={[styles.value, !value && styles.missing]}>{value || t('review.notFilledIn')}</Text>
           </View>
         ))}
       </Card>
@@ -117,9 +120,16 @@ export function ReviewStep({ role, editable, onSubmitted, onBack, onChangeDetail
       {editable ? (
         <Card>
           <View style={styles.heading}>
-            <Text style={styles.headingText}>Required documents</Text>
+            <Text style={styles.headingText}>{t('review.requiredDocuments')}</Text>
             {onChangeDocuments ? (
-              <Button label="Change" variant="quiet" size="sm" fullWidth={false} onPress={onChangeDocuments} accessibilityLabel="Change documents" />
+              <Button
+                label={t('common.change')}
+                variant="quiet"
+                size="sm"
+                fullWidth={false}
+                onPress={onChangeDocuments}
+                accessibilityLabel={t('review.changeDocuments')}
+              />
             ) : null}
           </View>
           {checklist.map(item => (
@@ -130,12 +140,12 @@ export function ReviewStep({ role, editable, onSubmitted, onBack, onChangeDetail
           ))}
         </Card>
       ) : null}
-      {editable && !ready ? <Banner tone="warning">Add what is missing above before you send the application.</Banner> : null}
+      {editable && !ready ? <Banner tone="warning">{t('review.missing')}</Banner> : null}
       {submit.error ? <Banner tone="danger">{errorMessage(submit.error)}</Banner> : null}
       {editable ? (
-        <StepActions onBack={onBack} primaryLabel="Send for review" disabled={!ready} loading={submit.isPending} onPrimary={onSubmit} />
+        <StepActions onBack={onBack} primaryLabel={t('review.submit')} disabled={!ready} loading={submit.isPending} onPrimary={onSubmit} />
       ) : (
-        <Banner tone="info">Your application is with an administrator. It cannot be changed until they decide.</Banner>
+        <Banner tone="info">{t('review.locked')}</Banner>
       )}
     </View>
   );

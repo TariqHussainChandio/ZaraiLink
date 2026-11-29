@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { RatingStars } from './RatingStars';
 import { useTheme, type Theme } from '../../../theme';
+import { useReviewsText } from '../i18n/translations';
 import type { Review } from '../types/reviews';
 
 // Props for RatingSummary.
@@ -14,6 +15,7 @@ export interface RatingSummaryProps {
 export function RatingSummary({ reviews }: RatingSummaryProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useReviewsText();
 
   const { average, count } = useMemo(() => {
     if (reviews.length === 0) return { average: 0, count: 0 };
@@ -22,15 +24,13 @@ export function RatingSummary({ reviews }: RatingSummaryProps) {
   }, [reviews]);
 
   if (count === 0) {
-    return <Text style={styles.empty}>No reviews yet</Text>;
+    return <Text style={styles.empty}>{t('summary.none')}</Text>;
   }
 
   return (
     <View style={styles.row}>
       <RatingStars value={average} />
-      <Text style={styles.text}>
-        {average.toFixed(1)} ({count} review{count === 1 ? '' : 's'})
-      </Text>
+      <Text style={styles.text}>{t('summary.count', { average: average.toFixed(1), count })}</Text>
     </View>
   );
 }

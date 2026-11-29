@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { ORDERS_ROUTES } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { OrderDetailScreen } from '../../common/orders/screens/OrderDetailScreen';
 import { OrderHistoryScreen } from '../../common/orders/screens/OrderHistoryScreen';
 import { PaymentMethodScreen } from '../../common/payments/screens/PaymentMethodScreen';
@@ -31,37 +32,38 @@ const ORDERS_STACK_OPTIONS = stackOptionsWithActions({ [ORDERS_ROUTES.OrderHisto
 
 // Renders the Orders tab's screens with their app-bar actions.
 export function OrdersNavigator() {
+  const t = useCommonText();
   return (
     <Stack.Navigator screenOptions={ORDERS_STACK_OPTIONS}>
       <Stack.Screen
         name={ORDERS_ROUTES.OrderHistory}
         component={OrderHistoryScreen}
-        options={{ title: 'Orders' }}
+        options={{ title: t('nav.orders') }}
       />
       <Stack.Screen
         name={ORDERS_ROUTES.OrderDetail}
         component={OrderDetailScreen}
-        options={{ title: 'Order' }}
+        options={{ title: t('nav.order') }}
       />
       <Stack.Screen
         name={ORDERS_ROUTES.PaymentMethod}
         component={PaymentMethodScreen}
-        options={{ title: 'Payment method' }}
+        options={{ title: t('nav.paymentMethod') }}
       />
       <Stack.Screen
         name={ORDERS_ROUTES.PaymentProcessing}
         component={PaymentProcessingScreen}
-        options={{ title: 'Payment', headerBackVisible: false }}
+        options={{ title: t('nav.payment'), headerBackVisible: false }}
       />
       <Stack.Screen
         name={ORDERS_ROUTES.PaymentResult}
         component={PaymentResultScreen}
-        options={{ title: 'Payment result', headerBackVisible: false }}
+        options={{ title: t('nav.paymentResult'), headerBackVisible: false }}
       />
       <Stack.Screen
         name={ORDERS_ROUTES.WriteReview}
         component={WriteReviewScreen}
-        options={{ title: 'Write a review' }}
+        options={{ title: t('nav.writeAReview') }}
       />
     </Stack.Navigator>
   );

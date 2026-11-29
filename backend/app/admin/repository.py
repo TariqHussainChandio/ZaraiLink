@@ -230,3 +230,22 @@ async def update_disease_knowledge(access_token: str, class_label: str, fields: 
     client = await get_user_scoped_client(access_token)
     response = await client.table("disease_knowledge").update(fields).eq("class_label", class_label).execute()
     return first_row(response)
+
+
+# Marks one entry's Urdu advice reviewed and returns the entry.
+async def review_disease_knowledge_urdu(access_token: str, class_label: str) -> dict:
+    # The service checks for Urdu advice first; the check constraint disease_knowledge_urdu_reviewed_has_text (23514)
+    # still refuses a review that races an edit clearing advisory_ur, and that is a conflict, not a server error.
+    client = await get_user_scoped_client(access_token)
+    try:
+        response = await (
+            client.table("disease_knowledge")
+            .update({"review_status_ur": "reviewed"})
+            .eq("class_label", class_label)
+            .execute()
+        )
+    except APIError as exc:
+        if exc.code == "23514":
+            raise AppHTTPException(409, "There is no Urdu advice to review yet.", "conflict") from exc
+        raise
+    return first_row(response)

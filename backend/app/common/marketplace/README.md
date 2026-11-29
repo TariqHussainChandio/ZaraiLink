@@ -11,7 +11,7 @@ Listings (browse, detail, create, edit, delete, admin status moderation), catego
 
 ## Public API
 
-Other modules call only `service.py` and use only the models in `schemas.py`; the reality gate's `module-boundary` rule fails any other import. Service functions today: `fetch_listings`, `fetch_listing_by_id`, `fetch_categories`, `create_category`, `update_category`, `delete_category`, `fetch_crops`, `create_listing`, `update_listing`, `delete_listing`, `update_listing_status`, `fetch_all_listings_for_moderation`, `record_listing_view`, `fetch_listing_view_counts`.
+Other modules call only `service.py` and use only the models in `schemas.py`; the reality gate's `module-boundary` rule fails any other import. Service functions today: `fetch_listings`, `fetch_listing_by_id`, `fetch_categories`, `fetch_categories_raw` (the admin edit form's untranslated read, `GET /api/v1/marketplace/admin/categories`), `create_category`, `update_category`, `delete_category`, `fetch_crops`, `create_listing`, `update_listing`, `delete_listing`, `update_listing_status`, `fetch_all_listings_for_moderation`, `record_listing_view`, `fetch_listing_view_counts`.
 
 ## Layers
 

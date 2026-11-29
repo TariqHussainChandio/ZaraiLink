@@ -1,0 +1,40 @@
+{
+  "methods": {
+    "cod": "Cash on delivery",
+    "bank_transfer": "Bank transfer"
+  },
+  "options": {
+    "heading": "How will you pay?",
+    "bankUnavailable": "Not offered by this seller yet",
+    "codDetailNamed": "Pay {{name}} in cash when you receive the goods.",
+    "codDetail": "Pay the seller in cash when you receive the goods.",
+    "optionLabel": "{{title}}. {{detail}}"
+  },
+  "shared": {
+    "payTo": "You pay {{name}} directly. ZaraiLink does not hold your money.",
+    "backToOrder": "Back to order"
+  },
+  "method": {
+    "theSeller": "the seller",
+    "confirmCod": "Confirm cash on delivery",
+    "loadFailed": "Couldn't load this order",
+    "startFailed": "Couldn't start the payment",
+    "heading": "Pay for this order"
+  },
+  "processing": {
+    "codNext": "Pay the seller in cash when you receive the goods. The seller marks it paid then, and this screen updates.",
+    "transferNext": "The seller confirms once they have received your transfer, and this screen updates.",
+    "loadFailed": "Couldn't load this payment",
+    "checkAgain": "Check again"
+  },
+  "result": {
+    "loadFailed": "Couldn't load the payment",
+    "updated": "This payment has been updated.",
+    "successful": { "title": "Payment confirmed", "description": "The seller confirmed they received your payment." },
+    "failed": { "title": "Payment not received", "description": "The seller marked this payment as not received. Message the seller from the order to sort it out." },
+    "cancelled": { "title": "Payment cancelled", "description": "This payment was cancelled with the order. Nothing is owed." },
+    "refunded": { "title": "Payment refunded", "description": "The seller returned this money to you directly. ZaraiLink never held it." },
+    "pending": { "title": "Waiting for the seller", "description": "The seller has not recorded this payment yet." },
+    "processing": { "title": "Waiting for the seller", "description": "The seller has not recorded this payment yet." }
+  }
+}

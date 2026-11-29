@@ -10,18 +10,14 @@ import { useMovements } from '../hooks/inventory';
 import { useUtcDay } from '../hooks/utcDay';
 import { useLookups } from '../hooks/lookups';
 import { MOVEMENT_SOURCES, type MovementFilters, type MovementSource } from '../types/inventory';
+import { useInventoryText } from '../i18n/translations';
 import { MovementRow } from './MovementRow';
 import { makeScreenStyles } from './screenStyles';
 
 // The period filter choices, and the 'all products' filter value.
 type Period = '7' | '30' | '90' | 'all';
 
-const PERIODS: { value: Period; label: string }[] = [
-  { value: '7', label: '7 days' },
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: 'all', label: 'All time' },
-];
+const PERIODS: readonly Period[] = ['7', '30', '90', 'all'];
 
 const ALL_PRODUCTS = 'all';
 
@@ -44,6 +40,7 @@ export interface MovementHistoryProps {
 /** The ledger with its filters (SRDS §22, §25): source, product and period. The server filters; nothing is computed
  * from a partial list on the phone. */
 export function MovementHistory({ initialProductId, header }: MovementHistoryProps) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [sources, setSources] = useState<MovementSource[]>([]);
@@ -66,9 +63,15 @@ export function MovementHistory({ initialProductId, header }: MovementHistoryPro
 
   // Product filter choices, starting with all products.
   const productOptions = useMemo(
-    () => [{ id: ALL_PRODUCTS, label: 'All products' }, ...products.map(item => ({ id: item.id, label: item.name }))],
-    [products],
+    () => [
+      { id: ALL_PRODUCTS, label: t('movementHistory.allProducts') },
+      ...products.map(item => ({ id: item.id, label: item.name })),
+    ],
+    [products, t],
   );
+
+  // The period chips, in the language shown.
+  const periodOptions = useMemo(() => PERIODS.map(value => ({ value, label: t(`movementHistory.periods.${value}`) })), [t]);
 
   // Turns one source filter on or off.
   const toggle = (source: MovementSource) =>
@@ -86,10 +89,10 @@ export function MovementHistory({ initialProductId, header }: MovementHistoryPro
       ListHeaderComponent={
         <View style={styles.filters}>
           {header}
-          <SelectField label="Product" value={productId} options={productOptions} onSelect={setProductId} />
-          <Text style={styles.overline}>Period</Text>
-          <ChipRow options={PERIODS} value={period} onChange={setPeriod} />
-          <Text style={styles.overline}>Source</Text>
+          <SelectField label={t('movementHistory.product')} value={productId} options={productOptions} onSelect={setProductId} />
+          <Text style={styles.overline}>{t('movementHistory.period')}</Text>
+          <ChipRow options={periodOptions} value={period} onChange={setPeriod} />
+          <Text style={styles.overline}>{t('movementHistory.source')}</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -116,9 +119,9 @@ export function MovementHistory({ initialProductId, header }: MovementHistoryPro
       )}
       ListEmptyComponent={
         data ? (
-          <EmptyState icon={History} title="No movements" description="Nothing matches these filters." />
+          <EmptyState icon={History} title={t('movementHistory.emptyTitle')} description={t('movementHistory.emptyDescription')} />
         ) : (
-          <ScreenState query={result} errorTitle="Couldn't load the movements" />
+          <ScreenState query={result} errorTitle={t('movementHistory.error')} />
         )
       }
     />

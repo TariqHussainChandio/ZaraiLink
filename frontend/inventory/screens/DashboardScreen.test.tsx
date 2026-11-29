@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { i18n } from '../../config/i18n';
 import React from 'react';
 import { renderWithProviders } from '../../testUtils/renderWithProviders';
 import * as service from '../services/inventoryService';
@@ -106,5 +107,29 @@ describe('DashboardScreen (SRDS §18)', () => {
   it('refetches when it comes back into view (a dispatch may have changed stock)', async () => {
     await renderDashboard();
     await waitFor(() => expect(api.fetchDashboard).toHaveBeenCalled());
+  });
+});
+
+// D21: the inventory dashboard in Urdu. Each test switches the language, and English comes back after it.
+describe('DashboardScreen in Urdu (D21)', () => {
+  beforeEach(async () => {
+    await act(() => i18n.changeLanguage('ur'));
+  });
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('shows the totals, sections and alert rows in Urdu, with Western digits and the product names as typed', async () => {
+    await renderDashboard();
+    expect(await screen.findByLabelText('اشیا: 3')).toBeTruthy();
+    expect(screen.getByLabelText('اسٹاک کے یونٹ: 42.5')).toBeTruthy();
+    expect(screen.getByLabelText('کم اسٹاک: 1')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'پچھلے 30 دن' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'حالیہ آمد و رفت' })).toBeTruthy();
+    expect(await screen.findByText('DAP 50kg')).toBeTruthy();
+    expect(screen.getByText('2 bag · 5 پر دوبارہ منگوائیں')).toBeTruthy();
+    expect(screen.getByText('اب 20')).toBeTruthy();
+    // The status word in the alert comes from the shared vocabulary, in Urdu too.
+    expect(screen.getByLabelText(/^DAP 50kg، اسٹاک کم ہے، 2 bag باقی/)).toBeTruthy();
   });
 });

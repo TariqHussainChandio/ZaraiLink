@@ -1,0 +1,24 @@
+{
+  "dashboard": {
+    "loadFailed": "آپ کے آرڈرز لوڈ نہیں ہو سکے",
+    "tryAgain": "دوبارہ کوشش کریں",
+    "openOrders": "جاری آرڈرز",
+    "purchases": "خریداریاں",
+    "saved": "محفوظ",
+    "needsYou": "آپ کی توجہ درکار ہے",
+    "unknownSeller": "نامعلوم بیچنے والا",
+    "confirmArrival": "سامان ملنے پر تصدیق کریں",
+    "openToPay": "ادائیگی کے لیے آرڈر کھولیں",
+    "recentPurchases": "حالیہ خریداریاں",
+    "noPurchases": "ابھی کوئی خریداری نہیں۔ آپ کے آرڈرز یہاں نظر آئیں گے۔"
+  },
+  "wishlist": {
+    "emptyTitle": "ابھی کچھ محفوظ نہیں",
+    "emptyDescription": "کسی اشتہار پر دل کا نشان دبائیں تاکہ وہ بعد کے لیے یہاں محفوظ رہے۔",
+    "browse": "منڈی دیکھیں",
+    "count_one": "{{count}} محفوظ اشتہار",
+    "count_other": "{{count}} محفوظ اشتہار",
+    "pricePer": "{{price}} فی {{unit}}",
+    "remove": "{{title}} ہٹائیں"
+  }
+}

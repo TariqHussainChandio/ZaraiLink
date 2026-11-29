@@ -1,6 +1,10 @@
 import { renderHook } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { incomingAnnouncement, useAnnounceIncomingMessages, type AnnounceableMessage } from './announceIncoming';
+import { i18n } from '../../../config/i18n';
+import '../i18n/translations';
+
+const t = i18n.getFixedT('en', 'messaging');
 
 const message = (id: string, sender_id: string, body = `Text ${id}`, attachments: string[] = []): AnnounceableMessage => ({
   id,
@@ -52,14 +56,21 @@ describe('useAnnounceIncomingMessages', () => {
 
 describe('incomingAnnouncement', () => {
   it('names a photo-only message by its photos', () => {
-    expect(incomingAnnouncement([message('1', 'ali', '', ['a.jpg', 'b.jpg'])], 'Ali')).toBe(
+    expect(incomingAnnouncement([message('1', 'ali', '', ['a.jpg', 'b.jpg'])], 'Ali', t)).toBe(
       'New message from Ali: 2 photos',
     );
   });
 
   it('counts several messages that arrived together and reads the latest', () => {
-    expect(incomingAnnouncement([message('1', 'ali', 'Hi'), message('2', 'ali', 'Price?')], 'Ali')).toBe(
+    expect(incomingAnnouncement([message('1', 'ali', 'Hi'), message('2', 'ali', 'Price?')], 'Ali', t)).toBe(
       '2 new messages from Ali. Latest: Price?',
     );
+  });
+
+  // D21: the sentence is Urdu, the words the person typed stay as they were.
+  it('announces in Urdu and keeps the typed words as they are', () => {
+    const ur = i18n.getFixedT('ur', 'messaging');
+    expect(incomingAnnouncement([message('1', 'ali', 'Price?')], 'Ali', ur)).toBe('Ali کی طرف سے نیا پیغام: Price?');
+    expect(incomingAnnouncement([message('1', 'ali', '', ['a.jpg'])], 'Ali', ur)).toBe('Ali کی طرف سے نیا پیغام: ایک تصویر');
   });
 });

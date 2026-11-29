@@ -13,11 +13,15 @@ import { useAuthStore } from '../../state/authStore';
 import { useWishlist, useWishlistStore } from '../../state/wishlistStore';
 import { useTheme, type Theme } from '../../theme';
 import { formatRs } from '../../utils/money';
+import { useUnitLabel } from '../../common/reference-data';
+import { useBuyerText } from '../i18n/translations';
 
 /** The buyer's saved listings (D20), kept on this phone. Each row opens the listing as it is now, where the price and
  * stock are current; the row itself shows what was saved. */
 export function WishlistScreen() {
   const theme = useTheme();
+  const t = useBuyerText();
+  const unitLabel = useUnitLabel();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const tabs = useAppTabNavigation();
@@ -29,10 +33,10 @@ export function WishlistScreen() {
     return (
       <ScreenScaffold>
         <EmptyState
-          title="Nothing saved yet"
-          description="Tap the heart on a listing to keep it here for later."
+          title={t('wishlist.emptyTitle')}
+          description={t('wishlist.emptyDescription')}
           icon={Heart}
-          actionLabel="Browse the market"
+          actionLabel={t('wishlist.browse')}
           onAction={() => navigateInTab(tabs, APP_TABS.Marketplace, MARKETPLACE_ROUTES.Browse)}
         />
       </ScreenScaffold>
@@ -41,13 +45,13 @@ export function WishlistScreen() {
 
   return (
     <ScreenScaffold>
-      <Text style={styles.count}>{items.length === 1 ? '1 saved listing' : `${items.length} saved listings`}</Text>
+      <Text style={styles.count}>{t('wishlist.count', { count: items.length })}</Text>
       <ListGroup>
         {items.map(item => (
           <ListRow
             key={item.listingId}
             title={item.title}
-            meta={[`${formatRs(item.price)} per ${item.unit}`, item.sellerName].filter(Boolean).join(' · ')}
+            meta={[t('wishlist.pricePer', { price: formatRs(item.price), unit: unitLabel(item.unit) }), item.sellerName].filter(Boolean).join(' · ')}
             leading={
               item.image ? (
                 <Image source={{ uri: item.image }} style={styles.thumb} accessible={false} accessibilityIgnoresInvertColors />
@@ -57,7 +61,7 @@ export function WishlistScreen() {
                 </View>
               )
             }
-            trailing={userId ? <IconButton icon={Trash2} label={`Remove ${item.title}`} onPress={() => remove(userId, item.listingId)} /> : undefined}
+            trailing={userId ? <IconButton icon={Trash2} label={t('wishlist.remove', { title: item.title })} onPress={() => remove(userId, item.listingId)} /> : undefined}
             onPress={() => navigation.navigate(MARKETPLACE_ROUTES.ListingDetail, { listingId: item.listingId })}
           />
         ))}

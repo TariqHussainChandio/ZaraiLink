@@ -25,6 +25,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Theme, type ToneKey, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 
 /** How long a toast stays before it leaves on its own. Long enough to read one plain sentence. */
 const TOAST_DURATION_MS = 4000;
@@ -138,6 +139,7 @@ interface ToastProps {
 /** The toast itself. Screens do not render it; they call `useToast()`. Exported for the provider and its tests. */
 function Toast({ tone, message, onDismiss }: ToastProps) {
   const theme = useTheme();
+  const t = useCommonText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const colours = theme.colors.status[TONE[tone]];
@@ -204,7 +206,7 @@ function Toast({ tone, message, onDismiss }: ToastProps) {
         <Pressable
           onPress={onDismiss}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss message"
+          accessibilityLabel={t('toast.dismiss')}
           style={({ pressed }) => [styles.dismiss, pressed && styles.pressed]}
         >
           <X color={colours.ink} size={theme.size.iconButton} />

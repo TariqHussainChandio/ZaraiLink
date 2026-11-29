@@ -247,6 +247,57 @@
         "title": "AdminCancelOrderRequest",
         "type": "object"
       },
+      "AdminCategory": {
+        "description": "A category as the admin's edit form reads it (D21 amendment): both names untranslated, side by side, so the\nRename field is never filled from a translated read. Admin routes only; public reads keep `Category`, with no\n`name_ur`.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ur"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "created_at"
+        ],
+        "title": "AdminCategory",
+        "type": "object"
+      },
       "AdminQueues": {
         "description": "What waits for the admin (SRDS §14), from admin_queue_counts(): submitted dealer and expert applications, open or\ninvestigating reports, disputed orders, and consultations open for over a week without an outcome.",
         "properties": {
@@ -279,6 +330,87 @@
           "stale_consultations"
         ],
         "title": "AdminQueues",
+        "type": "object"
+      },
+      "AdminRequiredDocument": {
+        "description": "A required-document entry as the admin edits it: the English and the Urdu text side by side, raw (D21). The\napplicant's read (`RequiredDocument`) carries one language, picked by the request; the admin's edit form needs both,\nso this read is never translated. A null Urdu value means \"not translated yet\": the applicant sees the English.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "description_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ur"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_required": {
+            "title": "Is Required",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ur"
+          },
+          "role": {
+            "enum": [
+              "dealer",
+              "expert"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "code",
+          "label",
+          "is_required",
+          "active",
+          "sort_order"
+        ],
+        "title": "AdminRequiredDocument",
         "type": "object"
       },
       "AiActivity": {
@@ -842,6 +974,18 @@
             "title": "Name",
             "type": "string"
           },
+          "name_ur": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ur"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -900,6 +1044,18 @@
               }
             ],
             "title": "Name"
+          },
+          "name_ur": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ur"
           },
           "slug": {
             "anyOf": [
@@ -2066,6 +2222,45 @@
         "title": "Currency",
         "type": "object"
       },
+      "CurrencyRow": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ur"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "symbol",
+          "name"
+        ],
+        "title": "CurrencyRow",
+        "type": "object"
+      },
       "Dashboard": {
         "description": "SRDS §18: the figures, the recent activity, the alerts and the stock trend.",
         "properties": {
@@ -2810,10 +3005,22 @@
         "type": "object"
       },
       "DiseaseKnowledgeEntry": {
+        "description": "One disease knowledge entry with both languages raw, each with its own review state (D21, BR-13). The Urdu text\nis a translation an agronomist signs off on its own, so `review_status_ur` is independent of `review_status`. A\nnull Urdu value means \"not translated yet\", and the farmer's report falls back to the English.",
         "properties": {
           "advisory": {
             "title": "Advisory",
             "type": "string"
+          },
+          "advisory_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advisory Ur"
           },
           "class_label": {
             "title": "Class Label",
@@ -2823,9 +3030,31 @@
             "title": "Crop",
             "type": "string"
           },
+          "crop_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Ur"
+          },
           "disease": {
             "title": "Disease",
             "type": "string"
+          },
+          "disease_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disease Ur"
           },
           "is_healthy": {
             "title": "Is Healthy",
@@ -2838,12 +3067,29 @@
             "title": "Precautions",
             "type": "array"
           },
+          "precautions_ur": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Precautions Ur",
+            "type": "array"
+          },
           "review_status": {
             "enum": [
               "pending_review",
               "reviewed"
             ],
             "title": "Review Status",
+            "type": "string"
+          },
+          "review_status_ur": {
+            "default": "pending_review",
+            "enum": [
+              "pending_review",
+              "reviewed"
+            ],
+            "title": "Review Status Ur",
             "type": "string"
           },
           "reviewed_at": {
@@ -2875,11 +3121,27 @@
             "title": "Symptoms",
             "type": "array"
           },
+          "symptoms_ur": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Symptoms Ur",
+            "type": "array"
+          },
           "treatment": {
             "items": {
               "type": "string"
             },
             "title": "Treatment",
+            "type": "array"
+          },
+          "treatment_ur": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Treatment Ur",
             "type": "array"
           },
           "updated_at": {
@@ -2905,7 +3167,7 @@
         "type": "object"
       },
       "DiseaseKnowledgeUpdate": {
-        "description": "An admin's edit of one entry. class_label is the model's own label and is_healthy follows from it, so neither\nis editable; review fields change only through the review route.",
+        "description": "An admin's edit of one entry. class_label is the model's own label and is_healthy follows from it, so neither\nis editable; the review states (`review_status`, `review_status_ur`) change only through the two review routes.\n\nThe Urdu fields keep the English limits (the C1 checks, 20261126080000). A null Urdu text field clears that\ntranslation, and an empty Urdu list clears a list, so the report falls back to the English again.",
         "properties": {
           "advisory": {
             "anyOf": [
@@ -2920,6 +3182,19 @@
             ],
             "title": "Advisory"
           },
+          "advisory_ur": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advisory Ur"
+          },
           "crop": {
             "anyOf": [
               {
@@ -2933,6 +3208,19 @@
             ],
             "title": "Crop"
           },
+          "crop_ur": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Ur"
+          },
           "disease": {
             "anyOf": [
               {
@@ -2945,6 +3233,19 @@
               }
             ],
             "title": "Disease"
+          },
+          "disease_ur": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disease Ur"
           },
           "precautions": {
             "anyOf": [
@@ -2961,6 +3262,21 @@
             ],
             "title": "Precautions"
           },
+          "precautions_ur": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precautions Ur"
+          },
           "symptoms": {
             "anyOf": [
               {
@@ -2976,6 +3292,21 @@
             ],
             "title": "Symptoms"
           },
+          "symptoms_ur": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symptoms Ur"
+          },
           "treatment": {
             "anyOf": [
               {
@@ -2990,6 +3321,21 @@
               }
             ],
             "title": "Treatment"
+          },
+          "treatment_ur": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treatment Ur"
           }
         },
         "title": "DiseaseKnowledgeUpdate",
@@ -7646,6 +7992,15 @@
             ],
             "title": "Phone"
           },
+          "preferred_language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ur"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          },
           "province": {
             "anyOf": [
               {
@@ -8327,6 +8682,18 @@
             ],
             "title": "Description"
           },
+          "description_ur": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ur"
+          },
           "is_required": {
             "default": true,
             "title": "Is Required",
@@ -8337,6 +8704,18 @@
             "minLength": 2,
             "title": "Label",
             "type": "string"
+          },
+          "label_ur": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ur"
           },
           "role": {
             "enum": [
@@ -8409,6 +8788,18 @@
             ],
             "title": "Description"
           },
+          "description_ur": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ur"
+          },
           "is_required": {
             "anyOf": [
               {
@@ -8432,6 +8823,18 @@
               }
             ],
             "title": "Label"
+          },
+          "label_ur": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ur"
           },
           "sort_order": {
             "anyOf": [
@@ -9741,6 +10144,51 @@
           "label"
         ],
         "title": "Unit",
+        "type": "object"
+      },
+      "UnitRow": {
+        "properties": {
+          "applies_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applies To"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ur"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "label"
+        ],
+        "title": "UnitRow",
         "type": "object"
       },
       "UnreadCountResponse": {
@@ -11066,7 +11514,7 @@
     },
     "/api/v1/admin/dealer-applications": {
       "get": {
-        "description": "The dealer queue (SRDS §12): submitted applications waiting for a decision, oldest first, by default.",
+        "description": "The dealer queue (SRDS §12): submitted applications waiting for a decision, oldest first, by default. Crop names\nfollow the admin's language (D21); the read fills no edit form.",
         "operationId": "admin_list_dealer_applications",
         "parameters": [
           {
@@ -11311,7 +11759,7 @@
     },
     "/api/v1/admin/disease-knowledge": {
       "get": {
-        "description": "The advisory text per model class, with its review state (SRDS §37). One row per class, so no paging.",
+        "description": "The advisory text per model class, English and Urdu raw with a review state each (SRDS §37, D21). One row per\nclass, so no paging. The edit form's source, so it never follows the request language.",
         "operationId": "admin_list_disease_knowledge",
         "parameters": [],
         "responses": {
@@ -11434,7 +11882,7 @@
         ]
       },
       "patch": {
-        "description": "Edits the text; a reviewed entry goes back to pending review. Audited as AI Configuration Changed (BR-15).",
+        "description": "Edits the text in either language; an edited language that was reviewed goes back to pending review, the other\nkeeps its review. Audited as AI Configuration Changed (BR-15).",
         "operationId": "admin_update_disease_knowledge",
         "parameters": [
           {
@@ -11510,7 +11958,7 @@
     },
     "/api/v1/admin/disease-knowledge/{class_label}/review": {
       "post": {
-        "description": "Signs the entry off as reviewed by this admin. Audited as AI Configuration Changed (BR-15).",
+        "description": "Signs the English text off as reviewed by this admin. Audited as AI Configuration Changed (BR-15).",
         "operationId": "admin_review_disease_knowledge",
         "parameters": [
           {
@@ -11569,6 +12017,72 @@
           }
         ],
         "summary": "Review Disease Knowledge",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disease-knowledge/{class_label}/review-urdu": {
+      "post": {
+        "description": "Signs the Urdu advice off, on its own (D21, BR-13); 409 while there is no Urdu advisory. Audited as AI\nConfiguration Changed (BR-15).",
+        "operationId": "admin_review_disease_knowledge_urdu",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_label",
+            "required": true,
+            "schema": {
+              "title": "Class Label",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiseaseKnowledgeEntry"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Echo of, or the generated, request id",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error (application/problem+json)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Review Disease Knowledge Urdu",
         "tags": [
           "admin"
         ]
@@ -12075,7 +12589,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/RequiredDocument"
+                    "$ref": "#/components/schemas/AdminRequiredDocument"
                   },
                   "title": "Response Admin List Required Documents",
                   "type": "array"
@@ -12141,7 +12655,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequiredDocument"
+                  "$ref": "#/components/schemas/AdminRequiredDocument"
                 }
               }
             },
@@ -12216,7 +12730,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequiredDocument"
+                  "$ref": "#/components/schemas/AdminRequiredDocument"
                 }
               }
             },
@@ -20930,6 +21444,95 @@
         ]
       }
     },
+    "/api/v1/marketplace/admin/categories": {
+      "get": {
+        "operationId": "marketplace_list_categories_for_admin",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCategory"
+                  },
+                  "title": "Response Marketplace List Categories For Admin",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "Link": {
+                "description": "RFC 8288 next page, present when a full page came back: <path?limit=..&offset=..>; rel=\"next\"",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-ID": {
+                "description": "Echo of, or the generated, request id",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error (application/problem+json)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List Categories For Admin",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/api/v1/marketplace/categories": {
       "get": {
         "operationId": "marketplace_list_categories",
@@ -21031,7 +21634,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Category"
+                  "$ref": "#/components/schemas/AdminCategory"
                 }
               }
             },
@@ -21162,7 +21765,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Category"
+                  "$ref": "#/components/schemas/AdminCategory"
                 }
               }
             },
@@ -23791,7 +24394,7 @@
     },
     "/api/v1/profile/application/required-documents": {
       "get": {
-        "description": "The documents the caller's role is asked for (SRDS §7, §10), as an admin last set them; empty for a role\nthat does not apply.",
+        "description": "The documents the caller's role is asked for (SRDS §7, §10), as an admin last set them; empty for a role\nthat does not apply. The label and description are in the request's language (D21).",
         "operationId": "profile_list_required_documents",
         "parameters": [],
         "responses": {
@@ -24173,10 +24776,10 @@
                   "items": {
                     "anyOf": [
                       {
-                        "$ref": "#/components/schemas/Currency"
+                        "$ref": "#/components/schemas/CurrencyRow"
                       },
                       {
-                        "$ref": "#/components/schemas/Unit"
+                        "$ref": "#/components/schemas/UnitRow"
                       }
                     ]
                   },
@@ -24263,10 +24866,10 @@
                 "schema": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/Currency"
+                      "$ref": "#/components/schemas/CurrencyRow"
                     },
                     {
-                      "$ref": "#/components/schemas/Unit"
+                      "$ref": "#/components/schemas/UnitRow"
                     }
                   ],
                   "title": "Response Reference Data Create Row"

@@ -15,7 +15,7 @@ async def fetch_currencies() -> list[dict]:
     return as_rows(response)
 
 
-# Reads all measurement units.
+# Reads all measurement units. `*` brings `label_ur` beside `label`; the service picks one (D21).
 async def fetch_units() -> list[dict]:
     response = await get_public_client().table("units").select("*").order("label").range(*page_range()).execute()
     return as_rows(response)

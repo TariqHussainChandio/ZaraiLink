@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Theme, type ToneKey, useRoleAccent, useTheme } from '../../../theme';
+import { useCommonText } from '../../../config/commonText';
 
 export interface StatTileProps {
   label: string;
@@ -27,12 +28,13 @@ export function StatTile({ label, value, unit, note, icon: Icon, accent, tone, o
   const theme = useTheme();
   const role = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   const toned = tone ? theme.colors.status[tone] : undefined;
   const mark = toned?.mark ?? accent ?? role.mark;
   const known = value !== null && value !== undefined;
   const shown = !known ? UNKNOWN : typeof value === 'number' ? value.toLocaleString('en-PK') : value;
   // The dash is read as words: "Orders to dispatch: not available".
-  const spoken = `${label}: ${known ? `${shown}${unit ? ` ${unit}` : ''}` : 'not available'}${note ? `, ${note}` : ''}`;
+  const spoken = `${label}: ${known ? `${shown}${unit ? ` ${unit}` : ''}` : t('statTile.notAvailable')}${note ? `, ${note}` : ''}`;
 
   // The tile's content, shared by the plain and pressable tile.
   const body = (
@@ -43,16 +45,16 @@ export function StatTile({ label, value, unit, note, icon: Icon, accent, tone, o
         ) : (
           <View testID="stat-tile-accent" style={[styles.dot, { backgroundColor: mark }]} />
         )}
-        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.label}>{theme.fitText(label)}</Text>
       </View>
       <View style={styles.valueRow}>
         {/* A figure never breaks across lines: in a narrow tile it shrinks to fit instead. */}
         <Text style={[styles.value, toned && { color: toned.ink }]} numberOfLines={1} adjustsFontSizeToFit>
           {shown}
         </Text>
-        {known && unit ? <Text style={styles.unit}>{unit}</Text> : null}
+        {known && unit ? <Text style={styles.unit}>{theme.fitText(unit)}</Text> : null}
       </View>
-      {note ? <Text style={styles.note}>{note}</Text> : null}
+      {note ? <Text style={styles.note}>{theme.fitText(note)}</Text> : null}
     </>
   );
 

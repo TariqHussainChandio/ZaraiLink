@@ -1,36 +1,11 @@
 // Inventory: turns API errors into plain messages for the dealer.
 import { isApiError, type FieldError } from '../../services/api/errors';
 import { errorMessage } from '../../utils/errorMessage';
+import { i18n } from '../../config/i18n';
+import { inventoryText } from '../i18n/translations';
 
 // What the dealer calls each field the inventory API validates (backend/app/inventory/schemas.py), so a 422 names the
-// field as the form does instead of as the JSON key.
-const FIELD_LABELS: Readonly<Record<string, string>> = {
-  name: 'Name',
-  sku: 'SKU',
-  unit: 'Unit',
-  kind: 'Kind',
-  address: 'Address',
-  contact: 'Contact',
-  products_supplied: 'Products supplied',
-  notes: 'Notes',
-  reference: 'Reference',
-  purchased_on: 'Purchase date',
-  quantity: 'Quantity',
-  reason: 'Reason',
-  cost_price: 'Cost price',
-  selling_price: 'Selling price',
-  reorder_threshold: 'Reorder threshold',
-  default_reorder_threshold: 'Default reorder threshold',
-  unit_cost: 'Unit cost',
-  product_id: 'Product',
-  location_id: 'Location',
-  from_location_id: 'From location',
-  to_location_id: 'To location',
-  supplier_id: 'Supplier',
-  listing_id: 'Listing',
-  items: 'Lines',
-};
-
+// field as the form does instead of as the JSON key: `errors.fields.<key>` in the inventory namespace (D21).
 /** "Quantity: Use at most two decimals", or "Line 2, quantity: …" for a purchase line. */
 function describeField({ loc, msg }: FieldError): string {
   const path = loc.filter(part => part !== 'body');
@@ -40,14 +15,16 @@ function describeField({ loc, msg }: FieldError): string {
       .find((part): part is string => typeof part === 'string') ?? '';
   const line = path.findIndex(part => part === 'items');
   const index = line >= 0 ? path[line + 1] : undefined;
-  const label = FIELD_LABELS[field] ?? 'A field';
+  const label = i18n.exists(`inventory:errors.fields.${field}`)
+    ? inventoryText(`errors.fields.${field}`)
+    : inventoryText('errors.unknownField');
   // Pydantic prefixes a custom validator's text with "Value error, "; the rest is written for the person typing.
   const text = msg.replace(/^Value error, /, '');
   const where =
     typeof index === 'number' && field !== 'items'
-      ? `Line ${index + 1}, ${label.toLowerCase()}`
+      ? inventoryText('errors.lineField', { line: index + 1, field: label.toLowerCase() })
       : label;
-  return `${where}: ${text}`;
+  return inventoryText('errors.fieldMessage', { field: where, message: text });
 }
 
 /**
@@ -86,12 +63,9 @@ export function inventoryErrorMessage(error: unknown): string {
   return errorMessage(error);
 }
 
-/** A write whose answer never arrived: it may well have been saved, so it is not called "not saved". */
-const UNCONFIRMED_WRITE =
-  "We couldn't confirm this was saved. Check Activity history before entering it again.";
-// Shown when the same entry was already sent with other details.
-const ENTRY_ALREADY_SENT =
-  'This entry was already sent with different details; check Activity history.';
+/** A write whose answer never arrived: it may well have been saved, so it is not called "not saved". Read when it is
+ * shown, in the language of that moment (D21). */
+const unconfirmedWrite = () => inventoryText('errors.unconfirmed');
 
 /**
  * The text for a failed stock write that carries an Idempotency-Key (Stock In, Stock Out, Adjustment, Transfer and
@@ -108,9 +82,10 @@ export function writeErrorMessage(error: unknown): string {
       error.status === 502 ||
       error.status === 504
     ) {
-      return UNCONFIRMED_WRITE;
+      return unconfirmedWrite();
     }
-    if (error.code === 'idempotency_key_reused') return ENTRY_ALREADY_SENT;
+    // Shown when the same entry was already sent with other details.
+    if (error.code === 'idempotency_key_reused') return inventoryText('errors.alreadySent');
   }
   return inventoryErrorMessage(error);
 }
@@ -118,5 +93,5 @@ export function writeErrorMessage(error: unknown): string {
 /** The banner title for a write's error: "Not saved" would contradict the body when the server may well have saved it
  * (B4 re-verification N1), so the unconfirmed case says so in its title too. */
 export function writeErrorTitle(message: string): string {
-  return message === UNCONFIRMED_WRITE ? 'Not confirmed' : 'Not saved';
+  return inventoryText(message === unconfirmedWrite() ? 'errors.notConfirmed' : 'errors.notSaved');
 }

@@ -6,7 +6,11 @@ import { recallProfile, rememberProfile } from '../state/rememberedProfile';
 import { createTestQueryClient } from '../testUtils/renderWithProviders';
 import { waitFor } from '@testing-library/react-native';
 import { queryKeys } from './keys';
-import { connectQueryManagers, queryClient, shouldPersist, shouldRetry } from './queryClient';
+import { useLanguageStore } from '../state/languageStore';
+import { cacheBuster, connectQueryManagers, persistOptions, queryClient, shouldPersist, shouldRetry } from './queryClient';
+
+// D21: the Urdu preview flag on, so the chosen language is the one shown.
+jest.mock('../config/env', () => ({ ENV: { ...jest.requireActual('../config/env').ENV, urduPreview: true } }));
 
 const apiError = (kind: ApiError['kind']) => new ApiError({ status: 500, code: 'unknown', kind, message: 'm' });
 
@@ -59,6 +63,68 @@ describe('the persisted cache', () => {
     clients.push(client);
     const failed = client.getQueryCache().find({ queryKey: queryKeys.marketplace.crops() });
     expect(failed && shouldPersist(failed)).toBe(false);
+  });
+});
+
+// D21: the API answers in the request's language, so the persisted cache is written and read per language.
+describe('the cache buster', () => {
+  const persister = persistOptions.persister;
+  const client = { timestamp: Date.now(), buster: 'v1', clientState: { mutations: [], queries: [] } };
+
+  beforeEach(() => AsyncStorage.clear());
+  afterEach(() => useLanguageStore.setState({ language: 'en' }));
+
+  it('changes with the language shown', () => {
+    useLanguageStore.setState({ language: 'en' });
+    const english = cacheBuster();
+    useLanguageStore.setState({ language: 'ur' });
+    expect(cacheBuster()).not.toBe(english);
+    expect(cacheBuster()).toContain('ur');
+  });
+
+  it('restores a cache only in the language it was written in, and drops one written in the other', async () => {
+    useLanguageStore.setState({ language: 'en' });
+    await persister.persistClient(client);
+    await waitFor(async () => expect(await AsyncStorage.getItem('zl-query-cache')).not.toBeNull(), { timeout: 3000 });
+    expect(await persister.restoreClient()).toMatchObject({ buster: persistOptions.buster });
+
+    useLanguageStore.setState({ language: 'ur' });
+    expect(await persister.restoreClient()).toBeUndefined();
+    expect(await AsyncStorage.getItem('zl-query-cache')).toBeNull();
+  });
+});
+
+// C3 verification: a guest's persisted reads (made in the guest's language) never reach the account that signs in next.
+describe('a guest cache at sign-in', () => {
+  beforeEach(() => AsyncStorage.clear());
+
+  it('is dropped from memory and disk when an admin signs in on the same phone', async () => {
+    await AsyncStorage.setItem('zl-query-cache', JSON.stringify({ buster: 'v1-ur', timestamp: Date.now(), clientState: { queries: [], mutations: [] } }));
+    await queryClient.prefetchQuery({ queryKey: queryKeys.marketplace.categories(), queryFn: async () => [{ name: 'بیج' }] });
+    const disconnect = connectQueryManagers();
+
+    useAuthStore.setState({ user: { id: 'admin-1' } as never });
+    await waitFor(async () => expect(await AsyncStorage.getItem('zl-query-cache-owner')).toBe('admin-1'));
+    expect(await AsyncStorage.getItem('zl-query-cache')).toBeNull();
+    expect(queryClient.getQueryData(queryKeys.marketplace.categories())).toBeUndefined();
+    useAuthStore.setState({ user: null });
+    // The sign-out wipe runs in the background; let it finish so it cannot clear the next test's cache.
+    await waitFor(async () => expect(await AsyncStorage.getItem('zl-query-cache-owner')).toBeNull());
+    disconnect();
+  });
+
+  it('keeps the cache an account wrote itself, so a dealer still opens the inventory offline', async () => {
+    await AsyncStorage.setItem('zl-query-cache-owner', 'dealer-1');
+    await AsyncStorage.setItem('zl-query-cache', 'kept');
+    const disconnect = connectQueryManagers();
+
+    useAuthStore.setState({ user: { id: 'dealer-1' } as never });
+    await waitFor(async () => expect(await AsyncStorage.getItem('zl-query-cache-owner')).toBe('dealer-1'));
+    expect(await AsyncStorage.getItem('zl-query-cache')).toBe('kept');
+    useAuthStore.setState({ user: null });
+    // The sign-out wipe runs in the background; let it finish so it cannot clear the next test's cache.
+    await waitFor(async () => expect(await AsyncStorage.getItem('zl-query-cache-owner')).toBeNull());
+    disconnect();
   });
 });
 

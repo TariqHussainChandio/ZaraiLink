@@ -6,6 +6,7 @@ from app.auth.dependencies import AuthenticatedUser
 from app.common import account_status
 from app.common import application_documents as documents
 from app.common.errors import AppHTTPException
+from app.common.language import Language
 from app.common.notifications import service as notifications
 from app.expert import repository as repo
 
@@ -89,18 +90,28 @@ def _sorted_verifications(expert: dict) -> dict:
     return expert
 
 
-# Lists experts for the admin with their review history sorted.
-async def fetch_experts_for_admin(user: AuthenticatedUser, status: str | None) -> list[dict]:
+def _for_admin(expert: dict, language: Language) -> dict:
+    """The review history newest first, and each document's required-document label in the request language (D21),
+    labelled exactly as the expert's own list is (`application_documents.localize_document`; same response shape)."""
+    expert = _sorted_verifications(expert)
+    expert["expert_documents"] = [
+        documents.localize_document(d, language) for d in expert.get("expert_documents") or []
+    ]
+    return expert
+
+
+# Lists experts for the admin, in the request language like every display read (D21, admin console localized).
+async def fetch_experts_for_admin(user: AuthenticatedUser, status: str | None, language: Language = "en") -> list[dict]:
     experts = await repo.fetch_experts_for_admin(user.access_token, status)
-    return [_sorted_verifications(e) for e in experts]
+    return [_for_admin(e, language) for e in experts]
 
 
-# Gets one expert for the admin, or a 404.
-async def fetch_expert_for_admin_by_id(user: AuthenticatedUser, expert_id: str) -> dict:
+# Gets one expert for the admin, in the request language, or a 404.
+async def fetch_expert_for_admin_by_id(user: AuthenticatedUser, expert_id: str, language: Language = "en") -> dict:
     expert = await repo.fetch_expert_for_admin_by_id(user.access_token, expert_id)
     if expert is None:
         raise HTTPException(status_code=404, detail="Expert not found")
-    return _sorted_verifications(expert)
+    return _for_admin(expert, language)
 
 
 # Records an admin's approve or reject decision and emails the expert.
@@ -122,20 +133,24 @@ async def review_verification(
     return result
 
 
-# Lists the caller's application documents.
-async def fetch_my_documents(user: AuthenticatedUser) -> list[dict]:
-    return await documents.list_documents(user.access_token, documents.EXPERT, user.id)
+# Lists the caller's application documents, each labelled in the request language (D21).
+async def fetch_my_documents(user: AuthenticatedUser, language: Language = "en") -> list[dict]:
+    return await documents.list_documents(user.access_token, documents.EXPERT, user.id, language)
 
 
 # Registers an uploaded document on the caller's application.
 async def add_my_document(
-    user: AuthenticatedUser, storage_path: str, file_name: str, required_document_id: str | None
+    user: AuthenticatedUser,
+    storage_path: str,
+    file_name: str,
+    required_document_id: str | None,
+    language: Language = "en",
 ) -> dict:
     if await repo.fetch_own_expert_profile(user.access_token, user.id) is None:
         # Documents hang off the expert's row (expert_documents.expert_id), so the details come first.
         raise AppHTTPException(409, "Fill in your professional details first", "conflict")
     return await documents.register(
-        user.access_token, documents.EXPERT, user.id, storage_path, file_name, required_document_id
+        user.access_token, documents.EXPERT, user.id, storage_path, file_name, required_document_id, language
     )
 
 

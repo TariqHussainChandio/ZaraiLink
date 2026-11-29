@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from app.auth.dependencies import AuthenticatedUser
 from app.common import application_documents as documents
 from app.common.errors import AppHTTPException
+from app.common.language import Language
 from app.dealer import repository as repo
 from app.inventory import service as inventory_service
 
@@ -158,17 +159,21 @@ async def save_my_application(user: AuthenticatedUser, fields: dict) -> dict:
     return saved
 
 
-# Lists the documents of the caller's application.
-async def fetch_my_documents(user: AuthenticatedUser) -> list[dict]:
-    return await documents.list_documents(user.access_token, documents.DEALER, user.id)
+# Lists the documents of the caller's application, labelled in the request language (D21).
+async def fetch_my_documents(user: AuthenticatedUser, language: Language = "en") -> list[dict]:
+    return await documents.list_documents(user.access_token, documents.DEALER, user.id, language)
 
 
-# Registers an uploaded document on the caller's application.
+# Registers an uploaded document on the caller's application; the answer is labelled like the list.
 async def add_my_document(
-    user: AuthenticatedUser, storage_path: str, file_name: str, required_document_id: str | None
+    user: AuthenticatedUser,
+    storage_path: str,
+    file_name: str,
+    required_document_id: str | None,
+    language: Language = "en",
 ) -> dict:
     return await documents.register(
-        user.access_token, documents.DEALER, user.id, storage_path, file_name, required_document_id
+        user.access_token, documents.DEALER, user.id, storage_path, file_name, required_document_id, language
     )
 
 
@@ -177,14 +182,24 @@ async def remove_my_document(user: AuthenticatedUser, document_id: str) -> None:
     await documents.remove(user.access_token, documents.DEALER, user.id, document_id)
 
 
-async def fetch_applications_for_admin(user: AuthenticatedUser, status: str) -> list[dict]:
+# Each embedded document's required-document label in the request language (D21), through the shared helper, which
+# also drops `label_ur` so the response keeps the shape of `DealerApplicationForAdmin`.
+def _localized_application(application: dict, language: Language) -> dict:
+    embedded = application.get("dealer_documents")
+    if not isinstance(embedded, list):
+        return application
+    return {**application, "dealer_documents": [documents.localize_document(d, language) for d in embedded]}
+
+
+async def fetch_applications_for_admin(user: AuthenticatedUser, status: str, language: Language = "en") -> list[dict]:
     """For the admin module's dealer queue: it reaches the dealer's tables only through this service."""
-    return await repo.fetch_applications_for_admin(user.access_token, status)
+    applications = await repo.fetch_applications_for_admin(user.access_token, status)
+    return [_localized_application(a, language) for a in applications]
 
 
 # Reads one dealer application for the admin review screen.
-async def fetch_application_for_admin(user: AuthenticatedUser, dealer_id: str) -> dict:
-    return await repo.fetch_application_for_admin(user.access_token, dealer_id)
+async def fetch_application_for_admin(user: AuthenticatedUser, dealer_id: str, language: Language = "en") -> dict:
+    return _localized_application(await repo.fetch_application_for_admin(user.access_token, dealer_id), language)
 
 
 # Returns a short-lived signed link to one application document for an admin.

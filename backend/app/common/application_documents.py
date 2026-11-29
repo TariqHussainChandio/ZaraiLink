@@ -18,6 +18,7 @@ from postgrest.exceptions import APIError
 from storage3.exceptions import StorageApiError
 
 from app.common.errors import AppHTTPException
+from app.common.language import Language, pick
 from app.common.rows import as_rows, first_row
 from app.database.supabase_client import get_user_scoped_client
 
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 DOCUMENT_COLUMNS = (
     "id,required_document_id,file_name,mime_type,size_bytes,created_at,"
-    "required_document:required_documents(id,code,label)"
+    "required_document:required_documents(id,code,label,label_ur)"
 )
 # An admin opens a document from a signed link; ten minutes is enough to read it and short enough not to linger.
 SIGNED_URL_SECONDS = 600
@@ -45,8 +46,23 @@ EXPERT = Kind(table="expert_documents", owner_column="expert_id", bucket="expert
 LOCKED = "This application cannot be changed now: it is under review, or already approved"
 
 
-# Lists the documents attached to one application.
-async def list_documents(access_token: str, kind: Kind, owner_id: str) -> list[dict]:
+def localize_document(row: dict, language: Language = "en") -> dict:
+    """One document row with its required document's label in the request language (D21).
+
+    The Urdu label replaces the English in the same `label` field when the request is in Urdu and an admin has written
+    one; otherwise the English stays (docs/plan-localization.md §4, "Fallback"). `label_ur` is dropped so the response
+    keeps the shape of `RequiredDocumentRef`. A document with no required document (an extra file) is returned as is.
+    """
+    required = row.get("required_document")
+    if not isinstance(required, dict):
+        return row
+    localized = {key: value for key, value in required.items() if key != "label_ur"}
+    localized["label"] = pick(required["label"], required.get("label_ur"), language)
+    return {**row, "required_document": localized}
+
+
+# Lists the documents attached to one application, labelled in the request language.
+async def list_documents(access_token: str, kind: Kind, owner_id: str, language: Language = "en") -> list[dict]:
     client = await get_user_scoped_client(access_token)
     response = (
         await client.table(kind.table)
@@ -55,12 +71,19 @@ async def list_documents(access_token: str, kind: Kind, owner_id: str) -> list[d
         .order("created_at")
         .execute()
     )
-    return as_rows(response)
+    return [localize_document(row, language) for row in as_rows(response)]
 
 
-# Records an uploaded document after checking it is in the owner's own folder.
+# Records an uploaded document after checking it is in the owner's own folder; the answer is labelled in the request
+# language like the list.
 async def register(
-    access_token: str, kind: Kind, owner_id: str, storage_path: str, file_name: str, required_document_id: str | None
+    access_token: str,
+    kind: Kind,
+    owner_id: str,
+    storage_path: str,
+    file_name: str,
+    required_document_id: str | None,
+    language: Language = "en",
 ) -> dict:
     if not storage_path.startswith(f"{owner_id}/"):
         # The database refuses this too; saying so here gives a clearer message for a client bug.
@@ -91,7 +114,7 @@ async def register(
         raise
     row = first_row(response)
     rows = as_rows(await client.table(kind.table).select(DOCUMENT_COLUMNS).eq("id", row["id"]).limit(1).execute())
-    return rows[0] if rows else row
+    return localize_document(rows[0], language) if rows else row
 
 
 # Deletes a document row and its file from Storage.

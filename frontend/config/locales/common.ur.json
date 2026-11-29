@@ -1,0 +1,441 @@
+{
+  "accountUnavailable": {
+    "failedDescription": "دوبارہ کوشش کریں۔ اگر یہ بار بار ہو تو سائن آؤٹ کر کے دوبارہ سائن اِن کریں۔",
+    "failedTitle": "آپ کے اکاؤنٹ کی جانچ نہیں ہو سکی",
+    "offlineDescription": "آپ کے اکاؤنٹ سے طے ہوتا ہے کہ ZaraiLink کا کون سا حصہ کھلے گا۔ انٹرنیٹ سے جڑیں اور دوبارہ کوشش کریں۔",
+    "offlineTitle": "انٹرنیٹ کے بغیر آپ کے اکاؤنٹ کی جانچ نہیں ہو سکتی"
+  },
+  "actions": {
+    "cart": "کارٹ",
+    "cartItems_one": "{{count}} چیز",
+    "cartItems_other": "{{count}} چیزیں",
+    "checkSickPlant": "بیمار پودے کی جانچ",
+    "findExpert": "ماہر تلاش کریں",
+    "messages": "پیغامات",
+    "newListing": "نیا اشتہار",
+    "openInventory": "انوینٹری سسٹم کھولیں",
+    "signUpOrLogIn": "سائن اپ یا لاگ اِن کریں",
+    "yourProfile": "آپ کا پروفائل"
+  },
+  "appBar": {
+    "back": "واپس",
+    "unread": "{{count}} نئے"
+  },
+  "businessType": {
+    "agri_input_retailer": "زرعی سامان کی دکان",
+    "distributor": "ڈسٹری بیوٹر",
+    "manufacturer": "بنانے والی کمپنی",
+    "other": "دیگر",
+    "wholesaler": "تھوک فروش"
+  },
+  "button": {
+    "cancel": "منسوخ",
+    "retry": "دوبارہ کوشش کریں",
+    "signOut": "سائن آؤٹ",
+    "tryAgain": "دوبارہ کوشش کریں"
+  },
+  "chart": {
+    "empty": "ابھی کوئی معلومات نہیں",
+    "summary_one": "{{count}} کالم۔ سب سے زیادہ: {{label}}، {{value}}۔",
+    "summary_other": "{{count}} کالم۔ سب سے زیادہ: {{label}}، {{value}}۔"
+  },
+  "codeField": {
+    "label": "کوڈ"
+  },
+  "confirmSheet": {
+    "failed": "کام مکمل نہیں ہو سکا",
+    "goBack": "واپس جائیں",
+    "tooShort_one": "کم از کم {{count}} حرف لکھیں",
+    "tooShort_other": "کم از کم {{count}} حروف لکھیں"
+  },
+  "cropNames": {
+    "Wheat": "گندم",
+    "Rice": "چاول",
+    "Maize": "مکئی",
+    "Sugarcane": "گنا",
+    "Cotton": "کپاس",
+    "Potato": "آلو",
+    "Tomato": "ٹماٹر",
+    "Onion": "پیاز",
+    "Chili": "مرچ",
+    "Mango": "آم",
+    "Citrus": "ترشاوہ پھل",
+    "Banana": "کیلا"
+  },
+  "dates": {
+    "am": "قبل دوپہر",
+    "hoursAgo": "{{count}} گھنٹے پہلے",
+    "justNow": "ابھی ابھی",
+    "minutesAgo": "{{count}} منٹ پہلے",
+    "month1": "جنوری",
+    "month10": "اکتوبر",
+    "month11": "نومبر",
+    "month12": "دسمبر",
+    "month2": "فروری",
+    "month3": "مارچ",
+    "month4": "اپریل",
+    "month5": "مئی",
+    "month6": "جون",
+    "month7": "جولائی",
+    "month8": "اگست",
+    "month9": "ستمبر",
+    "pm": "بعد دوپہر",
+    "today": "آج، {{time}}",
+    "yesterday": "کل، {{time}}"
+  },
+  "document": {
+    "file": "فائل",
+    "photo": "تصویر",
+    "remove": "ہٹائیں",
+    "removeNamed": "{{name}} ہٹائیں",
+    "view": "دیکھیں",
+    "viewNamed": "{{name}} دیکھیں",
+    "working": "کام ہو رہا ہے…"
+  },
+  "error": {
+    "checkFields": "{{fields}} دیکھیں، پھر دوبارہ کوشش کریں۔",
+    "joinNames": "{{names}} اور {{last}}"
+  },
+  "errorBoundary": {
+    "description": "آپ کا ڈیٹا محفوظ ہے۔ دوبارہ کوشش کریں، اور اگر یہ بار بار ہو تو ایپ بند کر کے دوبارہ کھولیں۔",
+    "title": "یہ صفحہ کام کرنا چھوڑ گیا"
+  },
+  "errorCode": {
+    "account_not_approved": "آپ کی درخواست ایڈمن کے پاس منظوری کے لیے ہے۔",
+    "account_suspended": "آپ کا اکاؤنٹ معطل ہے۔",
+    "application_incomplete": "آپ کی درخواست میں کچھ کمی ہے۔ ضروری چیزوں کی فہرست دیکھیں۔",
+    "application_locked": "آپ کی درخواست ایڈمن کے پاس ہے، ان کے فیصلے تک اس میں تبدیلی نہیں ہو سکتی۔",
+    "auth_unavailable": "ابھی سائن اِن نہیں ہو سکتا۔ تھوڑی دیر بعد کوشش کریں۔",
+    "bad_request": "یہ درخواست درست نہیں تھی۔ جو لکھا ہے اسے دیکھیں اور دوبارہ کوشش کریں۔",
+    "conflict": "یہ پہلے سے موجود ہے، یا ابھی استعمال میں ہے۔",
+    "forbidden": "آپ کا اکاؤنٹ یہ کام نہیں کر سکتا۔",
+    "idempotency_in_progress": "آپ کی پچھلی درخواست پر ابھی کام ہو رہا ہے۔ تھوڑا انتظار کریں۔",
+    "idempotency_key_reused": "یہ درخواست اسی طرح دوبارہ نہیں بھیجی جا سکتی۔ نئے سرے سے شروع کریں۔",
+    "incorrect_password": "یہ پاس ورڈ درست نہیں ہے۔",
+    "insufficient_role": "آپ کا اکاؤنٹ یہ کام نہیں کر سکتا۔",
+    "insufficient_stock": "اتنی مقدار اسٹاک میں نہیں ہے۔ کم مقدار چنیں۔",
+    "invalid_transition": "اس مرحلے پر یہ کام نہیں ہو سکتا۔",
+    "listing_unavailable": "یہ اشتہار اب دستیاب نہیں ہے۔",
+    "network": "انٹرنیٹ کنکشن نہیں ہے۔ انٹرنیٹ چیک کریں، پھر کوشش کریں۔",
+    "not_found": "یہ نہیں ملا۔ شاید اسے ہٹا دیا گیا ہے۔",
+    "payload_too_large": "فائل یا معلومات بہت بڑی ہے۔ چھوٹی فائل چنیں۔",
+    "rate_limited": "بہت زیادہ کوششیں ہو گئیں۔ ایک منٹ رکیں، پھر کوشش کریں۔",
+    "server_error": "سرور میں مسئلہ آ گیا۔ تھوڑی دیر بعد کوشش کریں۔",
+    "service_unavailable": "یہ سروس ابھی دستیاب نہیں۔ تھوڑی دیر بعد کوشش کریں۔",
+    "session_expired": "آپ کا سیشن ختم ہو گیا ہے۔ دوبارہ سائن اِن کریں۔",
+    "sign_in_again": "آپ کا اکاؤنٹ منظور ہو گیا ہے۔ جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
+    "timeout": "بہت دیر ہو رہی ہے۔ انٹرنیٹ چیک کریں، پھر کوشش کریں۔",
+    "token_invalid": "آپ کا سیشن اب درست نہیں رہا۔ دوبارہ سائن اِن کریں۔",
+    "unauthenticated": "جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
+    "unknown": "یہ کام نہیں ہوا۔ دوبارہ کوشش کریں۔",
+    "validation_failed": "کچھ معلومات درست نہیں۔ انہیں دیکھیں اور دوبارہ کوشش کریں۔"
+  },
+  "errorKind": {
+    "auth": "جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
+    "conflict": "آپ کے کام کے دوران یہ بدل گیا۔ دوبارہ کھولیں، پھر کوشش کریں۔",
+    "forbidden": "آپ کا اکاؤنٹ یہ کام نہیں کر سکتا۔",
+    "network": "انٹرنیٹ کنکشن نہیں ہے۔ انٹرنیٹ چیک کریں، پھر کوشش کریں۔",
+    "notFound": "یہ نہیں ملا۔ شاید اسے ہٹا دیا گیا ہے۔",
+    "rateLimited": "بہت زیادہ کوششیں ہو گئیں۔ ایک منٹ رکیں، پھر کوشش کریں۔",
+    "server": "سرور میں مسئلہ آ گیا۔ تھوڑی دیر بعد کوشش کریں۔",
+    "timeout": "بہت دیر ہو رہی ہے۔ انٹرنیٹ چیک کریں، پھر کوشش کریں۔",
+    "unknown": "یہ کام نہیں ہوا۔ دوبارہ کوشش کریں۔",
+    "validation": "کچھ معلومات درست نہیں۔ انہیں دیکھیں اور دوبارہ کوشش کریں۔"
+  },
+  "field": {
+    "hidePassword": "پاس ورڈ چھپائیں",
+    "optional": "اختیاری",
+    "showPassword": "پاس ورڈ دکھائیں"
+  },
+  "location": {
+    "choose": "صوبہ چنیں",
+    "city": "شہر",
+    "province": "صوبہ"
+  },
+  "nav": {
+    "account": "اکاؤنٹ",
+    "addCrop": "فصل شامل کریں",
+    "ai": "اے آئی",
+    "analytics": "جائزہ",
+    "analyticsUnavailable": "جائزہ دستیاب نہیں",
+    "analyticsUnavailableDescription": "اس کردار کے لیے جائزہ دستیاب نہیں ہے۔",
+    "askAnExpert": "ماہر سے پوچھیں",
+    "backToOverview": "خلاصے پر واپس",
+    "businessDetails": "کاروبار کی تفصیل",
+    "cart": "کارٹ",
+    "case": "کیس",
+    "cases": "کیس",
+    "changePassword": "پاس ورڈ تبدیل کریں",
+    "checkASickPlant": "بیمار پودے کی جانچ",
+    "checkingThePhoto": "تصویر کی جانچ ہو رہی ہے",
+    "checkout": "آرڈر مکمل کریں",
+    "consultations": "مشورے",
+    "conversation": "بات چیت",
+    "crops": "فصلیں",
+    "dashboard": "ڈیش بورڈ",
+    "dealerApplication": "ڈیلر کی درخواست",
+    "deleteAccount": "اکاؤنٹ ختم کریں",
+    "editCrop": "فصل میں تبدیلی",
+    "editListing": "اشتہار میں تبدیلی",
+    "editProfile": "پروفائل میں تبدیلی",
+    "expertApplication": "ماہر کی درخواست",
+    "expertProfile": "ماہر کا پروفائل",
+    "farm": "کھیت",
+    "farms": "کھیت",
+    "findAnExpert": "ماہر تلاش کریں",
+    "home": "ہوم",
+    "listing": "اشتہار",
+    "market": "منڈی",
+    "messages": "پیغامات",
+    "myListings": "میرے اشتہار",
+    "newFarm": "نیا کھیت",
+    "newListing": "نیا اشتہار",
+    "notifications": "اطلاعات",
+    "order": "آرڈر",
+    "orders": "آرڈر",
+    "payment": "ادائیگی",
+    "paymentMethod": "ادائیگی کا طریقہ",
+    "paymentResult": "ادائیگی کا نتیجہ",
+    "requests": "درخواستیں",
+    "scanResult": "جانچ کا نتیجہ",
+    "seller": "فروخت کنندہ",
+    "settings": "ترتیبات",
+    "twoStepVerification": "دو مرحلوں والی تصدیق",
+    "wishlist": "پسندیدہ",
+    "writeAReview": "رائے لکھیں",
+    "yourApplication": "آپ کی درخواست"
+  },
+  "offline": {
+    "body": "اپنا انٹرنیٹ چیک کریں۔ کھولے گئے صفحے پرانے ہو سکتے ہیں، اور انٹرنیٹ واپس آنے تک تبدیلیاں محفوظ نہیں ہوں گی۔",
+    "title": "انٹرنیٹ کنکشن نہیں"
+  },
+  "paymentMethod": {
+    "bank_transfer": "بینک ٹرانسفر",
+    "cod": "ڈلیوری پر نقد ادائیگی"
+  },
+  "phone": {
+    "complete": "نمبر پورا ہو گیا ہے",
+    "digitsOnly": "صرف ہندسے لکھیں، ملک کے کوڈ سے پہلے + لگائیں",
+    "helper": "مثال کے طور پر 0300 1234567",
+    "invalid": "فون نمبر اس طرح لکھیں: 0300 1234567",
+    "label": "فون",
+    "tooLong": "فون نمبر میں اتنے ہندسے نہیں ہوتے"
+  },
+  "photoViewer": {
+    "close": "تصویریں بند کریں",
+    "counter": "{{count}} میں سے {{index}}",
+    "next": "اگلی تصویر",
+    "photoLabel": "تصویر {{index}}، کل {{count}}",
+    "previous": "پچھلی تصویر",
+    "zoomIn": "بڑا کریں",
+    "zoomOut": "چھوٹا کریں"
+  },
+  "picker": {
+    "addDocument": "دستاویز شامل کریں",
+    "addPhoto": "تصویر شامل کریں",
+    "chooseFile": "فائل چنیں (پی ڈی ایف یا تصویر)",
+    "chooseFromGallery": "گیلری سے چنیں",
+    "choosePhoto": "تصویر چنیں",
+    "takePhoto": "تصویر کھینچیں"
+  },
+  "place": {
+    "pakistan": "پاکستان",
+    "separator": "، "
+  },
+  "priceBreakdown": {
+    "delivery": "ڈلیوری چارج",
+    "products": "مصنوعات",
+    "total": "کل",
+    "totalSpoken": "کل {{amount}}"
+  },
+  "province": {
+    "azadKashmir": "آزاد جموں و کشمیر",
+    "balochistan": "بلوچستان",
+    "gilgitBaltistan": "گلگت بلتستان",
+    "islamabad": "اسلام آباد",
+    "khyberPakhtunkhwa": "خیبر پختونخوا",
+    "punjab": "پنجاب",
+    "sindh": "سندھ"
+  },
+  "queryState": {
+    "waitingDescription": "انٹرنیٹ واپس آتے ہی یہ خود لوڈ ہو جائے گا۔",
+    "waitingTitle": "کنکشن کا انتظار"
+  },
+  "role": {
+    "admin": "ایڈمن",
+    "buyer": "خریدار",
+    "dealer": "ڈیلر",
+    "expert": "ماہر",
+    "farmer": "کسان"
+  },
+  "screenState": {
+    "errorTitle": "یہ لوڈ نہیں ہو سکا",
+    "staleCopy": "اس فون پر محفوظ آخری معلومات دکھائی جا رہی ہیں۔"
+  },
+  "select": {
+    "chooseOption": "ایک چنیں",
+    "loading": "لوڈ ہو رہا ہے…",
+    "noResults": "کچھ نہیں ملا",
+    "placeholder": "منتخب کریں...",
+    "search": "تلاش کریں",
+    "searchNamed": "{{label}} میں تلاش کریں",
+    "searchOptions": "فہرست میں تلاش کریں"
+  },
+  "sheet": {
+    "close": "بند کریں",
+    "closeNamed": "{{title}} بند کریں"
+  },
+  "specialization": {
+    "crop_management": "فصل کی دیکھ بھال",
+    "crop_nutrition": "فصل کی خوراک",
+    "fertilizer_management": "کھاد کا استعمال",
+    "general_agriculture": "عام زراعت",
+    "irrigation": "آبپاشی",
+    "pest_management": "کیڑوں کا انسداد",
+    "plant_diseases": "پودوں کی بیماریاں",
+    "soil_management": "زمین کی دیکھ بھال"
+  },
+  "spinner": {
+    "loading": "لوڈ ہو رہا ہے"
+  },
+  "statTile": {
+    "notAvailable": "دستیاب نہیں"
+  },
+  "status": {
+    "application": {
+      "approved": "منظور",
+      "pending": "جانچ جاری ہے",
+      "rejected": "منظور نہیں ہوا",
+      "suspended": "معطل"
+    },
+    "assessment": {
+      "additional_diagnosis": "اضافی تشخیص",
+      "agree": "اے آئی سے متفق",
+      "correct": "تشخیص درست کی گئی",
+      "request_information": "مزید معلومات درکار"
+    },
+    "consultation": {
+      "accepted": "قبول",
+      "cancelled": "منسوخ",
+      "closed": "بند",
+      "expired": "مدت ختم",
+      "in_progress": "جاری ہے",
+      "rejected": "انکار",
+      "requested": "درخواست بھیجی گئی",
+      "resolved": "حل ہو گیا"
+    },
+    "document": {
+      "added": "شامل ہو گیا",
+      "needed": "ضروری ہے",
+      "optional": "اختیاری"
+    },
+    "knowledge": {
+      "pending_review": "زرعی ماہر کی جانچ باقی ہے",
+      "reviewed": "جانچ ہو چکی"
+    },
+    "listing": {
+      "active": "فہرست میں",
+      "inactive": "چھپا ہوا",
+      "sold": "فروخت ہو گیا"
+    },
+    "movement": {
+      "DAMAGE": "نقصان",
+      "EXPIRY": "میعاد ختم",
+      "LOCAL_SALE": "مقامی فروخت",
+      "MANUAL_ADJUSTMENT": "ردوبدل",
+      "OTHER": "دیگر",
+      "PURCHASE": "خریداری",
+      "RESTOCK": "نیا اسٹاک",
+      "TRANSFER": "منتقلی",
+      "ZARAILINK_ORDER": "مارکیٹ کا آرڈر"
+    },
+    "order": {
+      "cancelled": "منسوخ",
+      "completed": "مکمل",
+      "confirmed": "تصدیق ہو گئی",
+      "dispatched": "روانہ کر دیا گیا",
+      "disputed": "تنازع",
+      "expired": "مدت ختم",
+      "payment_failed": "ادائیگی ناکام",
+      "pending": "زیرِ التوا",
+      "processing": "تیاری جاری ہے",
+      "ready": "روانگی کے لیے تیار",
+      "refunded": "خریدار کے حق میں فیصلہ",
+      "rejected": "مسترد"
+    },
+    "payment": {
+      "cancelled": "منسوخ",
+      "failed": "ادائیگی ناکام",
+      "pending": "ادائیگی کا انتظار",
+      "processing": "ادائیگی کی جانچ",
+      "refunded": "فروخت کنندہ نے رقم واپس کر دی",
+      "successful": "ادا ہو گیا"
+    },
+    "purchase": {
+      "cancelled": "منسوخ",
+      "draft": "مسودہ",
+      "received": "وصول ہو گیا"
+    },
+    "reconciliation": {
+      "balanced": "حساب پورا ہے",
+      "unbalanced": "حساب پورا نہیں"
+    },
+    "report": {
+      "dismissed": "خارج",
+      "investigating": "جانچ جاری ہے",
+      "open": "کھلی",
+      "resolved": "حل ہو گئی"
+    },
+    "stock": {
+      "in_stock": "اسٹاک میں موجود",
+      "low_stock": "اسٹاک کم ہے",
+      "out_of_stock": "اسٹاک ختم",
+      "unknown": "اسٹاک معلوم نہیں"
+    },
+    "sync": {
+      "applied": "لاگو ہو گیا",
+      "failed": "ناکام",
+      "skipped_duplicate": "پہلے ہی لاگو ہو چکا"
+    }
+  },
+  "stepper": {
+    "fewer": "ایک {{unit}} کم",
+    "more": "ایک {{unit}} زیادہ",
+    "number": "{{units}} کی تعداد",
+    "onlyInStock": "اسٹاک میں صرف {{amount}} {{unit}} ہیں",
+    "plural": "{{unit}}",
+    "typeHint": "تعداد لکھنے کا خانہ کھولتا ہے"
+  },
+  "steps": {
+    "spoken": "مرحلہ {{index}}، کل {{count}}، {{label}}، {{state}}"
+  },
+  "timeline": {
+    "cancelled": "منسوخ",
+    "completed": "مکمل",
+    "confirmed": "فروخت کنندہ نے تصدیق کی",
+    "dispatched": "فروخت کنندہ نے روانہ کیا",
+    "disputed": "تنازع کھولا گیا",
+    "expired": "مدت ختم",
+    "payment_failed": "ادائیگی ناکام",
+    "pending": "آرڈر دیا گیا",
+    "processing": "تیاری ہو رہی ہے",
+    "ready": "روانگی کے لیے تیار",
+    "refunded": "خریدار کے حق میں فیصلہ",
+    "rejected": "فروخت کنندہ نے مسترد کیا",
+    "spokenCurrent": "موجودہ مرحلہ",
+    "spokenDone": "مکمل",
+    "spokenTodo": "ابھی باقی"
+  },
+  "toast": {
+    "dismiss": "پیغام ہٹائیں"
+  },
+  "validation": {
+    "emailInvalid": "درست ای میل لکھیں، جیسے name@gmail.com",
+    "emailRequired": "اپنا ای میل لکھیں",
+    "nameCharacters": "ہندسے اور خاص نشان استعمال نہیں ہو سکتے",
+    "nameRequired": "اپنا پورا نام لکھیں",
+    "nameSpaces": "ناموں کے درمیان صرف ایک خالی جگہ رکھیں",
+    "nameTooLong": "زیادہ سے زیادہ {{count}} حروف استعمال کریں",
+    "passwordHelper": "کم از کم {{count}} حروف استعمال کریں، جن میں حروف اور ہندسے دونوں ہوں"
+  }
+}

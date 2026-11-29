@@ -5,16 +5,19 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, EmptyState, ListGroup, ListRow, ScreenScaffold } from '../../components';
 import { PROFILE_ROUTES } from '../../constants/routes';
+import { placeLabel } from '../../constants/locations';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
 import type { ProfileScreenProps } from '../../../navigation/stacks/ProfileNavigator';
 import { AccountSections } from '../components/AccountSections';
 import { useNameTitle } from '../../../hooks/useNameTitle';
+import { useProfileText } from '../i18n/translations';
 
 /** The Account tab (D3): who you are, what is on your profile, how the app looks and how you sign in, in one scrolling
  * list. A value that is missing is an invitation ("Add phone number") that opens the form, not a dash. */
 export function ViewProfileScreen({ navigation }: ProfileScreenProps<'ViewProfile'>) {
   const theme = useTheme();
+  const t = useProfileText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const profile = useAuthStore(state => state.profile);
   const email = useAuthStore(state => state.user?.email);
@@ -30,9 +33,9 @@ export function ViewProfileScreen({ navigation }: ProfileScreenProps<'ViewProfil
       <ScreenScaffold>
         <EmptyState
           icon={UserX}
-          title="Couldn't load your profile"
-          description="Check your connection, then try again."
-          actionLabel={retrying ? 'Trying again' : 'Try again'}
+          title={t('viewProfile.loadFailed')}
+          description={t('viewProfile.loadFailedHint')}
+          actionLabel={retrying ? t('viewProfile.retrying') : t('viewProfile.retry')}
           onAction={() => {
             if (retrying) return;
             setRetrying(true);
@@ -46,8 +49,9 @@ export function ViewProfileScreen({ navigation }: ProfileScreenProps<'ViewProfil
     );
   }
 
-  // The structured place from sign-up and Edit profile (A3b); the old free-text field only when none is set.
-  const place = [profile.village, profile.city, profile.province, profile.country].filter(Boolean).join(', ') || profile.location;
+  // The structured place from sign-up and Edit profile (A3b); the old free-text field only when none is set. The province
+  // and country read in the language shown, the typed village and city as typed (D21).
+  const place = placeLabel(profile) || profile.location;
   // Stored as +923001234567, read as 0300 1234567: the way the person writes it.
   const phone = profile.phone ? (parsePhoneNumberFromString(profile.phone)?.formatNational() ?? profile.phone) : null;
   // Opens the edit profile form.
@@ -61,7 +65,7 @@ export function ViewProfileScreen({ navigation }: ProfileScreenProps<'ViewProfil
     return (
       <ScreenScaffold>
         <ListGroup>
-          <ListRow title="Email" meta={email ?? 'Not available'} leading={icon(Mail)} />
+          <ListRow title={t('viewProfile.email')} meta={email ?? t('viewProfile.notAvailable')} leading={icon(Mail)} />
         </ListGroup>
         <AccountSections navigate={route => navigation.navigate(route)} />
       </ScreenScaffold>
@@ -72,17 +76,17 @@ export function ViewProfileScreen({ navigation }: ProfileScreenProps<'ViewProfil
     <ScreenScaffold>
       {/* D20: the photo, the name and the role are in the app bar; Edit profile opens the body. */}
       <View style={styles.header}>
-        <Button label="Edit profile" variant="quiet" size="sm" fullWidth={false} onPress={edit} />
+        <Button label={t('viewProfile.edit')} variant="quiet" size="sm" fullWidth={false} onPress={edit} />
       </View>
 
       <ListGroup>
-        <ListRow title="Email" meta={email ?? 'Not available'} leading={icon(Mail)} />
-        <ListRow title="Phone" meta={phone ?? 'Add phone number'} leading={icon(Phone)} onPress={edit} />
-        <ListRow title="Place" meta={place || 'Add your location'} leading={icon(MapPin)} onPress={edit} />
-        <ListRow title="Address" meta={profile.street ?? 'Add your address'} leading={icon(Home)} onPress={edit} />
+        <ListRow title={t('viewProfile.email')} meta={email ?? t('viewProfile.notAvailable')} leading={icon(Mail)} />
+        <ListRow title={t('viewProfile.phone')} meta={phone ?? t('viewProfile.addPhone')} leading={icon(Phone)} onPress={edit} />
+        <ListRow title={t('viewProfile.place')} meta={place || t('viewProfile.addPlace')} leading={icon(MapPin)} onPress={edit} />
+        <ListRow title={t('viewProfile.address')} meta={profile.street ?? t('viewProfile.addAddress')} leading={icon(Home)} onPress={edit} />
         {profile.role === 'dealer' ? (
           <ListRow
-            title="Business details"
+            title={t('viewProfile.businessDetails')}
             leading={icon(Building2)}
             onPress={() => navigation.navigate(PROFILE_ROUTES.BusinessDetails)}
           />

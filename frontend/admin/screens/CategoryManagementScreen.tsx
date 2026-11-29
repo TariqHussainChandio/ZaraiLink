@@ -1,11 +1,13 @@
-// Admin: add, rename and delete marketplace categories.
+// Admin: add, rename and delete marketplace categories, with the English and the Urdu name side by side (D21).
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import { Banner, Button, ListGroup, ListRow, QueryState, ScreenScaffold, Sheet, StickyActionBar, TextField } from '../../common/components';
-import { useCategories, type Category } from '../../common/marketplace';
 import { errorMessage } from '../../utils/errorMessage';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
-import { useDeleteCategory, useSaveCategory } from '../hooks/admin';
+import { UrduTextField } from '../components/UrduTextField';
+import { useAdminCategories, useDeleteCategory, useSaveCategory } from '../hooks/admin';
+import { useAdminText } from '../i18n/translations';
+import type { AdminCategory } from '../types/categories';
 
 // The machine name of a new category, made from its name: "Farm tools" becomes "farm-tools". Nobody types it (AD-15); it
 // is not changed when a category is renamed, because listings and links may already use it.
@@ -17,15 +19,25 @@ function slugFrom(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** The marketplace categories (SRDS §8). Every change is audited by the API (BR-15). */
+// The API's limit on the Urdu name (CategoryInput, backend/app/common/marketplace/schemas.py); the field stops there.
+const MAX_NAME = 120;
+
+/**
+ * The marketplace categories (SRDS §8). Every change is audited by the API (BR-15), an Urdu name too. The list and the
+ * editor read the raw admin list (/marketplace/admin/categories), never the marketplace's translated one: Rename is
+ * filled from the English `name` as stored, so an Urdu console can never save an Urdu name into the English column. The
+ * Urdu name is optional; left empty, the marketplace shows the English name to Urdu readers (D21 fallback).
+ */
 export function CategoryManagementScreen() {
-  const query = useCategories();
-  const { data: categories = [], refetch } = query;
+  const t = useAdminText();
+  const query = useAdminCategories();
+  const { rows: categories, refetch } = query;
   const saveCategory = useSaveCategory();
   const removeCategory = useDeleteCategory();
-  const [selected, setSelected] = useState<Category | null>(null);
-  const [editing, setEditing] = useState<Category | 'new' | null>(null);
+  const [selected, setSelected] = useState<AdminCategory | null>(null);
+  const [editing, setEditing] = useState<AdminCategory | 'new' | null>(null);
   const [name, setName] = useState('');
+  const [nameUr, setNameUr] = useState('');
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -37,10 +49,11 @@ export function CategoryManagementScreen() {
     }, [refetch]),
   );
 
-  // Opens the editor for a new category or an existing one.
-  const openEditor = (category: Category | 'new') => {
+  // Opens the editor for a new category or an existing one, filled from the raw names.
+  const openEditor = (category: AdminCategory | 'new') => {
     setSelected(null);
     setName(category === 'new' ? '' : category.name);
+    setNameUr(category === 'new' ? '' : (category.name_ur ?? ''));
     setNameError(undefined);
     setFailure(null);
     setEditing(category);
@@ -49,14 +62,15 @@ export function CategoryManagementScreen() {
   // Validates and saves the category being edited.
   const save = async () => {
     const trimmed = name.trim();
+    const trimmedUr = nameUr.trim();
     if (trimmed.length < 2) {
-      setNameError('Give the category a name of at least 2 letters');
+      setNameError(t('categories.nameTooShort'));
       return;
     }
     const current = editing;
     const slug = current && current !== 'new' ? current.slug : slugFrom(trimmed);
     if (!slug) {
-      setNameError('Use letters or numbers in the name');
+      setNameError(t('categories.nameNeedsLetters'));
       return;
     }
     setNameError(undefined);
@@ -65,7 +79,8 @@ export function CategoryManagementScreen() {
     try {
       await saveCategory.mutateAsync({
         id: current && current !== 'new' ? current.id : undefined,
-        input: { name: trimmed, slug, icon: current && current !== 'new' ? current.icon : null },
+        // An empty Urdu name is sent as null: "not translated", which falls back to the English.
+        input: { name: trimmed, name_ur: trimmedUr || null, slug, icon: current && current !== 'new' ? current.icon : null },
       });
       setEditing(null);
     } catch (error) {
@@ -76,15 +91,15 @@ export function CategoryManagementScreen() {
   };
 
   // Asks the admin to confirm deleting a category.
-  const askDelete = (category: Category) => {
+  const askDelete = (category: AdminCategory) => {
     setSelected(null);
     setAction({
-      title: `Delete ${category.name}?`,
-      message: `"${category.name}" is removed from the category list. This cannot be undone.`,
-      confirmLabel: `Delete ${category.name}`,
+      title: t('categories.deleteTitle', { name: category.name }),
+      message: t('categories.deleteMessage', { name: category.name }),
+      confirmLabel: t('categories.deleteConfirm', { name: category.name }),
       destructive: true,
       run: () => removeCategory.mutateAsync(category.id),
-      done: `${category.name} deleted`,
+      done: t('categories.deleted', { name: category.name }),
     });
   };
 
@@ -95,40 +110,64 @@ export function CategoryManagementScreen() {
         refreshing={query.isRefetching}
         footer={
           <StickyActionBar>
-            <Button label="Add a category" size="lg" onPress={() => openEditor('new')} />
+            <Button label={t('categories.add')} size="lg" onPress={() => openEditor('new')} />
           </StickyActionBar>
         }
       >
         <QueryState
           query={query}
-          failureTitle="Couldn't load categories"
+          failureTitle={t('categories.failed')}
           isEmpty={categories.length === 0}
-          empty={{ title: 'No categories yet', description: 'Add the first marketplace category.' }}
+          empty={{ title: t('categories.emptyTitle'), description: t('categories.emptyHint') }}
         >
           <ListGroup>
             {categories.map(category => (
-              <ListRow key={category.id} title={category.name} onPress={() => setSelected(category)} />
+              <ListRow
+                key={category.id}
+                title={category.name}
+                meta={category.name_ur ?? t('categories.noUrdu')}
+                onPress={() => setSelected(category)}
+              />
             ))}
           </ListGroup>
         </QueryState>
       </ScreenScaffold>
 
-      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected?.name ?? 'Category'}>
+      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected?.name ?? t('categories.category')}>
         <ListGroup>
-          <ListRow title="Rename category" onPress={() => selected && openEditor(selected)} />
-          <ListRow title={`Delete ${selected?.name ?? 'category'}`} onPress={() => selected && askDelete(selected)} />
+          <ListRow title={t('categories.rename')} onPress={() => selected && openEditor(selected)} />
+          <ListRow
+            title={t('categories.deleteConfirm', { name: selected?.name ?? t('categories.category') })}
+            onPress={() => selected && askDelete(selected)}
+          />
         </ListGroup>
       </Sheet>
 
       <Sheet
         visible={editing !== null}
         onClose={() => !saving && setEditing(null)}
-        title={editing === 'new' ? 'New category' : 'Rename category'}
-        footer={<Button label={editing === 'new' ? 'Add category' : 'Save category'} size="lg" loading={saving} onPress={save} />}
+        title={editing === 'new' ? t('categories.newTitle') : t('categories.rename')}
+        footer={<Button label={editing === 'new' ? t('categories.addConfirm') : t('categories.save')} size="lg" loading={saving} onPress={save} />}
       >
-        <TextField label="Name" placeholder="Seeds" value={name} onChangeText={setName} error={nameError} editable={!saving} />
+        <TextField
+          label={t('categories.nameEn')}
+          placeholder={t('categories.namePlaceholder')}
+          value={name}
+          onChangeText={setName}
+          error={nameError}
+          editable={!saving}
+        />
+        <UrduTextField
+          label={t('categories.nameUr')}
+          placeholder={t('categories.nameUrPlaceholder')}
+          helper={t('categories.nameUrHelper')}
+          value={nameUr}
+          onChangeText={setNameUr}
+          editable={!saving}
+          maxLength={MAX_NAME}
+        />
         {failure ? (
-          <Banner tone="danger" title="Couldn't save the category">
+          <Banner tone="danger" title={t('categories.saveFailed')}>
             {failure}
           </Banner>
         ) : null}

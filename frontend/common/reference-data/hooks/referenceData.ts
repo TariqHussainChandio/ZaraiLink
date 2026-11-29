@@ -1,4 +1,5 @@
 // React Query hooks for reference data (units, currencies) and the admin editor.
+import { useCallback, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createRefDataRow,
@@ -18,6 +19,19 @@ const REFERENCE_STALE_TIME = 24 * 60 * 60 * 1000;
 // Loads the measurement units, cached for a day.
 export function useUnits() {
   return useQuery({ queryKey: queryKeys.referenceData.units(), queryFn: fetchUnits, staleTime: REFERENCE_STALE_TIME });
+}
+
+/**
+ * A stored unit code ("bag") as the reader's label ("بوری" in Urdu, "Bag" in English), D21: a unit is a system option,
+ * so a listing stores its code and every screen shows the label in the language shown, read from `useUnits()`, which
+ * the API already answers in the request's language. A code the list does not hold (one saved before the list
+ * existed, such as "40kg bag") shows as it was saved, and so does every unit while the list is still loading. Only the
+ * label changes: the code a form saves or sends stays the code.
+ */
+export function useUnitLabel(): (code: string | null | undefined) => string {
+  const { data: units } = useUnits();
+  const labels = useMemo(() => new Map((units ?? []).map(unit => [unit.code, unit.label])), [units]);
+  return useCallback((code: string | null | undefined) => (code ? (labels.get(code) ?? code) : ''), [labels]);
 }
 
 /** The raw rows of one reference table, for the admin editor. */

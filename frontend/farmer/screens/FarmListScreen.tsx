@@ -9,9 +9,11 @@ import type { HomeScreenProps } from '../../navigation/stacks/HomeNavigator';
 import { useAuthStore } from '../../state/authStore';
 import { formatArea } from '../constants/forms';
 import { useFarms } from '../hooks/farmer';
+import { useFarmerText } from '../i18n/translations';
 
 /** The farmer's farms (FA-21): each opens a summary with its crops, and "Add farm" is a real button, not a floating one. */
 export function FarmListScreen({ navigation }: HomeScreenProps<'FarmList'>) {
+  const t = useFarmerText();
   const userId = useAuthStore(state => state.user?.id);
   const query = useFarms(!!userId);
   const { data: units = [] } = useUnits();
@@ -35,20 +37,20 @@ export function FarmListScreen({ navigation }: HomeScreenProps<'FarmList'>) {
       footer={
         farms && farms.length > 0 ? (
           <StickyActionBar>
-            <Button label="Add farm" size="lg" icon={Plus} onPress={addFarm} />
+            <Button label={t('farmList.add')} size="lg" icon={Plus} onPress={addFarm} />
           </StickyActionBar>
         ) : undefined
       }
     >
       <QueryState
         query={query}
-        failureTitle="Couldn't load your farms"
+        failureTitle={t('farmList.loadFailed')}
         isEmpty={farms?.length === 0}
         empty={{
           icon: Tractor,
-          title: 'No farms yet',
-          description: 'Add your farm to record its crops and get advice for them.',
-          actionLabel: 'Add farm',
+          title: t('farmList.emptyTitle'),
+          description: t('farmList.emptyDescription'),
+          actionLabel: t('farmList.add'),
           onAction: addFarm,
         }}
       >
@@ -57,7 +59,7 @@ export function FarmListScreen({ navigation }: HomeScreenProps<'FarmList'>) {
             <ListRow
               key={farm.id}
               title={farm.name}
-              meta={[farm.location?.city, formatArea(farm.area, farm.land_unit, units) ?? 'Area not set'].filter(Boolean).join(' · ')}
+              meta={[farm.location?.city, formatArea(farm.area, farm.land_unit, units, t) ?? t('farmList.areaNotSet')].filter(Boolean).join(' · ')}
               onPress={() => navigation.navigate(HOME_ROUTES.FarmDetail, { farmId: farm.id })}
             />
           ))}

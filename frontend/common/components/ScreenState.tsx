@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useNetworkStore } from '../../state/networkStore';
 import { type Theme, useTheme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
+import { useCommonText } from '../../config/commonText';
 import { Banner } from './Banner';
 import { EmptyState } from './EmptyState';
 import { SkeletonList } from './Skeleton';
@@ -44,8 +45,6 @@ export interface ScreenStateProps<T> {
   children?: (data: T) => React.ReactNode;
 }
 
-const DEFAULT_ERROR_TITLE = "Couldn't load this";
-
 // Default empty check: an empty array counts as no data.
 function defaultIsEmpty(data: unknown): boolean {
   return Array.isArray(data) && data.length === 0;
@@ -78,12 +77,14 @@ export function ScreenState<T>({
   skeleton,
   isEmpty = defaultIsEmpty,
   empty,
-  errorTitle = DEFAULT_ERROR_TITLE,
+  errorTitle: errorTitleProp,
   children,
 }: ScreenStateProps<T>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const isOffline = useNetworkStore(state => state.isOffline);
+  const t = useCommonText();
+  const errorTitle = errorTitleProp ?? t('screenState.errorTitle');
   const {
     data,
     isPending,
@@ -106,7 +107,7 @@ export function ScreenState<T>({
           <Banner
             tone="danger"
             title={errorTitle}
-            actionLabel="Retry"
+            actionLabel={t('button.retry')}
             onAction={retry}
           >
             {errorMessage(error)}
@@ -133,10 +134,10 @@ export function ScreenState<T>({
         <Banner
           tone="danger"
           title={errorTitle}
-          actionLabel={isFetching ? undefined : 'Retry'}
+          actionLabel={isFetching ? undefined : t('button.retry')}
           onAction={retry}
         >
-          Showing the last copy saved on this phone.
+          {t('screenState.staleCopy')}
         </Banner>
       </View>
       {content}

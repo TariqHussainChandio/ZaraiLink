@@ -4,11 +4,13 @@ import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, StatusBadge } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationWithRelations } from '../../../expert';
 import { formatAgo } from '../../../utils/dates';
 import { AiSuggestionBlock, type AiSuggestion } from './AiSuggestionBlock';
 import { PriorityBadge } from './PriorityBadge';
 import { isActiveStatus } from '../utils/requests';
+import { cropLabel } from '../../constants/crops';
 
 // Props for CaseSummaryCard.
 export interface CaseSummaryCardProps {
@@ -27,8 +29,9 @@ export interface CaseSummaryCardProps {
 export function CaseSummaryCard({ consultation, counterpartyName, photoUrls, onOpenPhoto, ai }: CaseSummaryCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const [open, setOpen] = useState(true);
-  const requesterName = consultation.user?.full_name || 'The requester';
+  const requesterName = consultation.user?.full_name || t('shared.theRequester');
   const total = consultation.images.length;
   const Chevron = open ? ChevronUp : ChevronDown;
 
@@ -37,9 +40,9 @@ export function CaseSummaryCard({ consultation, counterpartyName, photoUrls, onO
       <Pressable
         onPress={() => setOpen(value => !value)}
         accessibilityRole="button"
-        accessibilityLabel={`${consultation.subject}, case details`}
+        accessibilityLabel={t('caseCard.label', { subject: consultation.subject })}
         accessibilityState={{ expanded: open }}
-        accessibilityHint={open ? 'Hides the details' : 'Shows the details'}
+        accessibilityHint={open ? t('caseCard.hide') : t('caseCard.show')}
         android_ripple={{ color: theme.colors.ripple }}
         style={styles.header}
       >
@@ -57,11 +60,11 @@ export function CaseSummaryCard({ consultation, counterpartyName, photoUrls, onO
       {open ? (
         <View style={styles.details}>
           <Text style={styles.meta}>
-            {`With ${counterpartyName}${consultation.crop ? ` · ${consultation.crop.name}` : ''}`}
+            {consultation.crop ? t('caseCard.withCrop', { name: counterpartyName, crop: cropLabel(consultation.crop.name) }) : t('caseCard.with', { name: counterpartyName })}
           </Text>
           {consultation.problem_description ? (
             <View style={styles.block}>
-              <Text style={styles.blockLabel}>{`${requesterName}'s description`}</Text>
+              <Text style={styles.blockLabel}>{t('caseCard.description', { name: requesterName })}</Text>
               <Text style={styles.problem}>{consultation.problem_description}</Text>
             </View>
           ) : null}
@@ -73,8 +76,8 @@ export function CaseSummaryCard({ consultation, counterpartyName, photoUrls, onO
                     key={url}
                     onPress={() => onOpenPhoto(index)}
                     accessibilityRole="imagebutton"
-                    accessibilityLabel={`Photo ${index + 1} of ${total} from ${requesterName}`}
-                    accessibilityHint="Opens the photo full screen"
+                    accessibilityLabel={t('shared.photoOfFrom', { number: index + 1, count: total, name: requesterName })}
+                    accessibilityHint={t('shared.photoHint')}
                   >
                     <Image source={{ uri: url }} style={styles.photo} />
                   </Pressable>

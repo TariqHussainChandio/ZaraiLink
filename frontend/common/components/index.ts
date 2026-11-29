@@ -13,6 +13,7 @@ export * from './EmptyState';
 export * from './ErrorBoundary';
 export * from './FormCard';
 export * from './ListRow';
+export * from './directionalIcons';
 export * from './LocationPicker';
 export * from './OfflineBanner';
 export * from './OrderTimeline';

@@ -5,6 +5,7 @@ import { Banner, Button, Chip, Sheet, TextField, useToast } from '../../componen
 import { statusMeta } from '../../constants/status';
 import { useCreateConsultationAssessment } from '../hooks/consultations';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import { errorMessage } from '../../../utils/errorMessage';
 import { VERDICTS_NEEDING_DIAGNOSIS, type AssessmentVerdict } from '../types/consultations';
 
@@ -22,6 +23,7 @@ interface AddAssessmentSheetProps {
 export function AddAssessmentSheet({ consultationId, visible, onClose }: AddAssessmentSheetProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const create = useCreateConsultationAssessment(consultationId);
   const toast = useToast();
   const [verdict, setVerdict] = useState<AssessmentVerdict | null>(null);
@@ -53,13 +55,13 @@ export function AddAssessmentSheet({ consultationId, visible, onClose }: AddAsse
   const onSubmit = async () => {
     setSubmitError(null);
     if (!verdict) {
-      setVerdictError('Choose a verdict');
+      setVerdictError(t('assessmentSheet.chooseVerdict'));
       return;
     }
     const trimmedDiagnosis = diagnosis.trim();
     // Mirrors the server's 422 for these verdicts, so the expert is told before a round trip.
     if (needsDiagnosis && !trimmedDiagnosis) {
-      setDiagnosisError('Enter your diagnosis');
+      setDiagnosisError(t('assessmentSheet.enterDiagnosis'));
       return;
     }
     try {
@@ -69,15 +71,15 @@ export function AddAssessmentSheet({ consultationId, visible, onClose }: AddAsse
         recommendations: recommendations.trim() || null,
       });
       close();
-      toast.success('Assessment saved');
+      toast.success(t('assessmentSheet.saved'));
     } catch (error) {
       setSubmitError(errorMessage(error));
     }
   };
 
   return (
-    <Sheet visible={visible} onClose={close} title="Add assessment">
-      <Text style={styles.label}>Your verdict on the AI result</Text>
+    <Sheet visible={visible} onClose={close} title={t('assessmentSheet.title')}>
+      <Text style={styles.label}>{t('assessmentSheet.verdictLabel')}</Text>
       <View style={styles.verdicts} accessibilityRole="radiogroup">
         {VERDICTS.map(option => (
           <Chip
@@ -99,7 +101,7 @@ export function AddAssessmentSheet({ consultationId, visible, onClose }: AddAsse
       ) : null}
 
       <TextField
-        label="Diagnosis"
+        label={t('shared.diagnosis')}
         optional={!needsDiagnosis}
         value={diagnosis}
         onChangeText={text => {
@@ -111,7 +113,7 @@ export function AddAssessmentSheet({ consultationId, visible, onClose }: AddAsse
         numberOfLines={3}
       />
       <TextField
-        label="Recommendations"
+        label={t('shared.recommendations')}
         optional
         value={recommendations}
         onChangeText={setRecommendations}
@@ -121,13 +123,13 @@ export function AddAssessmentSheet({ consultationId, visible, onClose }: AddAsse
 
       {submitError ? (
         <View style={styles.banner}>
-          <Banner tone="danger" title="Could not save the assessment">
+          <Banner tone="danger" title={t('assessmentSheet.failed')}>
             {submitError}
           </Banner>
         </View>
       ) : null}
 
-      <Button label="Save assessment" loading={create.isPending} onPress={onSubmit} />
+      <Button label={t('assessmentSheet.save')} loading={create.isPending} onPress={onSubmit} />
     </Sheet>
   );
 }

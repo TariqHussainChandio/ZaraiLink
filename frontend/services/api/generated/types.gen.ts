@@ -164,6 +164,40 @@ export type AdminCancelOrderRequest = {
 };
 
 /**
+ * AdminCategory
+ *
+ * A category as the admin's edit form reads it (D21 amendment): both names untranslated, side by side, so the
+ * Rename field is never filled from a translated read. Admin routes only; public reads keep `Category`, with no
+ * `name_ur`.
+ */
+export type AdminCategory = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Icon
+     */
+    icon?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Name Ur
+     */
+    name_ur?: string | null;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
  * AdminQueues
  *
  * What waits for the admin (SRDS §14), from admin_queue_counts(): submitted dealer and expert applications, open or
@@ -190,6 +224,56 @@ export type AdminQueues = {
      * Stale Consultations
      */
     stale_consultations: number;
+};
+
+/**
+ * AdminRequiredDocument
+ *
+ * A required-document entry as the admin edits it: the English and the Urdu text side by side, raw (D21). The
+ * applicant's read (`RequiredDocument`) carries one language, picked by the request; the admin's edit form needs both,
+ * so this read is never translated. A null Urdu value means "not translated yet": the applicant sees the English.
+ */
+export type AdminRequiredDocument = {
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Description Ur
+     */
+    description_ur?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Required
+     */
+    is_required: boolean;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Label Ur
+     */
+    label_ur?: string | null;
+    /**
+     * Role
+     */
+    role: 'dealer' | 'expert';
+    /**
+     * Sort Order
+     */
+    sort_order: number;
 };
 
 /**
@@ -553,6 +637,10 @@ export type CategoryInput = {
      */
     name: string;
     /**
+     * Name Ur
+     */
+    name_ur?: string | null;
+    /**
      * Slug
      */
     slug: string;
@@ -588,6 +676,10 @@ export type CategoryUpdateInput = {
      * Name
      */
     name?: string | null;
+    /**
+     * Name Ur
+     */
+    name_ur?: string | null;
     /**
      * Slug
      */
@@ -1150,6 +1242,32 @@ export type Currency = {
 };
 
 /**
+ * CurrencyRow
+ */
+export type CurrencyRow = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Name Ur
+     */
+    name_ur?: string | null;
+    /**
+     * Symbol
+     */
+    symbol: string;
+};
+
+/**
  * Dashboard
  *
  * SRDS §18: the figures, the recent activity, the alerts and the stock trend.
@@ -1566,12 +1684,20 @@ export type DiseaseKnowledge = {
 
 /**
  * DiseaseKnowledgeEntry
+ *
+ * One disease knowledge entry with both languages raw, each with its own review state (D21, BR-13). The Urdu text
+ * is a translation an agronomist signs off on its own, so `review_status_ur` is independent of `review_status`. A
+ * null Urdu value means "not translated yet", and the farmer's report falls back to the English.
  */
 export type DiseaseKnowledgeEntry = {
     /**
      * Advisory
      */
     advisory: string;
+    /**
+     * Advisory Ur
+     */
+    advisory_ur?: string | null;
     /**
      * Class Label
      */
@@ -1581,9 +1707,17 @@ export type DiseaseKnowledgeEntry = {
      */
     crop: string;
     /**
+     * Crop Ur
+     */
+    crop_ur?: string | null;
+    /**
      * Disease
      */
     disease: string;
+    /**
+     * Disease Ur
+     */
+    disease_ur?: string | null;
     /**
      * Is Healthy
      */
@@ -1593,9 +1727,17 @@ export type DiseaseKnowledgeEntry = {
      */
     precautions: Array<string>;
     /**
+     * Precautions Ur
+     */
+    precautions_ur?: Array<string>;
+    /**
      * Review Status
      */
     review_status: 'pending_review' | 'reviewed';
+    /**
+     * Review Status Ur
+     */
+    review_status_ur?: 'pending_review' | 'reviewed';
     /**
      * Reviewed At
      */
@@ -1609,9 +1751,17 @@ export type DiseaseKnowledgeEntry = {
      */
     symptoms: Array<string>;
     /**
+     * Symptoms Ur
+     */
+    symptoms_ur?: Array<string>;
+    /**
      * Treatment
      */
     treatment: Array<string>;
+    /**
+     * Treatment Ur
+     */
+    treatment_ur?: Array<string>;
     /**
      * Updated At
      */
@@ -1622,7 +1772,10 @@ export type DiseaseKnowledgeEntry = {
  * DiseaseKnowledgeUpdate
  *
  * An admin's edit of one entry. class_label is the model's own label and is_healthy follows from it, so neither
- * is editable; review fields change only through the review route.
+ * is editable; the review states (`review_status`, `review_status_ur`) change only through the two review routes.
+ *
+ * The Urdu fields keep the English limits (the C1 checks, 20261126080000). A null Urdu text field clears that
+ * translation, and an empty Urdu list clears a list, so the report falls back to the English again.
  */
 export type DiseaseKnowledgeUpdate = {
     /**
@@ -1630,25 +1783,49 @@ export type DiseaseKnowledgeUpdate = {
      */
     advisory?: string | null;
     /**
+     * Advisory Ur
+     */
+    advisory_ur?: string | null;
+    /**
      * Crop
      */
     crop?: string | null;
+    /**
+     * Crop Ur
+     */
+    crop_ur?: string | null;
     /**
      * Disease
      */
     disease?: string | null;
     /**
+     * Disease Ur
+     */
+    disease_ur?: string | null;
+    /**
      * Precautions
      */
     precautions?: Array<string> | null;
+    /**
+     * Precautions Ur
+     */
+    precautions_ur?: Array<string> | null;
     /**
      * Symptoms
      */
     symptoms?: Array<string> | null;
     /**
+     * Symptoms Ur
+     */
+    symptoms_ur?: Array<string> | null;
+    /**
      * Treatment
      */
     treatment?: Array<string> | null;
+    /**
+     * Treatment Ur
+     */
+    treatment_ur?: Array<string> | null;
 };
 
 /**
@@ -4022,6 +4199,10 @@ export type ProfileUpdateRequest = {
      */
     phone?: string | null;
     /**
+     * Preferred Language
+     */
+    preferred_language?: 'en' | 'ur';
+    /**
      * Province
      */
     province?: string | null;
@@ -4414,6 +4595,10 @@ export type RequiredDocumentInput = {
      */
     description?: string | null;
     /**
+     * Description Ur
+     */
+    description_ur?: string | null;
+    /**
      * Is Required
      */
     is_required?: boolean;
@@ -4421,6 +4606,10 @@ export type RequiredDocumentInput = {
      * Label
      */
     label: string;
+    /**
+     * Label Ur
+     */
+    label_ur?: string | null;
     /**
      * Role
      */
@@ -4464,6 +4653,10 @@ export type RequiredDocumentUpdate = {
      */
     description?: string | null;
     /**
+     * Description Ur
+     */
+    description_ur?: string | null;
+    /**
      * Is Required
      */
     is_required?: boolean | null;
@@ -4471,6 +4664,10 @@ export type RequiredDocumentUpdate = {
      * Label
      */
     label?: string | null;
+    /**
+     * Label Ur
+     */
+    label_ur?: string | null;
     /**
      * Sort Order
      */
@@ -5237,6 +5434,32 @@ export type Unit = {
      * Label
      */
     label: string;
+};
+
+/**
+ * UnitRow
+ */
+export type UnitRow = {
+    /**
+     * Applies To
+     */
+    applies_to?: string | null;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Label Ur
+     */
+    label_ur?: string | null;
 };
 
 /**
@@ -6112,6 +6335,40 @@ export type AdminReviewDiseaseKnowledgeResponses = {
 
 export type AdminReviewDiseaseKnowledgeResponse = AdminReviewDiseaseKnowledgeResponses[keyof AdminReviewDiseaseKnowledgeResponses];
 
+export type AdminReviewDiseaseKnowledgeUrduData = {
+    body?: never;
+    path: {
+        /**
+         * Class Label
+         */
+        class_label: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/disease-knowledge/{class_label}/review-urdu';
+};
+
+export type AdminReviewDiseaseKnowledgeUrduErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type AdminReviewDiseaseKnowledgeUrduError = AdminReviewDiseaseKnowledgeUrduErrors[keyof AdminReviewDiseaseKnowledgeUrduErrors];
+
+export type AdminReviewDiseaseKnowledgeUrduResponses = {
+    /**
+     * Successful Response
+     */
+    200: DiseaseKnowledgeEntry;
+};
+
+export type AdminReviewDiseaseKnowledgeUrduResponse = AdminReviewDiseaseKnowledgeUrduResponses[keyof AdminReviewDiseaseKnowledgeUrduResponses];
+
 export type AdminListAllOrdersData = {
     body?: never;
     path?: never;
@@ -6357,7 +6614,7 @@ export type AdminListRequiredDocumentsResponses = {
      *
      * Successful Response
      */
-    200: Array<RequiredDocument>;
+    200: Array<AdminRequiredDocument>;
 };
 
 export type AdminListRequiredDocumentsResponse = AdminListRequiredDocumentsResponses[keyof AdminListRequiredDocumentsResponses];
@@ -6386,7 +6643,7 @@ export type AdminCreateRequiredDocumentResponses = {
     /**
      * Successful Response
      */
-    201: RequiredDocument;
+    201: AdminRequiredDocument;
 };
 
 export type AdminCreateRequiredDocumentResponse = AdminCreateRequiredDocumentResponses[keyof AdminCreateRequiredDocumentResponses];
@@ -6420,7 +6677,7 @@ export type AdminUpdateRequiredDocumentResponses = {
     /**
      * Successful Response
      */
-    200: RequiredDocument;
+    200: AdminRequiredDocument;
 };
 
 export type AdminUpdateRequiredDocumentResponse = AdminUpdateRequiredDocumentResponses[keyof AdminUpdateRequiredDocumentResponses];
@@ -10546,6 +10803,46 @@ export type InventoryPostSyncRetryResponses = {
 
 export type InventoryPostSyncRetryResponse = InventoryPostSyncRetryResponses[keyof InventoryPostSyncRetryResponses];
 
+export type MarketplaceListCategoriesForAdminData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/marketplace/admin/categories';
+};
+
+export type MarketplaceListCategoriesForAdminErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceListCategoriesForAdminError = MarketplaceListCategoriesForAdminErrors[keyof MarketplaceListCategoriesForAdminErrors];
+
+export type MarketplaceListCategoriesForAdminResponses = {
+    /**
+     * Response Marketplace List Categories For Admin
+     *
+     * Successful Response
+     */
+    200: Array<AdminCategory>;
+};
+
+export type MarketplaceListCategoriesForAdminResponse = MarketplaceListCategoriesForAdminResponses[keyof MarketplaceListCategoriesForAdminResponses];
+
 export type MarketplaceListCategoriesData = {
     body?: never;
     path?: never;
@@ -10610,7 +10907,7 @@ export type MarketplaceCreateCategoryResponses = {
     /**
      * Successful Response
      */
-    200: Category;
+    200: AdminCategory;
 };
 
 export type MarketplaceCreateCategoryResponse = MarketplaceCreateCategoryResponses[keyof MarketplaceCreateCategoryResponses];
@@ -10678,7 +10975,7 @@ export type MarketplaceUpdateCategoryResponses = {
     /**
      * Successful Response
      */
-    200: Category;
+    200: AdminCategory;
 };
 
 export type MarketplaceUpdateCategoryResponse = MarketplaceUpdateCategoryResponses[keyof MarketplaceUpdateCategoryResponses];
@@ -12128,7 +12425,7 @@ export type ReferenceDataListRowsResponses = {
      *
      * Successful Response
      */
-    200: Array<Currency | Unit>;
+    200: Array<CurrencyRow | UnitRow>;
 };
 
 export type ReferenceDataListRowsResponse = ReferenceDataListRowsResponses[keyof ReferenceDataListRowsResponses];
@@ -12169,7 +12466,7 @@ export type ReferenceDataCreateRowResponses = {
      *
      * Successful Response
      */
-    201: Currency | Unit;
+    201: CurrencyRow | UnitRow;
 };
 
 export type ReferenceDataCreateRowResponse = ReferenceDataCreateRowResponses[keyof ReferenceDataCreateRowResponses];

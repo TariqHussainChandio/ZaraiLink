@@ -7,10 +7,12 @@ import { Badge, Button, EmptyState, ListRow, ScreenState } from '../../common/co
 import { type Theme, useTheme } from '../../theme';
 import { makeScreenStyles } from '../components/screenStyles';
 import { useSuppliers } from '../hooks/inventory';
+import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
 /** The dealer's suppliers (SRDS §23). */
 export function SupplierListScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Suppliers>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const result = useSuppliers();
@@ -25,22 +27,22 @@ export function SupplierListScreen({ navigation }: InventoryScreenProps<typeof I
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Button label="Add supplier" icon={Plus} onPress={() => navigation.navigate(INVENTORY_ROUTES.SupplierForm, {})} />
+            <Button label={t('supplierList.add')} icon={Plus} onPress={() => navigation.navigate(INVENTORY_ROUTES.SupplierForm, {})} />
           </View>
         }
         renderItem={({ item: supplier }) => (
           <ListRow
             title={supplier.name}
             meta={[supplier.contact, supplier.products_supplied].filter(Boolean).join(' · ') || undefined}
-            trailing={supplier.is_active ? undefined : <Badge label="Inactive" size="sm" />}
+            trailing={supplier.is_active ? undefined : <Badge label={t('shared.inactive')} size="sm" />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.SupplierForm, { supplierId: supplier.id })}
           />
         )}
         ListEmptyComponent={
           data ? (
-            <EmptyState icon={Truck} title="No suppliers yet" description="Add who you buy from to record purchases." />
+            <EmptyState icon={Truck} title={t('supplierList.emptyTitle')} description={t('supplierList.emptyDescription')} />
           ) : (
-            <ScreenState query={result} errorTitle="Couldn't load your suppliers" />
+            <ScreenState query={result} errorTitle={t('supplierList.error')} />
           )
         }
       />

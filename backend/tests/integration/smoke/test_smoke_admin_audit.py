@@ -75,6 +75,8 @@ COVERED = {
     # Audited by the table's own trigger (audit_disease_knowledge) as "AI Configuration Changed".
     ("PATCH", "/api/v1/admin/disease-knowledge/{class_label}"),  # ai_configuration_changed (edit)
     ("POST", "/api/v1/admin/disease-knowledge/{class_label}/review"),  # ai_configuration_changed (review)
+    # D21: the Urdu advice is signed off on its own; the same trigger audits it (an "edit" of review_status_ur).
+    ("POST", "/api/v1/admin/disease-knowledge/{class_label}/review-urdu"),  # ai_configuration_changed
 }
 NOT_AUDITED: dict[tuple[str, str], str] = {}
 
@@ -288,6 +290,30 @@ def test_reference_data_writes_are_audited(world, api_client):
         assert api_client("DELETE", path, world.admin.token).status_code == 204
 
 
+def test_an_urdu_unit_label_edit_is_audited_and_a_non_admin_is_refused(world, api_client):
+    # D21 amendment: the admin editor writes `label_ur`; the same trigger records it as a changed column (BR-15).
+    created = api_client(
+        "POST",
+        "/api/v1/reference-data/units/rows",
+        world.admin.token,
+        json={"code": f"aud-{uuid.uuid4().hex[:6]}", "label": "Audit", "label_ur": "آڈٹ"},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["label_ur"] == "آڈٹ"
+    row_id = created.json()["id"]
+    path = f"/api/v1/reference-data/units/rows/{row_id}"
+    with _one_audit_row(world.admin.id, "reference_data_changed", _rows_for_target(row_id), change="update") as row:
+        assert _patch(api_client, world, path, label_ur="آڈٹ دوم").status_code == 204
+    assert row["previous_state"] == {"label_ur": "آڈٹ"}, row
+    assert row["new_state"] == {"label_ur": "آڈٹ دوم"}, row
+    with _no_audit_row(_rows_for_target(row_id)):
+        refused = api_client("PATCH", path, world.buyer.token, json={"label_ur": "نہیں"})
+        assert refused.status_code == 403, refused.text
+    rows = api_client("GET", "/api/v1/reference-data/units/rows?limit=100", world.admin.token).json()
+    assert [r["label_ur"] for r in rows if r["id"] == row_id] == ["آڈٹ دوم"]
+    assert api_client("DELETE", path, world.admin.token).status_code == 204
+
+
 def test_category_writes_and_listing_moderation_are_audited(world, api_client):
     slug = f"aud-{uuid.uuid4().hex[:8]}"
     created = api_client(
@@ -315,6 +341,49 @@ def test_category_writes_and_listing_moderation_are_audited(world, api_client):
             assert status.status_code == 204, status.text
         assert row["previous_state"] == {"status": was}
         assert row["new_state"] == {"status": to}
+
+
+def test_an_urdu_category_name_edit_is_audited_and_only_the_admin_makes_it(world, api_client):
+    """D21 amendment: the admin writes `name_ur` beside `name`; audit_reference_write records the changed column with
+    the admin as actor (BR-15). A farmer's attempt is refused and leaves no row. The raw admin read shows the Urdu
+    name; the public read still has no `name_ur` and names the category in the request's language."""
+    slug = f"aud-ur-{uuid.uuid4().hex[:8]}"
+    created = api_client(
+        "POST", "/api/v1/marketplace/categories", world.admin.token, json={"name": "Audit Urdu", "slug": slug}
+    )
+    assert created.status_code == 200, created.text
+    assert created.json()["name_ur"] is None
+    category_id = created.json()["id"]
+    path = f"/api/v1/marketplace/categories/{category_id}"
+    try:
+        with _no_audit_row(_rows_for_target(category_id)):
+            refused = api_client("PATCH", path, world.farmer.token, json={"name_ur": "آڈٹ"})
+            assert refused.status_code == 403, refused.text
+        with _one_audit_row(world.admin.id, "category_changed", _rows_for_target(category_id), change="update") as row:
+            assert _patch(api_client, world, path, name_ur="  آڈٹ  ").status_code == 200
+        assert row["previous_state"] == {"name_ur": None}
+        assert row["new_state"] == {"name_ur": "آڈٹ"}
+
+        raw = api_client("GET", "/api/v1/marketplace/admin/categories?limit=100", world.admin.token)
+        assert raw.status_code == 200, raw.text
+        mine = next(c for c in raw.json() if c["id"] == category_id)
+        assert (mine["name"], mine["name_ur"]) == ("Audit Urdu", "آڈٹ")
+        assert api_client("GET", "/api/v1/marketplace/admin/categories", world.farmer.token).status_code == 403
+
+        public = api_client(
+            "GET", "/api/v1/marketplace/categories?limit=100", world.admin.token, headers={"Accept-Language": "ur"}
+        )
+        assert public.status_code == 200, public.text
+        mine = next(c for c in public.json() if c["id"] == category_id)
+        assert mine["name"] == "آڈٹ"
+        assert "name_ur" not in mine
+
+        # Clearing the Urdu name is an audited change too.
+        with _one_audit_row(world.admin.id, "category_changed", _rows_for_target(category_id), change="update") as row:
+            assert _patch(api_client, world, path, name_ur="").status_code == 200
+        assert row["new_state"] == {"name_ur": None}
+    finally:
+        api_client("DELETE", path, world.admin.token)
 
 
 def test_required_document_writes_are_audited_by_their_trigger(world, api_client):
@@ -493,6 +562,72 @@ def test_disease_knowledge_edit_and_review_are_audited(world, api_client):
         assert restored.status_code == 200, restored.text
     if entry["review_status"] == "reviewed":
         assert api_client("POST", f"{path}/review", world.admin.token).status_code == 200
+
+
+def test_urdu_edits_and_the_urdu_review_are_audited(world, api_client):
+    """D21 / BR-15: an admin's edit of Urdu text (a required document's label_ur, a disease entry's advisory_ur) and
+    the Urdu review each leave exactly one audit row under the table's §51 name, with the admin as actor and the Urdu
+    column in the changed state. A farmer is refused both writes and leaves no row. Every value is put back."""
+    code = f"aur_{uuid.uuid4().hex[:8]}"
+    created = api_client(
+        "POST",
+        "/api/v1/admin/required-documents",
+        world.admin.token,
+        json={
+            "role": "dealer",
+            "code": code,
+            "label": "Audit document",
+            "label_ur": "آڈٹ دستاویز",
+            "is_required": False,
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["label_ur"] == "آڈٹ دستاویز"
+    document_id = created.json()["id"]
+    document_path = f"/api/v1/admin/required-documents/{document_id}"
+    with _no_audit_row(_rows_for_target(document_id)):
+        refused = api_client("PATCH", document_path, world.farmer.token, json={"label_ur": "فارمر"})
+        assert refused.status_code == 403, refused.text
+    with _one_audit_row(
+        world.admin.id, "required_document_changed", _rows_for_target(document_id), change="required_document_updated"
+    ) as row:
+        edited = _patch(api_client, world, document_path, label_ur="نئی آڈٹ دستاویز", active=False)
+        assert edited.status_code == 200, edited.text
+    assert edited.json()["label_ur"] == "نئی آڈٹ دستاویز"
+    assert row["new_state"]["label_ur"] == "نئی آڈٹ دستاویز"
+    assert row["previous_state"]["label_ur"] == "آڈٹ دستاویز"
+
+    entry = api_client("GET", "/api/v1/admin/disease-knowledge", world.admin.token).json()[0]
+    label = entry["class_label"]
+    path = f"/api/v1/admin/disease-knowledge/{label}"
+    rows = _rows_for_class(label)
+    original_ur = entry["advisory_ur"]
+    assert original_ur, "the C1b migration gives every class an Urdu advisory"
+
+    with _no_audit_row(rows):
+        assert api_client("PATCH", path, world.farmer.token, json={"advisory_ur": "x"}).status_code == 403
+        assert api_client("POST", f"{path}/review-urdu", world.farmer.token).status_code == 403
+
+    with _one_audit_row(world.admin.id, "ai_configuration_changed", rows) as row:
+        reviewed = api_client("POST", f"{path}/review-urdu", world.admin.token)
+        assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()["review_status_ur"] == "reviewed"
+    assert reviewed.json()["review_status"] == entry["review_status"]  # the English review is untouched
+    if entry["review_status_ur"] != "reviewed":
+        assert row["new_state"] == {"review_status_ur": "reviewed"}
+
+    with _one_audit_row(world.admin.id, "ai_configuration_changed", rows, change="edit") as row:
+        edited = _patch(api_client, world, path, advisory_ur=original_ur + " (ترمیم)")
+        assert edited.status_code == 200, edited.text
+    # guard_disease_knowledge_urdu_review re-opens the Urdu review; the English keeps its own.
+    assert edited.json()["review_status_ur"] == "pending_review"
+    assert edited.json()["review_status"] == entry["review_status"]
+    assert row["new_state"]["advisory_ur"] == original_ur + " (ترمیم)"
+
+    with _one_audit_row(world.admin.id, "ai_configuration_changed", rows, change="edit"):
+        assert _patch(api_client, world, path, advisory_ur=original_ur).status_code == 200
+    if entry["review_status_ur"] == "reviewed":
+        assert api_client("POST", f"{path}/review-urdu", world.admin.token).status_code == 200
 
 
 # --- the admin reads the log back, with the §51 labels

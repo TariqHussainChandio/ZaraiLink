@@ -5,7 +5,9 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge, Price, RoleBadge, StatusBadge } from '../../components';
 import { statusMeta } from '../../constants/status';
 import { useTheme, type Theme } from '../../../theme';
+import { useMarketplaceText } from '../i18n/translations';
 import { formatRs } from '../../../utils/money';
+import { useUnitLabel } from '../../reference-data';
 import { conditionLabel } from './listingCondition';
 import { WishlistButton } from './WishlistButton';
 import type { ListingWithRelations } from '../types/marketplace';
@@ -27,12 +29,14 @@ function sellerLine(listing: Pick<ListingWithRelations, 'owner' | 'location'>): 
 export function ListingCard({ listing, onPress }: ListingCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useMarketplaceText();
+  const unitLabel = useUnitLabel();
   const imageUri = listing.images[0];
   const seller = sellerLine(listing);
   const stock = listing.availability ? statusMeta('stock', listing.availability).label : null;
   // The stored condition ("like_new") read as people say it ("Like new"), on the card and in the spoken label (A8).
-  const condition = conditionLabel(listing.condition);
-  const spoken = [listing.title, `${formatRs(listing.price)} per ${listing.unit}`, seller, stock, listing.brand, condition]
+  const condition = conditionLabel(t, listing.condition);
+  const spoken = [listing.title, t('shared.pricePerUnit', { price: formatRs(listing.price), unit: unitLabel(listing.unit) }), seller, stock, listing.brand, condition]
     .filter(Boolean)
     .join(', ');
 
@@ -68,7 +72,7 @@ export function ListingCard({ listing, onPress }: ListingCardProps) {
         <WishlistButton listing={listing} />
       </View>
       <View style={styles.body}>
-        <Price amount={listing.price} unit={`per ${listing.unit}`} size="lg" />
+        <Price amount={listing.price} unit={t('shared.perUnit', { unit: unitLabel(listing.unit) })} size="lg" />
         <Text style={styles.title} numberOfLines={2}>
           {listing.title}
         </Text>

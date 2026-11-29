@@ -1,6 +1,7 @@
 // Reads new incoming chat messages aloud for screen reader users.
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
+import { useMessagingText, type MessagingText } from '../i18n/translations';
 
 /** The fields of a chat or consultation message that an announcement needs. */
 export interface AnnounceableMessage {
@@ -10,19 +11,19 @@ export interface AnnounceableMessage {
   attachments: string[];
 }
 
-/** What a message says, read aloud: its text, or how many photos it carries when it has no text. */
-function spokenContent(message: AnnounceableMessage): string {
+/** What a message says, read aloud: its text (as typed, never translated), or how many photos it carries. */
+function spokenContent(message: AnnounceableMessage, t: MessagingText): string {
   if (message.body) return message.body;
-  const count = message.attachments.length;
-  return count === 1 ? 'a photo' : `${count} photos`;
+  return t('announce.photos', { count: message.attachments.length });
 }
 
 /** The sentence for messages that just arrived from the other person; the latest is read in full. */
-export function incomingAnnouncement(incoming: AnnounceableMessage[], senderName: string): string {
+export function incomingAnnouncement(incoming: AnnounceableMessage[], senderName: string, t: MessagingText): string {
   const latest = incoming[incoming.length - 1];
   if (!latest) return '';
-  if (incoming.length === 1) return `New message from ${senderName}: ${spokenContent(latest)}`;
-  return `${incoming.length} new messages from ${senderName}. Latest: ${spokenContent(latest)}`;
+  const content = spokenContent(latest, t);
+  if (incoming.length === 1) return t('announce.one', { name: senderName, content });
+  return t('announce.many', { count: incoming.length, name: senderName, content });
 }
 
 /**
@@ -39,6 +40,7 @@ export function useAnnounceIncomingMessages(
   userId: string | undefined,
   senderName: string,
 ) {
+  const t = useMessagingText();
   const seen = useRef<Set<string> | null>(null);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function useAnnounceIncomingMessages(
     arrived.forEach(message => known.add(message.id));
     const fromOther = arrived.filter(message => message.sender_id !== userId);
     if (fromOther.length > 0) {
-      AccessibilityInfo.announceForAccessibility(incomingAnnouncement(fromOther, senderName));
+      AccessibilityInfo.announceForAccessibility(incomingAnnouncement(fromOther, senderName, t));
     }
-  }, [messages, userId, senderName]);
+  }, [messages, userId, senderName, t]);
 }

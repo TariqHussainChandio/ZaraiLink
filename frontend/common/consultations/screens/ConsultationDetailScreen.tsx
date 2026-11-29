@@ -44,6 +44,7 @@ import { navigateInTab } from '../../../navigation/navigateInTab';
 import { useAppTabNavigation } from '../../../navigation/stacks/useAppTabNavigation';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationMessageWithListing, ConsultationStatus } from '../../../expert';
 import { formatWhen } from '../../../utils/dates';
 import { errorMessage } from '../../../utils/errorMessage';
@@ -71,13 +72,8 @@ function withDaySeparators(messages: ConsultationMessageWithListing[]): ThreadIt
   return items;
 }
 
-/** Why nobody can write any more, said to the person looking at it. */
-const CLOSED_REASON: Partial<Record<ConsultationStatus, string>> = {
-  closed: 'The requester closed this consultation. Nothing more can be sent.',
-  rejected: 'The expert declined this request. Nothing more can be sent.',
-  cancelled: 'The requester cancelled this request. Nothing more can be sent.',
-  expired: 'This request expired without an answer. Nothing more can be sent.',
-};
+/** The statuses that say why nobody can write any more (`detail.closedReason.<status>`), told to the person looking. */
+const CLOSED_REASON_STATUSES: readonly ConsultationStatus[] = ['closed', 'rejected', 'cancelled', 'expired'];
 
 // Which photos the full-screen viewer shows, and which one is open.
 interface ViewerState {
@@ -90,6 +86,7 @@ interface ViewerState {
 export function ConsultationDetailScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const snackbar = useSnackbar();
   const params = useRoute().params as {
     consultationId: string;
@@ -119,7 +116,7 @@ export function ConsultationDetailScreen() {
   // before the loading guards below, as a hook must be; the consultation may not have loaded yet.
   const otherPersonName =
     (consultation?.user_id === userId ? consultation?.expert?.full_name : consultation?.user?.full_name) ||
-    'the other person';
+    t('detail.otherPerson');
   useAnnounceIncomingMessages(messagesQuery.data, userId, otherPersonName);
 
   const statusMutation = useUpdateConsultationStatus(consultationId);
@@ -158,7 +155,7 @@ export function ConsultationDetailScreen() {
 
   const isRequester = !!consultation && consultation.user_id === userId;
   const isExpert = !!consultation && consultation.expert_id === userId;
-  const counterpartyName = (isRequester ? consultation?.expert?.full_name : consultation?.user?.full_name) || 'Unknown';
+  const counterpartyName = (isRequester ? consultation?.expert?.full_name : consultation?.user?.full_name) || t('shared.unknown');
 
   // Moves the case to a new status and shows the result.
   const advance = async (to: ConsultationStatus) => {
@@ -166,7 +163,7 @@ export function ConsultationDetailScreen() {
     try {
       await statusMutation.mutateAsync(to);
     } catch (error) {
-      snackbar.show(`Couldn't update the consultation. ${errorMessage(error)}`);
+      snackbar.show(t('detail.updateFailed', { reason: errorMessage(error) }));
     } finally {
       setPending(null);
     }
@@ -178,7 +175,7 @@ export function ConsultationDetailScreen() {
     try {
       await send.mutateAsync({ body, images });
     } catch (error) {
-      snackbar.show(`Message not sent. ${errorMessage(error)}`);
+      snackbar.show(t('detail.messageFailed', { reason: errorMessage(error) }));
     }
   };
 
@@ -194,7 +191,7 @@ export function ConsultationDetailScreen() {
       });
       setRecommendVisible(false);
       setSelectedListingId(null);
-      snackbar.show('Recommendation sent');
+      snackbar.show(t('detail.recommendationSent'));
     } catch (error) {
       setRecommendFailure(errorMessage(error));
     }
@@ -223,7 +220,7 @@ export function ConsultationDetailScreen() {
       .map((path, i) => ({
         i,
         uri: attachmentUrls[path],
-        label: `Photo ${i + 1} of ${paths.length} from ${owner}`,
+        label: t('shared.photoOfFrom', { number: i + 1, count: paths.length, name: owner }),
       }))
       .filter((photo): photo is { i: number; uri: string; label: string } => !!photo.uri);
     const index = Math.max(
@@ -238,12 +235,12 @@ export function ConsultationDetailScreen() {
   };
 
   const status = consultation?.status;
-  const requesterName = consultation?.user?.full_name || 'The requester';
+  const requesterName = consultation?.user?.full_name || t('shared.theRequester');
   const canReview = isRequester && status === 'resolved' && !review;
   const canRecommend = isExpert && (status === 'accepted' || status === 'in_progress');
   // The server allows only the assigned expert while the consultation is open (403 otherwise); this only hides the button.
   const canAssess = isExpert && (status === 'accepted' || status === 'in_progress');
-  const expertName = consultation?.expert?.full_name || 'the expert';
+  const expertName = consultation?.expert?.full_name || t('detail.theExpert');
   const assessments = assessmentsQuery.data ?? [];
 
   // The pinned actions, by who is looking and what the status allows. Only what this person can do now is shown.
@@ -256,7 +253,7 @@ export function ConsultationDetailScreen() {
     });
     const recommend = canRecommend ? (
       <Button
-        label="Recommend a product"
+        label={t('detail.recommend')}
         variant="secondary"
         size="lg"
         icon={ShoppingBag}
@@ -270,7 +267,7 @@ export function ConsultationDetailScreen() {
     if (isExpert && status === 'requested') {
       secondary = (
         <Button
-          label="Decline"
+          label={t('shared.decline')}
           variant="secondary"
           size="lg"
           fullWidth={false}
@@ -280,7 +277,7 @@ export function ConsultationDetailScreen() {
       );
       primary = (
         <Button
-          label="Accept"
+          label={t('shared.accept')}
           size="lg"
           fullWidth={false}
           style={styles.barButton}
@@ -291,7 +288,7 @@ export function ConsultationDetailScreen() {
     } else if (isExpert && status === 'accepted') {
       primary = (
         <Button
-          label="Start working"
+          label={t('detail.startWorking')}
           size="lg"
           fullWidth={false}
           style={styles.barButton}
@@ -302,7 +299,7 @@ export function ConsultationDetailScreen() {
     } else if (isExpert && status === 'in_progress') {
       primary = (
         <Button
-          label="Mark resolved"
+          label={t('detail.markResolved')}
           size="lg"
           fullWidth={false}
           style={styles.barButton}
@@ -313,7 +310,7 @@ export function ConsultationDetailScreen() {
     } else if (isRequester && (status === 'requested' || status === 'accepted')) {
       primary = (
         <Button
-          label="Cancel request"
+          label={t('detail.cancelRequest')}
           variant="secondary"
           size="lg"
           fullWidth={false}
@@ -324,7 +321,7 @@ export function ConsultationDetailScreen() {
     } else if (isRequester && status === 'resolved') {
       const close = (
         <Button
-          label="Close consultation"
+          label={t('detail.close')}
           variant={canReview ? 'secondary' : 'primary'}
           size="lg"
           fullWidth={false}
@@ -337,7 +334,7 @@ export function ConsultationDetailScreen() {
         secondary = close;
         primary = (
           <Button
-            label="Write a review"
+            label={t('shared.writeReview')}
             size="lg"
             fullWidth={false}
             style={styles.barButton}
@@ -363,8 +360,8 @@ export function ConsultationDetailScreen() {
   const composer =
     consultation && status && isClosedStatus(status) ? (
       <View style={styles.closed}>
-        <Banner tone="info" title="This consultation is closed">
-          {CLOSED_REASON[status] ?? 'Nothing more can be sent.'}
+        <Banner tone="info" title={t('detail.closedTitle')}>
+          {CLOSED_REASON_STATUSES.includes(status) ? t(`detail.closedReason.${status}`) : t('detail.nothingMore')}
         </Banner>
       </View>
     ) : (
@@ -391,7 +388,7 @@ export function ConsultationDetailScreen() {
         action={
           canAssess ? (
             <Button
-              label="Add assessment"
+              label={t('detail.addAssessment')}
               icon={ClipboardList}
               variant="secondary"
               onPress={() => setAssessmentVisible(true)}
@@ -401,7 +398,7 @@ export function ConsultationDetailScreen() {
       />
       {review ? (
         <Card>
-          <Text style={styles.reviewTitle}>{isRequester ? 'Your review' : `Review from ${requesterName}`}</Text>
+          <Text style={styles.reviewTitle}>{isRequester ? t('detail.yourReview') : t('detail.reviewFrom', { name: requesterName })}</Text>
           <RatingStars value={review.rating} />
           {review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
         </Card>
@@ -409,8 +406,8 @@ export function ConsultationDetailScreen() {
       {messagesQuery.isError ? (
         <Banner
           tone="danger"
-          title="Couldn't load the messages"
-          actionLabel="Try again"
+          title={t('detail.messagesFailed')}
+          actionLabel={t('detail.tryAgain')}
           onAction={() => messagesQuery.refetch()}
         >
           {errorMessage(messagesQuery.error)}
@@ -431,7 +428,7 @@ export function ConsultationDetailScreen() {
         ) : undefined
       }
     >
-      <QueryState query={consultationQuery} failureTitle="Couldn't load this consultation">
+      <QueryState query={consultationQuery} failureTitle={t('detail.loadFailed')}>
         <View style={styles.flex}>
           <FlashList
             data={items}
@@ -453,13 +450,13 @@ export function ConsultationDetailScreen() {
                 <ConsultationMessageBubble
                   message={item.message}
                   isOwn={item.message.sender_id === userId}
-                  senderName={item.message.sender_id === userId ? 'You' : counterpartyName}
+                  senderName={item.message.sender_id === userId ? t('detail.you') : counterpartyName}
                   attachmentUrls={attachmentUrls}
                   onPressPhoto={index =>
                     openPhotos(
                       item.message.attachments,
                       index,
-                      item.message.sender_id === userId ? 'you' : counterpartyName,
+                      item.message.sender_id === userId ? t('detail.youLower') : counterpartyName,
                     )
                   }
                   onPressRecommendation={listingId =>
@@ -475,20 +472,20 @@ export function ConsultationDetailScreen() {
       <ConfirmSheet
         visible={confirming === 'decline'}
         onClose={() => setConfirming(null)}
-        title="Decline this request?"
-        message={`${requesterName} is told you declined it. This cannot be undone.`}
-        confirmLabel="Decline request"
-        keepLabel="Keep the request"
+        title={t('detail.declineTitle')}
+        message={t('detail.declineMessage', { name: requesterName })}
+        confirmLabel={t('detail.declineRequest')}
+        keepLabel={t('detail.keepRequest')}
         destructive
         onConfirm={() => statusMutation.mutateAsync('rejected')}
       />
       <ConfirmSheet
         visible={confirming === 'cancel'}
         onClose={() => setConfirming(null)}
-        title="Cancel this request?"
-        message={`${counterpartyName} is told you cancelled it. This cannot be undone.`}
-        confirmLabel="Cancel request"
-        keepLabel="Keep the request"
+        title={t('detail.cancelTitle')}
+        message={t('detail.cancelMessage', { name: counterpartyName })}
+        confirmLabel={t('detail.cancelRequest')}
+        keepLabel={t('detail.keepRequest')}
         destructive
         onConfirm={() => statusMutation.mutateAsync('cancelled')}
       />
@@ -496,10 +493,10 @@ export function ConsultationDetailScreen() {
       <Sheet
         visible={recommendVisible}
         onClose={() => setRecommendVisible(false)}
-        title="Recommend a product"
+        title={t('detail.recommend')}
         footer={
           <Button
-            label="Send recommendation"
+            label={t('detail.sendRecommendation')}
             loading={sending}
             disabled={!selectedListingId}
             onPress={onSendRecommendation}
@@ -508,7 +505,7 @@ export function ConsultationDetailScreen() {
       >
         <View style={styles.sheetBody}>
           {recommendFailure ? (
-            <Banner tone="danger" title="Couldn't send the recommendation">
+            <Banner tone="danger" title={t('detail.recommendFailed')}>
               {recommendFailure}
             </Banner>
           ) : null}
@@ -516,10 +513,10 @@ export function ConsultationDetailScreen() {
             query={listingsQuery}
             isEmpty={(listingsQuery.data ?? []).length === 0}
             empty={{
-              title: 'No products to recommend',
-              description: 'Listings that sellers publish appear here.',
+              title: t('detail.noProducts'),
+              description: t('detail.noProductsDescription'),
             }}
-            failureTitle="Couldn't load products"
+            failureTitle={t('detail.productsFailed')}
           >
             <ListGroup>
               {(listingsQuery.data ?? []).map(listing => (
@@ -531,7 +528,7 @@ export function ConsultationDetailScreen() {
                       <Check color={theme.colors.ink} size={theme.size.iconMd} />
                     ) : undefined
                   }
-                  accessibilityLabel={`${listing.title}${selectedListingId === listing.id ? ', selected' : ''}`}
+                  accessibilityLabel={selectedListingId === listing.id ? t('detail.selected', { title: listing.title }) : listing.title}
                   onPress={() => setSelectedListingId(listing.id)}
                 />
               ))}
@@ -543,10 +540,10 @@ export function ConsultationDetailScreen() {
       <Sheet
         visible={reviewVisible}
         onClose={() => setReviewVisible(false)}
-        title="Rate this consultation"
+        title={t('detail.rateTitle')}
         footer={
           <Button
-            label="Submit review"
+            label={t('shared.submitReview')}
             loading={reviewMutation.isPending}
             disabled={reviewRating === 0}
             onPress={onSubmitReview}
@@ -555,13 +552,13 @@ export function ConsultationDetailScreen() {
       >
         <View style={styles.sheetBody}>
           {reviewFailure ? (
-            <Banner tone="danger" title="Couldn't submit your review">
+            <Banner tone="danger" title={t('shared.reviewFailed')}>
               {reviewFailure}
             </Banner>
           ) : null}
           <RatingStars value={reviewRating} size={theme.size.iconLg} onChange={setReviewRating} />
           <TextField
-            label="Comment"
+            label={t('shared.comment')}
             optional
             value={reviewComment}
             onChangeText={setReviewComment}

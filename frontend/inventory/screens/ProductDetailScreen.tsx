@@ -29,6 +29,7 @@ import {
   useUnlinkListing,
 } from '../hooks/inventory';
 import { useLookups } from '../hooks/lookups';
+import { useInventoryText } from '../i18n/translations';
 import {
   INVENTORY_ROUTES,
   type InventoryScreenProps,
@@ -42,6 +43,7 @@ export function ProductDetailScreen({
   route,
   navigation,
 }: InventoryScreenProps<typeof INVENTORY_ROUTES.ProductDetail>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const { productId } = route.params;
@@ -75,7 +77,7 @@ export function ProductDetailScreen({
   if (!product) {
     return (
       <View style={styles.screen}>
-        <ScreenState query={result} errorTitle="Couldn't load this product" />
+        <ScreenState query={result} errorTitle={t('productDetail.error')} />
       </View>
     );
   }
@@ -92,7 +94,7 @@ export function ProductDetailScreen({
       await link.mutateAsync(listingId);
       setListingId(null);
       setLinking(false);
-      toast.success('Listing linked');
+      toast.success(t('productDetail.linked'));
     } catch (err) {
       setLinkError(inventoryErrorMessage(err));
     }
@@ -104,7 +106,7 @@ export function ProductDetailScreen({
     setLinkError(null);
     try {
       await unlink.mutateAsync(unlinking.id);
-      toast.success('Listing unlinked');
+      toast.success(t('productDetail.unlinked'));
     } catch (err) {
       setLinkError(inventoryErrorMessage(err));
     }
@@ -131,7 +133,7 @@ export function ProductDetailScreen({
         </View>
         <Text
           style={styles.caption}
-        >{`SKU ${product.sku}${product.is_active ? '' : ' · Inactive'}`}</Text>
+        >{t(product.is_active ? 'productDetail.sku' : 'productDetail.skuInactive', { sku: product.sku })}</Text>
         <View style={styles.row}>
           <Text style={[styles.figure, theme.typography.figureLg]}>
             {formatQuantity(product.total_quantity, product.unit)}
@@ -140,23 +142,23 @@ export function ProductDetailScreen({
         </View>
         {/* The figure above is the total; the status is the default location's, as the alerts judge it (F3). */}
         <Text style={styles.caption}>
-          {`${formatQuantity(product.default_location_quantity, product.unit)} at the default location, the stock the marketplace sells and alerts watch`}
+          {t('productDetail.atDefault', { quantity: formatQuantity(product.default_location_quantity, product.unit) })}
         </Text>
         <Text style={styles.caption}>
           {[
-            `Reorder at ${formatQuantity(product.reorder_threshold, product.unit)}`,
+            t('productDetail.reorderAt', { quantity: formatQuantity(product.reorder_threshold, product.unit) }),
             product.cost_price != null
-              ? `Cost ${formatMoney(product.cost_price)}`
+              ? t('productDetail.cost', { price: formatMoney(product.cost_price) })
               : null,
             product.selling_price != null
-              ? `Price ${formatMoney(product.selling_price)}`
+              ? t('productDetail.price', { price: formatMoney(product.selling_price) })
               : null,
           ]
             .filter(Boolean)
             .join(' · ')}
         </Text>
         <Button
-          label="Edit product"
+          label={t('productDetail.edit')}
           variant="secondary"
           icon={Pencil}
           onPress={() =>
@@ -167,27 +169,25 @@ export function ProductDetailScreen({
 
       <QuickActions
         actions={[
-          { label: 'Stock in', onPress: () => operate('in') },
-          { label: 'Stock out', onPress: () => operate('out') },
-          { label: 'Adjust', onPress: () => operate('adjust') },
-          { label: 'Transfer', onPress: () => operate('transfer') },
+          { label: t('operations.in'), onPress: () => operate('in') },
+          { label: t('operations.out'), onPress: () => operate('out') },
+          { label: t('operations.adjust'), onPress: () => operate('adjust') },
+          { label: t('operations.transfer'), onPress: () => operate('transfer') },
         ]}
       />
 
-      <Section title="Stock by location">
+      <Section title={t('productDetail.stockByLocation')}>
         {(product.stock ?? []).length === 0 ? (
-          <Text style={styles.caption}>
-            No stock recorded at any location yet.
-          </Text>
+          <Text style={styles.caption}>{t('productDetail.noStock')}</Text>
         ) : (
           <ListGroup>
             {(product.stock ?? []).map(level => (
               <ListRow
                 key={level.location_id}
-                title={locationById.get(level.location_id)?.name ?? 'Location'}
+                title={locationById.get(level.location_id)?.name ?? t('productDetail.location')}
                 meta={
                   locationById.get(level.location_id)?.is_default
-                    ? 'Default · sold on the marketplace'
+                    ? t('productDetail.defaultMeta')
                     : undefined
                 }
                 trailing={
@@ -201,11 +201,8 @@ export function ProductDetailScreen({
         )}
       </Section>
 
-      <Section title="Marketplace listings">
-        <Text style={styles.caption}>
-          A dispatched order for a linked listing takes its quantity from the
-          default-location stock of this product.
-        </Text>
+      <Section title={t('productDetail.listings')}>
+        <Text style={styles.caption}>{t('productDetail.listingsHelp')}</Text>
         {(product.listings ?? []).length > 0 ? (
           <ListGroup>
             {(product.listings ?? []).map(listing => (
@@ -214,12 +211,12 @@ export function ProductDetailScreen({
                 title={listing.title}
                 trailing={
                   <Button
-                    label="Unlink"
+                    label={t('productDetail.unlink')}
                     variant="quiet"
                     size="sm"
                     icon={Unlink}
                     fullWidth={false}
-                    accessibilityLabel={`Unlink ${listing.title}`}
+                    accessibilityLabel={t('productDetail.unlinkListing', { title: listing.title })}
                     onPress={() => setUnlinking({ id: listing.id, title: listing.title })}
                   />
                 }
@@ -227,21 +224,21 @@ export function ProductDetailScreen({
             ))}
           </ListGroup>
         ) : (
-          <Text style={styles.body}>Not linked to a listing.</Text>
+          <Text style={styles.body}>{t('productDetail.notLinked')}</Text>
         )}
         {linkError ? (
-          <Banner tone="danger" title="Couldn't change the link">
+          <Banner tone="danger" title={t('productDetail.linkError')}>
             {linkError}
           </Banner>
         ) : null}
         {linking ? (
           <Card style={styles.actions}>
             <SelectField
-              label="Your listing"
+              label={t('productDetail.yourListing')}
               placeholder={
                 listingOptions.isPending
-                  ? 'Loading your listings'
-                  : 'Choose a listing'
+                  ? t('productDetail.loadingListings')
+                  : t('productDetail.chooseListing')
               }
               value={listingId}
               options={choices}
@@ -256,14 +253,11 @@ export function ProductDetailScreen({
             {!listingOptions.isPending &&
             choices.length === 0 &&
             !listingOptions.error ? (
-              <Text style={styles.caption}>
-                Every one of your listings is already linked here, or you have
-                none.
-              </Text>
+              <Text style={styles.caption}>{t('productDetail.noChoices')}</Text>
             ) : null}
             <View style={styles.row}>
               <Button
-                label="Link"
+                label={t('productDetail.link')}
                 icon={Link2}
                 fullWidth={false}
                 onPress={onLink}
@@ -271,7 +265,7 @@ export function ProductDetailScreen({
                 disabled={!listingId}
               />
               <Button
-                label="Cancel"
+                label={t('productDetail.cancel')}
                 icon={X}
                 variant="quiet"
                 fullWidth={false}
@@ -281,7 +275,7 @@ export function ProductDetailScreen({
           </Card>
         ) : (
           <Button
-            label="Link a listing"
+            label={t('productDetail.linkAListing')}
             variant="secondary"
             icon={Link2}
             onPress={() => setLinking(true)}
@@ -290,15 +284,15 @@ export function ProductDetailScreen({
       </Section>
 
       <Section
-        title="Movement history"
-        actionLabel="All"
+        title={t('productDetail.movementHistory')}
+        actionLabel={t('productDetail.all')}
         onAction={() =>
           navigation.navigate(INVENTORY_ROUTES.Movements, { productId })
         }
       >
         {history.length === 0 ? (
           <Text style={styles.caption}>
-            {movements.isPending ? 'Loading movements' : 'No movements yet.'}
+            {t(movements.isPending ? 'productDetail.loadingMovements' : 'productDetail.noMovements')}
           </Text>
         ) : (
           <ListGroup>
@@ -315,9 +309,9 @@ export function ProductDetailScreen({
       </Section>
       <ConfirmSheet
         visible={unlinking !== null}
-        title="Unlink this listing?"
-        message={`Dispatching "${unlinking?.title ?? ''}" will no longer take stock from this product.`}
-        confirmLabel="Unlink"
+        title={t('productDetail.unlinkTitle')}
+        message={t('productDetail.unlinkMessage', { title: unlinking?.title ?? '' })}
+        confirmLabel={t('productDetail.unlink')}
         confirmIcon={Unlink}
         destructive
         loading={unlink.isPending}

@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type Theme, useRoleAccent, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 
 export interface SpinnerProps {
   fullscreen?: boolean;
@@ -13,7 +14,8 @@ export function Spinner({ fullscreen = false, size = 'large' }: SpinnerProps) {
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const indicator = <ActivityIndicator testID="spinner" accessibilityLabel="Loading" color={accent.mark} size={size} />;
+  const t = useCommonText();
+  const indicator = <ActivityIndicator testID="spinner" accessibilityLabel={t('spinner.loading')} color={accent.mark} size={size} />;
 
   if (!fullscreen) return indicator;
   return <View style={styles.fullscreen}>{indicator}</View>;

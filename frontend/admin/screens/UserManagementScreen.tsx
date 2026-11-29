@@ -27,40 +27,25 @@ import { formatDay } from '../../utils/dates';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
 import { LoadMore } from '../components/LoadMore';
 import { useProfilePages, useSetProfileSuspended, useUpdateUserRole } from '../hooks/admin';
+import { type AdminText, useAdminText } from '../i18n/translations';
 
 type RoleFilter = Role | 'all';
 type StatusFilter = Profile['account_status'] | 'all';
 
 // Admin is never offered as a role to give (D17, D19): there is one administrator, set up by the system.
-const ROLE_FILTERS: ChipOption<RoleFilter>[] = [
-  { value: 'all', label: 'Everyone' },
-  { value: 'farmer', label: 'Farmers' },
-  { value: 'buyer', label: 'Buyers' },
-  { value: 'dealer', label: 'Dealers' },
-  { value: 'expert', label: 'Experts' },
-  { value: 'admin', label: 'Admin' },
-];
-const STATUS_FILTERS: ChipOption<StatusFilter>[] = [
-  { value: 'all', label: 'Any status' },
-  { value: 'pending', label: statusMeta('application', 'pending').label },
-  { value: 'approved', label: statusMeta('application', 'approved').label },
-  { value: 'rejected', label: statusMeta('application', 'rejected').label },
-];
+const ROLE_FILTERS: RoleFilter[] = ['all', 'farmer', 'buyer', 'dealer', 'expert', 'admin'];
+const STATUS_FILTERS: StatusFilter[] = ['all', 'pending', 'approved', 'rejected'];
 const CHOOSABLE_ROLES = ROLES.filter(role => role !== 'admin');
 
 /** What changing this person's role does to them, in words (D17). The database resets the approval on every role change
  * (guard_profiles_role, 20261012080000_applications.sql): a dealer or expert starts again at "Under review", and nobody
  * keeps an approval from a role they have left. */
-function roleChangeConsequence(name: string, from: Role, to: Role): string {
-  const parts: string[] = [];
-  if (to === 'dealer' || to === 'expert') {
-    parts.push(`${name} becomes a ${ROLE_LABELS[to].toLowerCase()} but goes back to Under review. They cannot sell or use inventory until you approve a new application.`);
-  } else {
-    parts.push(`${name} becomes a ${ROLE_LABELS[to].toLowerCase()}.`);
-  }
-  if (from === 'dealer' || from === 'expert') {
-    parts.push(`They lose their ${ROLE_LABELS[from].toLowerCase()} approval, and with it ${from === 'dealer' ? 'selling and inventory access' : 'their place among verified experts'}. Changing back does not restore it.`);
-  }
+function roleChangeConsequence(t: AdminText, name: string, from: Role, to: Role): string {
+  const role = t(`users.roleNoun.${to}`);
+  const parts = [
+    to === 'dealer' || to === 'expert' ? t('users.becomesReviewed', { name, role }) : t('users.becomes', { name, role }),
+  ];
+  if (from === 'dealer' || from === 'expert') parts.push(t(`users.loses.${from}`));
   return parts.join(' ');
 }
 
@@ -72,6 +57,12 @@ function roleChangeConsequence(name: string, from: Role, to: Role): string {
 export function UserManagementScreen({ route }: Partial<AdminScreenProps<'UserManagement'>>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
+  const roleOptions: ChipOption<RoleFilter>[] = ROLE_FILTERS.map(value => ({ value, label: t(`users.roleFilter.${value}`) }));
+  const statusOptions: ChipOption<StatusFilter>[] = STATUS_FILTERS.map(value => ({
+    value,
+    label: value === 'all' ? t('users.anyStatus') : statusMeta('application', value).label,
+  }));
   const currentUserId = useAuthStore(state => state.user?.id);
   const suspend = useSetProfileSuspended();
   const updateRole = useUpdateUserRole();
@@ -104,26 +95,26 @@ export function UserManagementScreen({ route }: Partial<AdminScreenProps<'UserMa
 
   // Prepares the confirm sheet to suspend or reactivate a user.
   const askSuspend = (profile: Profile) => {
-    const name = nameOf(profile);
+    const name = nameOf(t, profile);
     const lifting = profile.is_suspended;
     setSelected(null);
     setAction(
       lifting
         ? {
-            title: `Lift the suspension on ${name}?`,
-            message: `${name} can sign in and use ZaraiLink again.`,
-            confirmLabel: `Lift suspension for ${name}`,
+            title: t('users.liftTitle', { name }),
+            message: t('users.liftMessage', { name }),
+            confirmLabel: t('users.lift', { name }),
             run: () => suspend.mutateAsync({ id: profile.id, suspended: false }),
-            done: `${name} can use ZaraiLink again`,
+            done: t('users.lifted', { name }),
             undo: () => suspend.mutateAsync({ id: profile.id, suspended: true }),
           }
         : {
-            title: `Suspend ${name}?`,
-            message: `${name} is signed out and cannot use ZaraiLink until you lift the suspension. Their listings and orders are not changed.`,
-            confirmLabel: `Suspend ${name}`,
+            title: t('users.suspendTitle', { name }),
+            message: t('users.suspendMessage', { name }),
+            confirmLabel: t('users.suspend', { name }),
             destructive: true,
             run: () => suspend.mutateAsync({ id: profile.id, suspended: true }),
-            done: `${name} suspended`,
+            done: t('users.suspended', { name }),
             undo: () => suspend.mutateAsync({ id: profile.id, suspended: false }),
           },
     );
@@ -131,36 +122,37 @@ export function UserManagementScreen({ route }: Partial<AdminScreenProps<'UserMa
 
   // Prepares the confirm sheet to change a user's role.
   const askRole = (profile: Profile, to: Role) => {
-    const name = nameOf(profile);
+    const name = nameOf(t, profile);
+    const roleName = t(`users.roleName.${to}`);
     setAction({
-      title: `Change ${name} to ${ROLE_LABELS[to].toLowerCase()}?`,
-      message: roleChangeConsequence(name, profile.role, to),
-      confirmLabel: `Change ${name} to ${ROLE_LABELS[to].toLowerCase()}`,
+      title: t('users.changeTitle', { name, role: roleName }),
+      message: roleChangeConsequence(t, name, profile.role, to),
+      confirmLabel: t('users.change', { name, role: roleName }),
       destructive: profile.role === 'dealer' || profile.role === 'expert',
       run: () => updateRole.mutateAsync({ id: profile.id, role: to }),
-      done: `${name} is now a ${ROLE_LABELS[to].toLowerCase()}`,
+      done: t('users.changed', { name, role: t(`users.roleNoun.${to}`) }),
     });
   };
 
   const selectedProfile = selected?.profile ?? null;
-  const selectedName = selectedProfile ? nameOf(selectedProfile) : '';
+  const selectedName = selectedProfile ? nameOf(t, selectedProfile) : '';
 
   return (
     <>
       <ScreenScaffold onRefresh={() => refetch()} refreshing={query.isRefetching && !query.isFetchingNextPage}>
-        <TextField label="Find a person" placeholder="Name or phone number" value={search} onChangeText={setSearch} autoCorrect={false} />
+        <TextField label={t('users.find')} placeholder={t('users.findPlaceholder')} value={search} onChangeText={setSearch} autoCorrect={false} />
         <View>
-          <ChipRow options={ROLE_FILTERS} value={role} onChange={setRole} />
-          <ChipRow options={STATUS_FILTERS} value={status} onChange={setStatus} />
+          <ChipRow options={roleOptions} value={role} onChange={setRole} />
+          <ChipRow options={statusOptions} value={status} onChange={setStatus} />
         </View>
         <QueryState
           query={query}
-          failureTitle="Couldn't load users"
+          failureTitle={t('users.failed')}
           isEmpty={shown.length === 0 && !query.hasNextPage && !query.isFetching}
           empty={
             filtered
-              ? { title: 'No one matches', description: 'Try a different name, role or status.' }
-              : { title: 'No users yet', description: 'People appear here once they sign up.' }
+              ? { title: t('users.noMatchTitle'), description: t('users.noMatchHint') }
+              : { title: t('users.emptyTitle'), description: t('users.emptyHint') }
           }
         >
           <ListGroup>
@@ -170,8 +162,8 @@ export function UserManagementScreen({ route }: Partial<AdminScreenProps<'UserMa
               return (
                 <ListRow
                   key={profile.id}
-                  title={nameOf(profile)}
-                  meta={identifier(profile, isSelf)}
+                  title={nameOf(t, profile)}
+                  meta={identifier(t, profile, isSelf)}
                   leading={<Avatar uri={profile.avatar_url} name={profile.full_name} role={profile.role} />}
                   status={
                     <View style={styles.badges}>
@@ -182,12 +174,19 @@ export function UserManagementScreen({ route }: Partial<AdminScreenProps<'UserMa
                   }
                   // The admin's own row opens nothing: their role and access are fixed (D19).
                   onPress={isSelf || profile.role === 'admin' ? undefined : event => setSelected({ profile, anchor: anchorFromPress(event) })}
-                  accessibilityLabel={`${nameOf(profile)}, ${ROLE_LABELS[profile.role]}${profile.is_suspended ? ', suspended' : ''}${isSelf ? ', you' : ''}`}
+                  accessibilityLabel={[
+                    nameOf(t, profile),
+                    ROLE_LABELS[profile.role],
+                    profile.is_suspended ? t('users.a11ySuspended') : null,
+                    isSelf ? t('users.a11yYou') : null,
+                  ]
+                    .filter(Boolean)
+                    .join(t('users.a11ySeparator'))}
                 />
               );
             })}
           </ListGroup>
-          <LoadMore hasMore={!!query.hasNextPage} loading={query.isFetchingNextPage} onLoadMore={() => query.fetchNextPage()} noun="users" />
+          <LoadMore hasMore={!!query.hasNextPage} loading={query.isFetchingNextPage} onLoadMore={() => query.fetchNextPage()} noun={t('users.noun')} />
         </QueryState>
       </ScreenScaffold>
 
@@ -196,16 +195,16 @@ export function UserManagementScreen({ route }: Partial<AdminScreenProps<'UserMa
         visible={!!selected}
         anchor={selected?.anchor}
         onClose={() => setSelected(null)}
-        label={`Actions for ${selectedName}`}
+        label={t('users.actionsFor', { name: selectedName })}
         items={
           selectedProfile
             ? [
                 ...CHOOSABLE_ROLES.filter(r => r !== selectedProfile.role).map(r => ({
-                  label: `Change to ${ROLE_LABELS[r].toLowerCase()}`,
+                  label: t('users.changeTo', { role: t(`users.roleName.${r}`) }),
                   onPress: () => askRole(selectedProfile, r),
                 })),
                 {
-                  label: selectedProfile.is_suspended ? `Lift suspension for ${selectedName}` : `Suspend ${selectedName}`,
+                  label: selectedProfile.is_suspended ? t('users.lift', { name: selectedName }) : t('users.suspend', { name: selectedName }),
                   onPress: () => askSuspend(selectedProfile),
                   destructive: !selectedProfile.is_suspended,
                 },
@@ -220,16 +219,22 @@ export function UserManagementScreen({ route }: Partial<AdminScreenProps<'UserMa
 }
 
 /** A profile with no name still needs telling apart from the next one, so it falls back to its short id (A8). */
-function nameOf(profile: Profile): string {
-  return profile.full_name || `User ${profile.id.slice(0, 8)}`;
+function nameOf(t: AdminText, profile: Profile): string {
+  return profile.full_name || t('users.unnamed', { id: profile.id.slice(0, 8) });
 }
 
 /**
  * What tells two people apart in the list. Profiles hold no email (it lives in Supabase Auth, which this list does not
  * read), so the phone, city and join date serve, with the short id that is always there (A8).
  */
-function identifier(profile: Profile, isSelf: boolean): string {
-  return [isSelf ? 'You' : null, profile.phone, profile.city, `Joined ${formatDay(profile.created_at)}`, `#${profile.id.slice(0, 8)}`]
+function identifier(t: AdminText, profile: Profile, isSelf: boolean): string {
+  return [
+    isSelf ? t('users.you') : null,
+    profile.phone,
+    profile.city,
+    t('users.joined', { day: formatDay(profile.created_at) }),
+    `#${profile.id.slice(0, 8)}`,
+  ]
     .filter(Boolean)
     .join(' · ');
 }

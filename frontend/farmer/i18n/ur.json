@@ -1,0 +1,141 @@
+{
+  "field": {
+    "optional": "اختیاری"
+  },
+  "units": {
+    "acre": "ایکڑ",
+    "kanal": "کنال",
+    "marla": "مرلہ"
+  },
+  "growthStage": {
+    "planned": "بوائی کا ارادہ",
+    "sown": "بوائی ہو گئی",
+    "growing": "بڑھ رہی ہے",
+    "flowering": "پھول آ رہے ہیں",
+    "readyToHarvest": "کٹائی کے لیے تیار",
+    "harvested": "کٹائی ہو گئی"
+  },
+  "form": {
+    "dateHelper": "سال-مہینہ-دن کی ترتیب سے لکھیں، مثلاً 2026-03-14",
+    "dateInvalid": "تاریخ سال-مہینہ-دن کی ترتیب سے لکھیں، مثلاً 2026-03-14",
+    "areaInvalid": "رقبہ عدد میں لکھیں، مثلاً 2.5",
+    "notes": "نوٹ",
+    "saveChanges": "تبدیلیاں محفوظ کریں"
+  },
+  "farmForm": {
+    "nameRequired": "فارم کا نام لکھیں",
+    "unitRequired": "رقبے کی اکائی چنیں",
+    "name": "فارم کا نام",
+    "area": "رقبہ",
+    "unit": "رقبے کی اکائی",
+    "unitHelper": "رقبہ لکھیں تو اس کی اکائی بھی چنیں"
+  },
+  "createFarm": {
+    "submit": "فارم شامل کریں",
+    "added": "فارم شامل ہو گیا",
+    "failed": "فارم شامل نہیں ہو سکا۔ {{reason}}"
+  },
+  "cropForm": {
+    "loadFailed": "یہ فصل لوڈ نہیں ہو سکی",
+    "cropRequired": "فصل چنیں",
+    "harvestBeforePlanting": "کٹائی کی تاریخ کاشت کی تاریخ سے پہلے نہیں ہو سکتی",
+    "saveFailed": "فصل محفوظ نہیں ہو سکی۔ {{reason}}",
+    "updated": "فصل کی تفصیل بدل دی گئی",
+    "added": "فصل شامل ہو گئی",
+    "removed": "فصل ہٹا دی گئی",
+    "crop": "فصل",
+    "cropPlaceholder": "فصل چنیں",
+    "variety": "قسم",
+    "plantingDate": "کاشت کی تاریخ",
+    "harvestDate": "کٹائی کی متوقع تاریخ",
+    "area": "رقبہ",
+    "areaOf": "{{crop}} کا رقبہ",
+    "growthStage": "فصل کا مرحلہ",
+    "remove": "یہ فصل ہٹائیں",
+    "removeTitleNamed": "{{crop}} ہٹائیں؟",
+    "removeTitle": "یہ فصل ہٹائیں؟",
+    "removeMessage": "یہ اس فارم کے ریکارڈ سے ہٹ جائے گی۔ یہ عمل واپس نہیں ہو سکتا۔",
+    "removeConfirm": "فصل ہٹائیں",
+    "keep": "فصل رہنے دیں"
+  },
+  "crops": {
+    "loadFailed": "فصلیں لوڈ نہیں ہو سکیں",
+    "emptyTitle": "کوئی فصل درج نہیں",
+    "emptyDescription": "اس فارم پر جو فصل کاشت ہے، وہ درج کریں۔",
+    "add": "فصل شامل کریں",
+    "noCrop": "فصل نہیں چنی گئی",
+    "planted": "کاشت {{date}}",
+    "noDetails": "ابھی کوئی تفصیل نہیں"
+  },
+  "farmList": {
+    "add": "فارم شامل کریں",
+    "loadFailed": "آپ کے فارم لوڈ نہیں ہو سکے",
+    "emptyTitle": "ابھی کوئی فارم نہیں",
+    "emptyDescription": "اپنا فارم شامل کریں تاکہ اس کی فصلیں درج کر سکیں اور ان کے بارے میں مشورہ لے سکیں۔",
+    "areaNotSet": "رقبہ درج نہیں"
+  },
+  "farmDetail": {
+    "loadFailed": "یہ فارم لوڈ نہیں ہو سکا",
+    "saveFailed": "فارم محفوظ نہیں ہو سکا۔ {{reason}}",
+    "updated": "فارم کی تفصیل بدل دی گئی",
+    "deleted": "فارم حذف ہو گیا",
+    "cancel": "منسوخ کریں",
+    "delete": "یہ فارم حذف کریں",
+    "deleteTitle": "{{name}} حذف کریں؟",
+    "deleteWithCrops_one": "اس کی {{count}} درج فصل بھی ہٹ جائے گی۔ یہ عمل واپس نہیں ہو سکتا۔",
+    "deleteWithCrops_other": "اس کی {{count}} درج فصلیں بھی ہٹ جائیں گی۔ یہ عمل واپس نہیں ہو سکتا۔",
+    "deleteNoCrops": "یہ عمل واپس نہیں ہو سکتا۔",
+    "deleteConfirm": "فارم حذف کریں",
+    "keep": "فارم رہنے دیں",
+    "placeNotSet": "جگہ درج نہیں",
+    "areaOfLand": "{{area}} زمین",
+    "areaNotSet": "رقبہ درج نہیں",
+    "edit": "فارم کی تفصیل بدلیں",
+    "cropsTitle": "اس فارم کی فصلیں"
+  },
+  "analytics": {
+    "loadFailed": "آپ کے اعداد و شمار لوڈ نہیں ہو سکے",
+    "summary": "مکمل آرڈرز سے {{amount}} کی فروخت",
+    "sales": "فروخت",
+    "salesNote": "مکمل آرڈرز سے",
+    "orders": "آرڈرز",
+    "ordersNote": "موصول، ہر مرحلے کے",
+    "views": "اشتہار کتنی بار دیکھے گئے",
+    "topTitle": "سب سے زیادہ فروخت والی چیزیں",
+    "empty": "ابھی کوئی فروخت مکمل نہیں ہوئی۔ سب سے زیادہ بکنے والی چیزیں یہاں ترتیب سے دکھائی دیں گی۔",
+    "rank": "{{rank}}. {{title}}",
+    "unitsSold_one": "{{count}} یونٹ فروخت ہوا",
+    "unitsSold_other": "{{count}} یونٹ فروخت ہوئے"
+  },
+  "dashboard": {
+    "loadFailed": "آپ کے اعداد و شمار لوڈ نہیں ہو سکے",
+    "tryAgain": "دوبارہ کوشش کریں",
+    "needsYou": "آپ کی توجہ درکار ہے",
+    "ready_one": "{{count}} آرڈر روانگی کے لیے تیار",
+    "ready_other": "{{count}} آرڈرز روانگی کے لیے تیار",
+    "readyMeta": "آرڈر کھول کر روانہ کریں",
+    "pending_one": "{{count}} نیا آرڈر تصدیق کا منتظر",
+    "pending_other": "{{count}} نئے آرڈرز تصدیق کے منتظر",
+    "pendingMeta": "خریدار آپ کے جواب کا انتظار کر رہے ہیں",
+    "consultations_one": "{{count}} جاری مشاورت",
+    "consultations_other": "{{count}} جاری مشاورتیں",
+    "consultationsMeta": "دیکھیں ماہر نے جواب دیا ہے یا نہیں",
+    "sellCrop": "فصل بیچیں",
+    "myOrders": "میرے آرڈرز",
+    "askExpert": "ماہر سے پوچھیں",
+    "messages": "پیغامات",
+    "yourNumbers": "آپ کے اعداد و شمار",
+    "farmsAndCrops": "فارم اور فصلیں",
+    "farmsAndCropsMeta": "{{farms}}، {{crops}}",
+    "farms_one": "{{count}} فارم",
+    "farms_other": "{{count}} فارم",
+    "crops_one": "{{count}} فصل",
+    "crops_other": "{{count}} فصلیں",
+    "myListings": "میرے اشتہار",
+    "activeListings": "{{count}} فعال",
+    "analytics": "اعداد و شمار",
+    "scanTitle": "کیا کوئی فصل بیمار ہے؟",
+    "scanBody": "مشورے کے لیے پتے کی تصویر لیں",
+    "takePhoto": "تصویر لیں"
+  }
+}

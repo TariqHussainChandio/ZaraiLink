@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
+import { useCommonText } from '../../config/commonText';
 import { Banner } from './Banner';
 import { Button } from './Button';
 import { Chip } from './Chip';
@@ -51,13 +52,14 @@ export function ConfirmSheet({
   title,
   message,
   confirmLabel,
-  keepLabel = 'Go back',
+  keepLabel,
   destructive = false,
   reason,
   onConfirm,
 }: ConfirmSheetProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
@@ -76,7 +78,7 @@ export function ConfirmSheet({
   const needed = reason ? (reason.optional ? 0 : (reason.minLength ?? 1)) : 0;
   const tooShort = reason !== undefined && trimmed.length < needed;
   // Only once something is typed, or an attempt was made: a fresh sheet does not open already scolding.
-  const shortMessage = tooShort && text.length > 0 ? `Write at least ${needed} characters` : undefined;
+  const shortMessage = tooShort && text.length > 0 ? t('confirmSheet.tooShort', { count: needed }) : undefined;
 
   // Closes the sheet unless the action is still running.
   const dismiss = () => {
@@ -116,7 +118,7 @@ export function ConfirmSheet({
               confirm();
             }}
           />
-          <Button label={keepLabel} variant="quiet" size="md" disabled={pending} onPress={dismiss} />
+          <Button label={keepLabel ?? t('confirmSheet.goBack')} variant="quiet" size="md" disabled={pending} onPress={dismiss} />
         </View>
       }
     >
@@ -145,7 +147,7 @@ export function ConfirmSheet({
             />
           </View>
         ) : null}
-        {failure ? <Banner tone="danger" title="Couldn't finish">{errorMessage(failure)}</Banner> : null}
+        {failure ? <Banner tone="danger" title={t('confirmSheet.failed')}>{errorMessage(failure)}</Banner> : null}
       </View>
     </Sheet>
   );

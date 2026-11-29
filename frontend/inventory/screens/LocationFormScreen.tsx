@@ -11,32 +11,30 @@ import { cappedText, TEXT_LIMITS, toTextOrNull } from '../components/formValues'
 import { makeScreenStyles } from '../components/screenStyles';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useLocations, useRemoveLocation, useSaveLocation } from '../hooks/inventory';
-import { LOCATION_KIND_LABELS, type LocationKind } from '../types/inventory';
+import { type InventoryText, useInventoryText } from '../i18n/translations';
+import { LOCATION_KINDS } from '../types/inventory';
 import type { INVENTORY_ROUTES, InventoryScreenProps } from '../types/navigation';
 
-// Location kind choices (shop, godown, shelf, other).
-const KIND_OPTIONS = (Object.keys(LOCATION_KIND_LABELS) as LocationKind[]).map(kind => ({
-  id: kind,
-  label: LOCATION_KIND_LABELS[kind],
-}));
+// Validation rules for the form, built from the translate function so the messages are in the language shown (D21).
+function makeSchema(t: InventoryText) {
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t('locationForm.nameRequired'))
+      .max(TEXT_LIMITS.name, t('form.tooLong', { max: TEXT_LIMITS.name })),
+    kind: z.enum(['shop', 'godown', 'shelf', 'other']),
+    address: cappedText(t, TEXT_LIMITS.address),
+    isDefault: z.boolean(),
+  });
+}
 
-// Validation rules for the form.
-const schema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter a name for this location')
-    .max(TEXT_LIMITS.name, `Use at most ${TEXT_LIMITS.name} characters`),
-  kind: z.enum(['shop', 'godown', 'shelf', 'other']),
-  address: cappedText(TEXT_LIMITS.address),
-  isDefault: z.boolean(),
-});
-
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
 /** Adds a location or edits one. Making a location the default moves the marketplace's stock source to it (D8); the
  * default location itself cannot be removed or deactivated (the server refuses it too). */
 export function LocationFormScreen({ route, navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.LocationForm>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
@@ -48,6 +46,9 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const schema = useMemo(() => makeSchema(t), [t]);
+  // Location kind choices (shop, godown, shelf, other).
+  const kindOptions = useMemo(() => LOCATION_KINDS.map(kind => ({ id: kind, label: t(`locationKind.${kind}`) })), [t]);
 
   const {
     control,
@@ -79,7 +80,7 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
     try {
       if (locationId) await save.mutateAsync({ id: locationId, input });
       else await save.mutateAsync({ input });
-      toast.success('Location saved');
+      toast.success(t('locationForm.saved'));
       navigation.goBack();
     } catch (err) {
       setFormError(inventoryErrorMessage(err));
@@ -93,7 +94,7 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
     try {
       await remove.mutateAsync(locationId);
       setConfirmingRemove(false);
-      toast.success('Location removed');
+      toast.success(t('locationForm.removed'));
       navigation.goBack();
     } catch (err) {
       setConfirmingRemove(false);
@@ -108,8 +109,8 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
             "not found". */}
         <ScreenState
           query={{ ...locations, data: location }}
-          errorTitle="Couldn't load this location"
-          empty={{ title: 'Location not found', description: 'It may have been removed. Go back to the list.' }}
+          errorTitle={t('locationForm.error')}
+          empty={{ title: t('locationForm.notFoundTitle'), description: t('locationForm.notFoundDescription') }}
         />
       </View>
     );
@@ -123,14 +124,14 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
           control={control}
           name="name"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextField label="Name" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.name?.message} />
+            <TextField label={t('locationForm.name')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.name?.message} />
           )}
         />
         <Controller
           control={control}
           name="kind"
           render={({ field: { onChange, value } }) => (
-            <SelectField label="Kind" value={value} options={KIND_OPTIONS} onSelect={onChange} searchable={false} />
+            <SelectField label={t('locationForm.kind')} value={value} options={kindOptions} onSelect={onChange} searchable={false} />
           )}
         />
         <Controller
@@ -138,7 +139,7 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
           name="address"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label="Address"
+              label={t('locationForm.address')}
               optional
               value={value}
               onChangeText={onChange}
@@ -154,17 +155,17 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
           render={({ field: { onChange, value } }) => (
             <View style={styles.row}>
               <View style={styles.grow}>
-                <Text style={styles.body}>Default location</Text>
+                <Text style={styles.body}>{t('locationForm.defaultLocation')}</Text>
                 <Text style={styles.caption}>
                   {location?.is_default
-                    ? 'The marketplace sells from this location. Make another one the default to change it.'
-                    : 'The marketplace sells from the default location.'}
+                    ? t('locationForm.defaultHelpCurrent')
+                    : t('locationForm.defaultHelp')}
                 </Text>
               </View>
               {/* Android: a Switch is found by role only with `accessible` and a label (AGENTS.md). */}
               <Switch
                 accessible
-                accessibilityLabel="Default location"
+                accessibilityLabel={t('locationForm.defaultLocation')}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: value, disabled: !!location?.is_default }}
                 value={value}
@@ -176,20 +177,20 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
           )}
         />
         {formError ? (
-          <Banner tone="danger" title="Not saved">
+          <Banner tone="danger" title={t('shared.notSaved')}>
             {formError}
           </Banner>
         ) : null}
-        <Button label={locationId ? 'Save changes' : 'Add location'} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
+        <Button label={t(locationId ? 'shared.saveChanges' : 'locationForm.add')} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
         {locationId && !location?.is_default ? (
-          <Button label="Remove location" variant="danger" onPress={() => setConfirmingRemove(true)} />
+          <Button label={t('locationForm.remove')} variant="danger" onPress={() => setConfirmingRemove(true)} />
         ) : null}
       </FormCard>
       <ConfirmSheet
         visible={confirmingRemove}
-        title="Remove this location?"
-        message="A location with stock or history is kept as inactive so the ledger still adds up."
-        confirmLabel="Remove location"
+        title={t('locationForm.removeTitle')}
+        message={t('locationForm.removeMessage')}
+        confirmLabel={t('locationForm.remove')}
         destructive
         loading={remove.isPending}
         onConfirm={onRemove}

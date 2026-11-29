@@ -1,7 +1,8 @@
 // Province select plus city text field, used on profile and listing forms.
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View } from 'react-native';
-import { COUNTRY, PROVINCES } from '../constants/locations';
+import { COUNTRY, PROVINCES, provinceLabel } from '../constants/locations';
+import { useCommonText } from '../../config/commonText';
 import { SelectField, type SelectOption } from './SelectField';
 import { TextField } from './TextField';
 
@@ -30,18 +31,18 @@ export function LocationPicker({
   labels,
   errors,
 }: LocationPickerProps) {
-  // Province options; keeps an old saved value visible even if it is not in the list.
-  const options = useMemo<SelectOption[]>(() => {
-    const listed = PROVINCES.map(name => ({ id: name, label: name }));
-    // A value saved before this list existed ("Sind") still shows, instead of reading as nothing chosen.
-    return province && !PROVINCES.some(name => name === province) ? [{ id: province, label: province }, ...listed] : listed;
-  }, [province]);
+  const t = useCommonText();
+  // Province options, named in the language shown on every render (seven of them; D21); keeps an old saved value
+  // visible even if it is not in the list.
+  const listed: SelectOption[] = PROVINCES.map(name => ({ id: name, label: provinceLabel(name) }));
+  // A value saved before this list existed ("Sind") still shows, instead of reading as nothing chosen.
+  const options = province && !PROVINCES.some(name => name === province) ? [{ id: province, label: province }, ...listed] : listed;
 
   return (
     <View>
       <SelectField
-        label={labels?.province ?? 'Province'}
-        placeholder="Choose a province"
+        label={labels?.province ?? t('location.province')}
+        placeholder={t('location.choose')}
         value={province}
         options={options}
         searchable={false}
@@ -52,7 +53,7 @@ export function LocationPicker({
         }}
       />
       <TextField
-        label={labels?.city ?? 'City'}
+        label={labels?.city ?? t('location.city')}
         autoComplete="postal-address-locality"
         value={city ?? ''}
         error={errors?.city}

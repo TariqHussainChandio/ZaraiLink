@@ -6,6 +6,7 @@ import { ORDERS_ROUTES } from '../../constants/routes';
 import { useOrderPaymentContext } from '../../orders';
 import { PaymentMethodOptions } from '../components/PaymentMethodOptions';
 import { useInitiatePayment } from '../hooks/payments';
+import { usePaymentsText } from '../i18n/translations';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
 import type { PaymentMethod } from '../types/payments';
@@ -17,6 +18,7 @@ import { errorMessage } from '../../../utils/errorMessage';
 export function PaymentMethodScreen({ route, navigation }: OrdersScreenProps<'PaymentMethod'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = usePaymentsText();
   const { orderId } = route.params;
   const userId = useAuthStore(state => state.user?.id);
   const [method, setMethod] = useState<PaymentMethod>('cod');
@@ -43,34 +45,34 @@ export function PaymentMethodScreen({ route, navigation }: OrdersScreenProps<'Pa
     }
   };
 
-  const seller = context?.sellerName ?? 'the seller';
+  const seller = context?.sellerName ?? t('method.theSeller');
   return (
     <ScreenScaffold
       footer={
         context && !existingPayment ? (
           <StickyActionBar>
-            <Button label="Confirm cash on delivery" size="lg" loading={initiate.isPending} onPress={onSubmit} />
+            <Button label={t('method.confirmCod')} size="lg" loading={initiate.isPending} onPress={onSubmit} />
           </StickyActionBar>
         ) : undefined
       }
     >
-      <QueryState query={query} failureTitle="Couldn't load this order">
+      <QueryState query={query} failureTitle={t('method.loadFailed')}>
         {context && !existingPayment ? (
           <>
             {failure ? (
-              <Banner tone="danger" title="Couldn't start the payment">
+              <Banner tone="danger" title={t('method.startFailed')}>
                 {failure}
               </Banner>
             ) : null}
             <Card style={styles.card}>
               <Text style={styles.heading} accessibilityRole="header">
-                Pay for this order
+                {t('method.heading')}
               </Text>
               <PriceBreakdown
                 subtotal={context.productSubtotal}
                 delivery={context.deliveryCharge}
                 total={context.orderTotal}
-                payTo={`You pay ${seller} directly. ZaraiLink does not hold your money.`}
+                payTo={t('shared.payTo', { name: seller })}
               />
             </Card>
             <View>

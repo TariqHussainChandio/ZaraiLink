@@ -1,0 +1,56 @@
+{
+  "alertsSection": {
+    "left": "{{quantity}} باقی · انوینٹری سسٹم",
+    "title": "اسٹاک الرٹ"
+  },
+  "analytics": {
+    "bestSellers": "سب سے زیادہ بکنے والی اشیا",
+    "chartEmpty": "{{title}}: ابھی کوئی فروخت نہیں",
+    "chartNote": "ہر بوری، کلو یا لیٹر ایک یونٹ گنا جاتا ہے۔",
+    "chartSummary": "{{title}}: {{points}}",
+    "chartTitle": "اسٹاک سے بکے یونٹ، ماہ وار",
+    "error": "تجزیہ لوڈ نہیں ہو سکا",
+    "lowStock": "کم اسٹاک",
+    "noMovement": "ابھی اسٹاک کی کوئی آمد و رفت درج نہیں",
+    "noSales": "ابھی کوئی مکمل فروخت نہیں",
+    "revenue": "{{amount}} آمدنی",
+    "sold": "{{units}} فروخت",
+    "totalOrders": "کل آرڈر",
+    "totalSales": "کل فروخت"
+  },
+  "businessDetails": {
+    "saved": "کاروبار کی تفصیل محفوظ ہو گئی",
+    "submit": "تفصیل محفوظ کریں"
+  },
+  "dashboard": {
+    "addDetails": "تفصیل درج کریں",
+    "addDetailsBody": "آپ کے کاروبار کا نام، قسم، رجسٹریشن نمبر اور پتہ۔",
+    "addDetailsTitle": "اپنے کاروبار کی تفصیل درج کریں",
+    "bestSellers": "سب سے زیادہ بکنے والی اشیا",
+    "businessDetails": "کاروبار کی تفصیل",
+    "completedOrders_one": "{{n}} مکمل آرڈر",
+    "completedOrders_other": "{{n}} مکمل آرڈر",
+    "completedOrdersNote": "مکمل آرڈر",
+    "listings": "اشتہارات",
+    "listingsNote": "اس وقت برائے فروخت",
+    "myListings": "میرے اشتہارات",
+    "newListing": "نیا اشتہار",
+    "newOrdersNote": "نئے آرڈر",
+    "ordersError": "آپ کے آرڈر لوڈ نہیں ہو سکے",
+    "orders": "آرڈر",
+    "ordersNote": "موصول شدہ، ہر حالت کے",
+    "readyNote": "تیار آرڈر",
+    "shopAnalytics": "دکان کا تجزیہ",
+    "statsError": "آپ کی دکان کے اعداد و شمار لوڈ نہیں ہو سکے",
+    "thisMonth": "اس مہینے",
+    "toConfirm": "تصدیق باقی",
+    "toDispatch": "روانگی باقی",
+    "totalSales": "کل فروخت",
+    "tryAgain": "دوبارہ کوشش کریں",
+    "unitsSold_one": "{{n}} یونٹ فروخت · {{revenue}}",
+    "unitsSold_other": "{{n}} یونٹ فروخت · {{revenue}}",
+    "waitingBody": "انٹرنیٹ واپس آتے ہی آپ کے اعداد و شمار خود لوڈ ہو جائیں گے۔",
+    "waitingTitle": "کنکشن کا انتظار ہے",
+    "yourShop": "آپ کی دکان"
+  }
+}

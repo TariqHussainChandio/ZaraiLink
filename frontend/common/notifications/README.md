@@ -15,4 +15,4 @@ Other modules import only what [`index.ts`](index.ts) exports; the reality gate'
 
 ## What a notification opens
 
-`hooks/notificationTargets.ts` maps each type to its screen through `navigateInTab`: orders and payments to the order, messages to the chat, consultation requests and updates to the consultation, listings to the listing, low stock to the dealer's inventory, account and verification changes to the account. A type or payload without a target only clears its dot. A new type is added there and in `NotificationRow`'s copy.
+`hooks/notificationTargets.ts` maps each type to its screen through `navigateInTab`: orders and payments to the order, messages to the chat, consultation requests and updates to the consultation, listings to the listing, low stock to the dealer's inventory, account and verification changes to the account. A type or payload without a target only clears its dot. A new type is added there, in `NotificationRow`'s `TYPE_META`, and with its words in `i18n/en.json` and `ur.json` (`row.types.<type>`, D21); a status word comes from the shared vocabulary (`statusMeta`).

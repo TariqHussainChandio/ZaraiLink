@@ -6,6 +6,7 @@ import { Button, Dropdown, IconButton, SelectField, TextField, type AnchorRect, 
 import { useInsets } from '../../../hooks/useInsets';
 import { useCategories, useListingFilterOptions } from '../hooks/marketplace';
 import { useTheme, type Theme } from '../../../theme';
+import { useMarketplaceText } from '../i18n/translations';
 import { formatRs } from '../../../utils/money';
 import { digitsOnly, parseWhole } from '../utils/digits';
 
@@ -51,6 +52,7 @@ export function FilterBar({
 }: FilterBarProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useMarketplaceText();
   const [sheetOpen, setSheetOpen] = useState(false);
   // Where the panel opens: under the search row, its right edge under the filter icon.
   const [anchor, setAnchor] = useState<AnchorRect | null>(null);
@@ -67,19 +69,19 @@ export function FilterBar({
   const { data: categories = [], refetch: refetchCategories } = useCategories();
   // The category choices, starting with "All categories".
   const categoryOptions = useMemo<SelectOption[]>(
-    () => [{ id: ALL_CATEGORIES, label: 'All categories' }, ...categories.map(category => ({ id: category.id, label: category.name }))],
-    [categories],
+    () => [{ id: ALL_CATEGORIES, label: t('filters.allCategories') }, ...categories.map(category => ({ id: category.id, label: category.name }))],
+    [categories, t],
   );
   const { data: options, refetch: refetchOptions } = useListingFilterOptions();
   // A city chosen before is kept in the list even when nothing is for sale there any more, so it still reads as chosen.
   const cityOptions = useMemo<SelectOption[]>(() => {
     const cities = options?.cities ?? [];
     const listed = city && !cities.some(name => name.toLowerCase() === city.toLowerCase()) ? [city, ...cities] : cities;
-    return [{ id: ALL_CITIES, label: 'All cities' }, ...listed.map(name => ({ id: name, label: name }))];
-  }, [options?.cities, city]);
+    return [{ id: ALL_CITIES, label: t('filters.allCities') }, ...listed.map(name => ({ id: name, label: name }))];
+  }, [options?.cities, city, t]);
   const priceHint =
     options?.min_price != null && options.max_price != null
-      ? `On the market now: ${formatRs(options.min_price)} to ${formatRs(options.max_price)}`
+      ? t('filters.priceHint', { min: formatRs(options.min_price), max: formatRs(options.max_price) })
       : undefined;
   const categoryName = categoryId ? categories.find(category => category.id === categoryId)?.name : undefined;
 
@@ -137,7 +139,7 @@ export function FilterBar({
 
   const min = parseWhole(draftMin);
   const max = parseWhole(draftMax);
-  const rangeError = min !== null && max !== null && max <= min ? 'The maximum must be more than the minimum' : undefined;
+  const rangeError = min !== null && max !== null && max <= min ? t('filters.rangeError') : undefined;
 
   // Applies the panel's filters and closes it.
   const apply = () => {
@@ -154,11 +156,11 @@ export function FilterBar({
 
   const priceFilter =
     minPrice !== null && maxPrice !== null
-      ? `${formatRs(minPrice)} to ${formatRs(maxPrice)}`
+      ? t('filters.range', { min: formatRs(minPrice), max: formatRs(maxPrice) })
       : minPrice !== null
-        ? `From ${formatRs(minPrice)}`
+        ? t('filters.from', { min: formatRs(minPrice) })
         : maxPrice !== null
-          ? `Under ${formatRs(maxPrice)}`
+          ? t('filters.under', { max: formatRs(maxPrice) })
           : null;
   const active = [
     priceFilter ? { key: 'price', label: priceFilter, remove: () => onApplyMoreFilters({ minPrice: null, maxPrice: null, city, categoryId }) } : null,
@@ -171,8 +173,8 @@ export function FilterBar({
       <View style={styles.searchRow}>
         <View style={styles.searchField}>
           <TextField
-            placeholder="Search seeds, fertiliser, produce"
-            accessibilityLabel="Search the market"
+            placeholder={t('filters.searchPlaceholder')}
+            accessibilityLabel={t('filters.searchLabel')}
             value={text}
             onChangeText={setText}
             returnKeyType="search"
@@ -182,9 +184,9 @@ export function FilterBar({
         <View style={styles.filterButton}>
           <IconButton
             icon={SlidersHorizontal}
-            label="Filters"
+            label={t('filters.title')}
             count={activeCount}
-            countLabel={n => `${n} on`}
+            countLabel={n => t('filters.countOn', { count: n })}
             onPress={openSheet}
           />
         </View>
@@ -200,7 +202,7 @@ export function FilterBar({
               android_ripple={{ color: theme.colors.ripple }}
               hitSlop={theme.components.hitSlop(theme.size.chip)}
               accessibilityRole="button"
-              accessibilityLabel={`Remove filter: ${filter.label}`}
+              accessibilityLabel={t('filters.removeFilter', { label: filter.label })}
             >
               <Text style={styles.activeLabel}>{filter.label}</Text>
               <X color={theme.colors.ink2} size={theme.size.iconSm} />
@@ -209,18 +211,18 @@ export function FilterBar({
         </View>
       ) : null}
 
-      <Dropdown visible={sheetOpen} anchor={anchor} onClose={() => setSheetOpen(false)} label="Filters" maxHeight={theme.size.filterPanelMax}>
+      <Dropdown visible={sheetOpen} anchor={anchor} onClose={() => setSheetOpen(false)} label={t('filters.title')} maxHeight={theme.size.filterPanelMax}>
         {listMaxHeight => (
           <View style={styles.panel}>
             <ScrollView style={{ maxHeight: Math.max(0, listMaxHeight - footerHeight) }} contentContainerStyle={styles.panelBody} keyboardShouldPersistTaps="handled">
               <Text style={styles.panelTitle} accessibilityRole="header">
-                Filters
+                {t('filters.title')}
               </Text>
               <View style={styles.priceRow}>
                 <View style={styles.priceField}>
                   <TextField
                     testID="filter-min-price"
-                    label="Lowest price"
+                    label={t('filters.lowestPrice')}
                     placeholder={options?.min_price != null ? String(Math.floor(options.min_price)) : undefined}
                     prefix="Rs"
                     numeric
@@ -233,7 +235,7 @@ export function FilterBar({
                 <View style={styles.priceField}>
                   <TextField
                     testID="filter-max-price"
-                    label="Highest price"
+                    label={t('filters.highestPrice')}
                     placeholder={options?.max_price != null ? String(Math.ceil(options.max_price)) : undefined}
                     prefix="Rs"
                     numeric
@@ -249,14 +251,14 @@ export function FilterBar({
               {priceHint ? <Text style={styles.hint}>{priceHint}</Text> : null}
 
               <SelectField
-                label="City"
+                label={t('shared.city')}
                 value={draftCity || ALL_CITIES}
                 options={cityOptions}
                 onSelect={id => setDraftCity(id === ALL_CITIES ? '' : id)}
               />
 
               <SelectField
-                label="Category"
+                label={t('shared.category')}
                 value={draftCategory ?? ALL_CATEGORIES}
                 options={categoryOptions}
                 onSelect={id => setDraftCategory(id === ALL_CATEGORIES ? null : id)}
@@ -264,8 +266,8 @@ export function FilterBar({
               />
             </ScrollView>
             <View style={styles.footer} onLayout={event => setFooterHeight(event.nativeEvent.layout.height)}>
-              <Button label="Show results" disabled={rangeError !== undefined} onPress={apply} />
-              <Button label="Clear filters" variant="quiet" onPress={clear} />
+              <Button label={t('filters.showResults')} disabled={rangeError !== undefined} onPress={apply} />
+              <Button label={t('shared.clearFilters')} variant="quiet" onPress={clear} />
             </View>
           </View>
         )}

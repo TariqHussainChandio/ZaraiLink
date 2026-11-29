@@ -10,6 +10,7 @@ import { CONSULTATIONS_ROUTES } from '../../constants/routes';
 import { SPECIALIZATION_LABELS } from '../../constants/labels';
 import { useExperts } from '../../../expert';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationsScreenProps } from '../../../navigation/stacks/ConsultationsNavigator';
 
 /** "Plant Diseases" as a sentence: "Plant diseases". */
@@ -20,6 +21,7 @@ const sentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCas
 export function ExpertListScreen({ route, navigation }: ConsultationsScreenProps<'ExpertList'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const { specialization, prefill } = route.params ?? {};
   const query = useExperts(specialization);
   const { refetch } = query;
@@ -40,7 +42,7 @@ export function ExpertListScreen({ route, navigation }: ConsultationsScreenProps
       {filterName ? (
         <View style={styles.filter}>
           <Chip label={filterName} selected onPress={showEveryone} />
-          <Text style={styles.filterHint}>Tap to see every expert</Text>
+          <Text style={styles.filterHint}>{t('experts.seeEvery')}</Text>
         </View>
       ) : null}
       <QueryState
@@ -49,17 +51,17 @@ export function ExpertListScreen({ route, navigation }: ConsultationsScreenProps
         empty={
           filterName
             ? {
-                title: `No verified experts for ${filterName.toLowerCase()} yet`,
-                description: 'Every verified expert can still look at your photos.',
-                actionLabel: 'See all experts',
+                title: t('experts.noneFor', { name: filterName.toLowerCase() }),
+                description: t('experts.noneForDescription'),
+                actionLabel: t('experts.seeAll'),
                 onAction: showEveryone,
               }
             : {
-                title: 'No verified experts yet',
-                description: 'Check back soon for available experts.',
+                title: t('experts.none'),
+                description: t('experts.noneDescription'),
               }
         }
-        failureTitle="Couldn't load experts"
+        failureTitle={t('experts.loadFailed')}
       >
         <View style={styles.list}>
           <FlashList

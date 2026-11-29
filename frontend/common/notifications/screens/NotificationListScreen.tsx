@@ -7,6 +7,7 @@ import { Banner, Button, ListGroup, QueryState, ScreenScaffold } from '../../com
 import { NotificationRow } from '../components/NotificationRow';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from '../hooks/notifications';
 import { notificationTarget } from '../hooks/notificationTargets';
+import { useNotificationsText } from '../i18n/translations';
 import { useAppTabNavigation } from '../../../navigation/stacks/useAppTabNavigation';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
@@ -26,6 +27,7 @@ function splitByDay(notifications: Notification[], now: Date) {
 /** `header`: alerts from elsewhere shown above the notifications, in the same list (a dealer's stock alerts, D20). */
 export function NotificationListScreen({ header }: { header?: React.ReactNode } = {}) {
   const theme = useTheme();
+  const t = useNotificationsText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const userId = useAuthStore(state => state.user?.id);
   // The tab navigator above this stack: the three shells (buyer/farmer/dealer, expert, admin) all hold the list in a tab, and
@@ -106,11 +108,11 @@ export function NotificationListScreen({ header }: { header?: React.ReactNode } 
       <QueryState
         query={query}
         isEmpty={notifications.length === 0}
-        empty={{ icon: Bell, title: 'No notifications yet', description: 'Updates about your orders, listings, messages and account show up here.' }}
-        failureTitle="Couldn't load notifications"
+        empty={{ icon: Bell, title: t('list.emptyTitle'), description: t('list.emptyDescription') }}
+        failureTitle={t('list.failure')}
       >
         {markAllError ? (
-          <Banner tone="danger" title="Couldn't mark them as read" actionLabel="Try again" onAction={() => {
+          <Banner tone="danger" title={t('list.markAllFailed')} actionLabel={t('list.tryAgain')} onAction={() => {
               // Not returned: the press is done at once; the request is tracked by the mutation.
               markAll();
             }}>
@@ -120,7 +122,7 @@ export function NotificationListScreen({ header }: { header?: React.ReactNode } 
         {hasUnread ? (
           <View style={styles.markAll}>
             <Button
-              label="Mark all as read"
+              label={t('list.markAll')}
               variant="secondary"
               size="sm"
               icon={CheckCheck}
@@ -132,8 +134,8 @@ export function NotificationListScreen({ header }: { header?: React.ReactNode } 
             />
           </View>
         ) : null}
-        {section('Today', today)}
-        {section('Earlier', earlier)}
+        {section(t('list.today'), today)}
+        {section(t('list.earlier'), earlier)}
       </QueryState>
     </ScreenScaffold>
   );

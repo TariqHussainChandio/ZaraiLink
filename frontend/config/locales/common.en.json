@@ -1,0 +1,441 @@
+{
+  "accountUnavailable": {
+    "failedDescription": "Try again. If this keeps happening, sign out and sign in again.",
+    "failedTitle": "We couldn't check your account",
+    "offlineDescription": "Your account decides which part of ZaraiLink opens. Connect to the internet and try again.",
+    "offlineTitle": "We can't check your account while you're offline"
+  },
+  "actions": {
+    "cart": "Cart",
+    "cartItems_one": "{{count}} item",
+    "cartItems_other": "{{count}} items",
+    "checkSickPlant": "Check a sick plant",
+    "findExpert": "Find an expert",
+    "messages": "Messages",
+    "newListing": "New listing",
+    "openInventory": "Open inventory system",
+    "signUpOrLogIn": "Sign up or log in",
+    "yourProfile": "Your profile"
+  },
+  "appBar": {
+    "back": "Back",
+    "unread": "{{count}} unread"
+  },
+  "businessType": {
+    "agri_input_retailer": "Agri-input shop",
+    "distributor": "Distributor",
+    "manufacturer": "Manufacturer",
+    "other": "Other",
+    "wholesaler": "Wholesaler"
+  },
+  "button": {
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "signOut": "Sign out",
+    "tryAgain": "Try again"
+  },
+  "chart": {
+    "empty": "No data yet",
+    "summary_one": "{{count}} bar. Highest: {{label}}, {{value}}.",
+    "summary_other": "{{count}} bars. Highest: {{label}}, {{value}}."
+  },
+  "codeField": {
+    "label": "Code"
+  },
+  "confirmSheet": {
+    "failed": "Couldn't finish",
+    "goBack": "Go back",
+    "tooShort_one": "Write at least {{count}} character",
+    "tooShort_other": "Write at least {{count}} characters"
+  },
+  "cropNames": {
+    "Wheat": "Wheat",
+    "Rice": "Rice",
+    "Maize": "Maize",
+    "Sugarcane": "Sugarcane",
+    "Cotton": "Cotton",
+    "Potato": "Potato",
+    "Tomato": "Tomato",
+    "Onion": "Onion",
+    "Chili": "Chili",
+    "Mango": "Mango",
+    "Citrus": "Citrus",
+    "Banana": "Banana"
+  },
+  "dates": {
+    "am": "am",
+    "hoursAgo": "{{count}} h ago",
+    "justNow": "Just now",
+    "minutesAgo": "{{count}} min ago",
+    "month1": "Jan",
+    "month10": "Oct",
+    "month11": "Nov",
+    "month12": "Dec",
+    "month2": "Feb",
+    "month3": "Mar",
+    "month4": "Apr",
+    "month5": "May",
+    "month6": "Jun",
+    "month7": "Jul",
+    "month8": "Aug",
+    "month9": "Sep",
+    "pm": "pm",
+    "today": "Today, {{time}}",
+    "yesterday": "Yesterday, {{time}}"
+  },
+  "document": {
+    "file": "File",
+    "photo": "Photo",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}}",
+    "view": "View",
+    "viewNamed": "View {{name}}",
+    "working": "Working…"
+  },
+  "error": {
+    "checkFields": "Check the {{fields}}, then try again.",
+    "joinNames": "{{names}} and {{last}}"
+  },
+  "errorBoundary": {
+    "description": "Your data is safe. Try again, and if it keeps happening, close the app and open it again.",
+    "title": "This screen stopped working"
+  },
+  "errorCode": {
+    "account_not_approved": "Your application is waiting for an administrator.",
+    "account_suspended": "Your account is suspended.",
+    "application_incomplete": "Your application is missing something. Check the list of required items.",
+    "application_locked": "Your application is with an administrator and cannot be changed until they decide.",
+    "auth_unavailable": "Signing in is not available just now. Try again in a moment.",
+    "bad_request": "That request was not valid. Check what you entered and try again.",
+    "conflict": "That already exists, or it is still in use.",
+    "forbidden": "Your account cannot do this.",
+    "idempotency_in_progress": "Your last request is still being processed. Wait a moment.",
+    "idempotency_key_reused": "That request cannot be sent again as it is. Start again.",
+    "incorrect_password": "That password is not correct.",
+    "insufficient_role": "Your account cannot do this.",
+    "insufficient_stock": "That quantity is not in stock. Choose a smaller amount.",
+    "invalid_transition": "That cannot be done at this stage.",
+    "listing_unavailable": "This listing is no longer available.",
+    "network": "No connection. Check your internet, then try again.",
+    "not_found": "That could not be found. It may have been removed.",
+    "payload_too_large": "The file or data is too large. Choose a smaller one.",
+    "rate_limited": "Too many tries. Wait a minute, then try again.",
+    "server_error": "The server had a problem. Try again shortly.",
+    "service_unavailable": "The service is not available right now. Try again shortly.",
+    "session_expired": "Your session has expired. Sign in again.",
+    "sign_in_again": "Your account was approved. Sign in again to continue.",
+    "timeout": "This is taking too long. Check your internet, then try again.",
+    "token_invalid": "Your session is no longer valid. Sign in again.",
+    "unauthenticated": "Sign in again to continue.",
+    "unknown": "That did not work. Try again.",
+    "validation_failed": "Some of the information is not valid. Check it and try again."
+  },
+  "errorKind": {
+    "auth": "Sign in again to continue.",
+    "conflict": "That changed while you were working. Reload, then try again.",
+    "forbidden": "Your account cannot do this.",
+    "network": "No connection. Check your internet, then try again.",
+    "notFound": "That could not be found. It may have been removed.",
+    "rateLimited": "Too many tries. Wait a minute, then try again.",
+    "server": "The server had a problem. Try again shortly.",
+    "timeout": "This is taking too long. Check your internet, then try again.",
+    "unknown": "That did not work. Try again.",
+    "validation": "Some of the information is not valid. Check it and try again."
+  },
+  "field": {
+    "hidePassword": "Hide password",
+    "optional": "Optional",
+    "showPassword": "Show password"
+  },
+  "location": {
+    "choose": "Choose a province",
+    "city": "City",
+    "province": "Province"
+  },
+  "nav": {
+    "account": "Account",
+    "addCrop": "Add crop",
+    "ai": "AI",
+    "analytics": "Analytics",
+    "analyticsUnavailable": "Analytics unavailable",
+    "analyticsUnavailableDescription": "Analytics isn't available for this role.",
+    "askAnExpert": "Ask an expert",
+    "backToOverview": "Back to the Overview",
+    "businessDetails": "Business details",
+    "cart": "Cart",
+    "case": "Case",
+    "cases": "Cases",
+    "changePassword": "Change password",
+    "checkASickPlant": "Check a sick plant",
+    "checkingThePhoto": "Checking the photo",
+    "checkout": "Checkout",
+    "consultations": "Consultations",
+    "conversation": "Conversation",
+    "crops": "Crops",
+    "dashboard": "Dashboard",
+    "dealerApplication": "Dealer application",
+    "deleteAccount": "Delete account",
+    "editCrop": "Edit crop",
+    "editListing": "Edit listing",
+    "editProfile": "Edit profile",
+    "expertApplication": "Expert application",
+    "expertProfile": "Expert profile",
+    "farm": "Farm",
+    "farms": "Farms",
+    "findAnExpert": "Find an expert",
+    "home": "Home",
+    "listing": "Listing",
+    "market": "Market",
+    "messages": "Messages",
+    "myListings": "My listings",
+    "newFarm": "New farm",
+    "newListing": "New listing",
+    "notifications": "Notifications",
+    "order": "Order",
+    "orders": "Orders",
+    "payment": "Payment",
+    "paymentMethod": "Payment method",
+    "paymentResult": "Payment result",
+    "requests": "Requests",
+    "scanResult": "Scan result",
+    "seller": "Seller",
+    "settings": "Settings",
+    "twoStepVerification": "Two-step verification",
+    "wishlist": "Wishlist",
+    "writeAReview": "Write a review",
+    "yourApplication": "Your application"
+  },
+  "offline": {
+    "body": "Check your internet. Pages you opened may be out of date, and changes can't be saved until you are back online.",
+    "title": "No connection"
+  },
+  "paymentMethod": {
+    "bank_transfer": "Bank transfer",
+    "cod": "Cash on delivery"
+  },
+  "phone": {
+    "complete": "That number is complete",
+    "digitsOnly": "Use digits only, with + before a country code",
+    "helper": "For example 0300 1234567",
+    "invalid": "Enter a phone number like 0300 1234567",
+    "label": "Phone",
+    "tooLong": "That is more digits than a phone number has"
+  },
+  "photoViewer": {
+    "close": "Close photos",
+    "counter": "{{index}} of {{count}}",
+    "next": "Next photo",
+    "photoLabel": "Photo {{index}} of {{count}}",
+    "previous": "Previous photo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
+  "picker": {
+    "addDocument": "Add a document",
+    "addPhoto": "Add photo",
+    "chooseFile": "Choose file (PDF or image)",
+    "chooseFromGallery": "Choose from gallery",
+    "choosePhoto": "Choose photo",
+    "takePhoto": "Take photo"
+  },
+  "place": {
+    "pakistan": "Pakistan",
+    "separator": ", "
+  },
+  "priceBreakdown": {
+    "delivery": "Delivery charge",
+    "products": "Products",
+    "total": "Total",
+    "totalSpoken": "Total {{amount}}"
+  },
+  "province": {
+    "azadKashmir": "Azad Jammu and Kashmir",
+    "balochistan": "Balochistan",
+    "gilgitBaltistan": "Gilgit-Baltistan",
+    "islamabad": "Islamabad Capital Territory",
+    "khyberPakhtunkhwa": "Khyber Pakhtunkhwa",
+    "punjab": "Punjab",
+    "sindh": "Sindh"
+  },
+  "queryState": {
+    "waitingDescription": "This loads by itself as soon as you are back online.",
+    "waitingTitle": "Waiting for connection"
+  },
+  "role": {
+    "admin": "Admin",
+    "buyer": "Buyer",
+    "dealer": "Dealer",
+    "expert": "Expert",
+    "farmer": "Farmer"
+  },
+  "screenState": {
+    "errorTitle": "Couldn't load this",
+    "staleCopy": "Showing the last copy saved on this phone."
+  },
+  "select": {
+    "chooseOption": "Choose an option",
+    "loading": "Loading…",
+    "noResults": "No results",
+    "placeholder": "Select...",
+    "search": "Search",
+    "searchNamed": "Search {{label}}",
+    "searchOptions": "Search options"
+  },
+  "sheet": {
+    "close": "Close",
+    "closeNamed": "Close {{title}}"
+  },
+  "specialization": {
+    "crop_management": "Crop management",
+    "crop_nutrition": "Crop nutrition",
+    "fertilizer_management": "Fertilizer management",
+    "general_agriculture": "General agriculture",
+    "irrigation": "Irrigation",
+    "pest_management": "Pest management",
+    "plant_diseases": "Plant diseases",
+    "soil_management": "Soil management"
+  },
+  "spinner": {
+    "loading": "Loading"
+  },
+  "statTile": {
+    "notAvailable": "not available"
+  },
+  "status": {
+    "application": {
+      "approved": "Approved",
+      "pending": "Under review",
+      "rejected": "Not approved",
+      "suspended": "Suspended"
+    },
+    "assessment": {
+      "additional_diagnosis": "Additional diagnosis",
+      "agree": "Agrees with AI",
+      "correct": "Corrected diagnosis",
+      "request_information": "More information needed"
+    },
+    "consultation": {
+      "accepted": "Accepted",
+      "cancelled": "Cancelled",
+      "closed": "Closed",
+      "expired": "Expired",
+      "in_progress": "In progress",
+      "rejected": "Declined",
+      "requested": "Requested",
+      "resolved": "Resolved"
+    },
+    "document": {
+      "added": "Added",
+      "needed": "Needed",
+      "optional": "Optional"
+    },
+    "knowledge": {
+      "pending_review": "Pending agronomist review",
+      "reviewed": "Reviewed"
+    },
+    "listing": {
+      "active": "Listed",
+      "inactive": "Hidden",
+      "sold": "Sold"
+    },
+    "movement": {
+      "DAMAGE": "Damage",
+      "EXPIRY": "Expiry",
+      "LOCAL_SALE": "Local sale",
+      "MANUAL_ADJUSTMENT": "Adjustment",
+      "OTHER": "Other",
+      "PURCHASE": "Purchase",
+      "RESTOCK": "Restock",
+      "TRANSFER": "Transfer",
+      "ZARAILINK_ORDER": "Marketplace order"
+    },
+    "order": {
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "confirmed": "Confirmed",
+      "dispatched": "Dispatched",
+      "disputed": "Disputed",
+      "expired": "Expired",
+      "payment_failed": "Payment failed",
+      "pending": "Pending",
+      "processing": "Processing",
+      "ready": "Ready for dispatch",
+      "refunded": "Settled for buyer",
+      "rejected": "Rejected"
+    },
+    "payment": {
+      "cancelled": "Cancelled",
+      "failed": "Payment failed",
+      "pending": "Awaiting payment",
+      "processing": "Checking payment",
+      "refunded": "Refunded by seller",
+      "successful": "Paid"
+    },
+    "purchase": {
+      "cancelled": "Cancelled",
+      "draft": "Draft",
+      "received": "Received"
+    },
+    "reconciliation": {
+      "balanced": "Balanced",
+      "unbalanced": "Does not add up"
+    },
+    "report": {
+      "dismissed": "Dismissed",
+      "investigating": "Investigating",
+      "open": "Open",
+      "resolved": "Resolved"
+    },
+    "stock": {
+      "in_stock": "In stock",
+      "low_stock": "Low stock",
+      "out_of_stock": "Out of stock",
+      "unknown": "Stock not known"
+    },
+    "sync": {
+      "applied": "Applied",
+      "failed": "Failed",
+      "skipped_duplicate": "Already applied"
+    }
+  },
+  "stepper": {
+    "fewer": "One fewer {{unit}}",
+    "more": "One more {{unit}}",
+    "number": "Number of {{units}}",
+    "onlyInStock": "Only {{amount}} {{unit}} in stock",
+    "plural": "{{unit}}s",
+    "typeHint": "Opens a box to type the number"
+  },
+  "steps": {
+    "spoken": "Step {{index}} of {{count}}, {{label}}, {{state}}"
+  },
+  "timeline": {
+    "cancelled": "Cancelled",
+    "completed": "Completed",
+    "confirmed": "Confirmed by seller",
+    "dispatched": "Dispatched by seller",
+    "disputed": "Dispute opened",
+    "expired": "Expired",
+    "payment_failed": "Payment failed",
+    "pending": "Order placed",
+    "processing": "Being prepared",
+    "ready": "Ready for dispatch",
+    "refunded": "Settled for buyer",
+    "rejected": "Rejected by seller",
+    "spokenCurrent": "current step",
+    "spokenDone": "done",
+    "spokenTodo": "to come"
+  },
+  "toast": {
+    "dismiss": "Dismiss message"
+  },
+  "validation": {
+    "emailInvalid": "Enter a valid email address, like name@gmail.com",
+    "emailRequired": "Enter your email",
+    "nameCharacters": "Numbers and special characters are not allowed",
+    "nameRequired": "Enter your full name",
+    "nameSpaces": "Use a single space between names",
+    "nameTooLong": "Use at most {{count}} characters",
+    "passwordHelper": "Use at least {{count}} characters, with letters and numbers"
+  }
+}

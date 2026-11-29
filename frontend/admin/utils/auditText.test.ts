@@ -1,3 +1,4 @@
+import { i18n } from '../../config/i18n';
 import type { AuditLogEntryWithActor } from '../types/audit';
 import { changeSummary, describeAudit } from './auditText';
 
@@ -132,5 +133,44 @@ describe('describeAudit', () => {
     const d = describeAudit(entry({ actor: null, action: 'archive_things', action_label: 'Archive Things', target_entity: 'widgets' }));
     expect(d.sentence).toBe('The system archive things');
     expect(d.item).toBe('Widgets');
+  });
+});
+
+describe('describeAudit for the Urdu edits (D21)', () => {
+  it('names the Urdu review and the Urdu columns an admin changed', () => {
+    const reviewed = describeAudit(
+      entry({
+        action: 'ai_configuration_changed',
+        target_entity: 'disease_knowledge',
+        previous_state: { review_status_ur: 'pending_review' },
+        new_state: { review_status_ur: 'reviewed' },
+        metadata: { class_label: 'Tomato___Early_blight', change: 'edit' },
+      }),
+    );
+    expect(reviewed.sentence).toBe('Sana reviewed the Urdu disease advice');
+    expect(reviewed.changes).toEqual([{ label: 'Urdu review', from: 'Pending agronomist review', to: 'Reviewed' }]);
+
+    const renamed = describeAudit(
+      entry({
+        action: 'required_document_changed',
+        target_entity: 'required_documents',
+        previous_state: { label: 'CNIC', label_ur: null },
+        new_state: { label: 'CNIC', label_ur: 'شناختی کارڈ' },
+        metadata: { change: 'required_document_updated' },
+      }),
+    );
+    expect(renamed.changes).toEqual([{ label: 'Urdu name', from: 'None', to: 'شناختی کارڈ' }]);
+  });
+
+  it('writes the sentence in Urdu, verb last, when the console is in Urdu', async () => {
+    await i18n.changeLanguage('ur');
+    try {
+      const d = describeAudit(entry({ previous_state: { is_suspended: false }, new_state: { is_suspended: true } }));
+      expect(d.sentence).toBe('Sana نے ایک اکاؤنٹ معطل کیا');
+      expect(d.changes).toEqual([{ label: 'اکاؤنٹ', from: 'فعال', to: 'معطل' }]);
+      expect(d.item).toBe('اکاؤنٹ');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

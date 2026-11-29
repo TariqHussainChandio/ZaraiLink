@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { createTestQueryClient, renderWithQuery } from '../../testUtils/renderWithProviders';
 import { queryKeys } from '../../hooks/keys';
+import { i18n } from '../../config/i18n';
 import { FarmDetailScreen } from './FarmDetailScreen';
 import { deleteFarm, fetchFarmById, fetchFarmCrops, updateFarm } from '../services/farmService';
 import { HOME_ROUTES } from '../../common/constants/routes';
@@ -65,6 +66,17 @@ describe('FarmDetailScreen summary', () => {
     expect(screen.getByText('Wheat')).toBeTruthy();
     // It is not a form: no field is on screen until Edit is pressed.
     expect(screen.queryByLabelText('Farm name')).toBeNull();
+  });
+
+  it('reads the place in Urdu: the typed city as typed, the province translated (D21)', async () => {
+    mockFetchFarmById.mockResolvedValue(farm);
+    await i18n.changeLanguage('ur');
+    try {
+      await renderWithQuery(<FarmDetailScreen {...makeProps()} />, queryClient);
+      expect(await screen.findByText('Lahore، پنجاب')).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('opens a crop for editing and adds a crop to this farm', async () => {

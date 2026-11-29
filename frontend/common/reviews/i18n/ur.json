@@ -1,0 +1,28 @@
+{
+  "stars": {
+    "outOfFive": "5 میں سے {{rating}} ستارے",
+    "yourRating": "آپ کی ریٹنگ",
+    "notRated": "ابھی ریٹنگ نہیں دی"
+  },
+  "summary": {
+    "none": "ابھی کوئی ریویو نہیں",
+    "count_one": "{{average}} ({{count}} ریویو)",
+    "count_other": "{{average}} ({{count}} ریویوز)"
+  },
+  "card": {
+    "aBuyer": "ایک خریدار",
+    "hiddenTitle": "ماڈریٹر نے چھپا دیا",
+    "hiddenBody": "اب دوسرے یہ ریویو نہیں دیکھ سکتے، اور یہ ریٹنگ میں شمار نہیں ہوتا۔",
+    "hiddenBodyReason": "اب دوسرے یہ ریویو نہیں دیکھ سکتے، اور یہ ریٹنگ میں شمار نہیں ہوتا۔ وجہ: {{reason}}"
+  },
+  "write": {
+    "submitted": "ریویو جمع ہو گیا",
+    "submit": "ریویو جمع کریں",
+    "failed": "آپ کا ریویو جمع نہیں ہو سکا",
+    "yourOrder": "آپ کا آرڈر",
+    "from": "{{name}} سے",
+    "tapToRate": "ریٹنگ کے لیے کسی ستارے پر ٹیپ کریں۔",
+    "comment": "تبصرہ",
+    "commentPlaceholder": "آپ کا تجربہ کیسا رہا؟"
+  }
+}

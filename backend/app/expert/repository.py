@@ -17,7 +17,7 @@ EXPERT_ADMIN_SELECT = (
     "application_submitted_at), expert_specializations(specialization), "
     "expert_verifications(id,document_url,decision,decision_at,notes,created_at), "
     "expert_documents(id,required_document_id,file_name,mime_type,size_bytes,created_at,"
-    "required_document:required_documents(id,code,label))"
+    "required_document:required_documents(id,code,label,label_ur))"
 )
 
 

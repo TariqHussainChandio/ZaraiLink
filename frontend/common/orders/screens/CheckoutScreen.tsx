@@ -16,10 +16,11 @@ import {
   StickyActionBar,
   TextField,
 } from '../../components';
-import { PAYMENT_METHOD_NAMES, PaymentMethodOptions, useInitiatePayment, type PaymentMethod } from '../../payments';
+import { PaymentMethodOptions, useInitiatePayment, usePaymentMethodName, type PaymentMethod } from '../../payments';
 import { digitsOnly, parseWhole } from '../../marketplace';
 import { APP_TABS, ORDERS_ROUTES } from '../../constants/routes';
 import { useCartListings, useCheckout } from '../hooks/orders';
+import { useOrdersText } from '../i18n/translations';
 import { currentPrice, groupBySeller, productsTotal, sellerLabel } from '../utils/cartGroups';
 import type { Order } from '../types/orders';
 import { useAuthStore } from '../../../state/authStore';
@@ -31,6 +32,7 @@ import { useTheme, type Theme } from '../../../theme';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
 import { errorMessage } from '../../../utils/errorMessage';
 import { formatAmount, formatRs } from '../../../utils/money';
+import { useUnitLabel } from '../../reference-data';
 
 /** One placed order, with the seller's name from the cart (which is cleared once the order exists) and whether its
  * payment could be started. */
@@ -47,6 +49,9 @@ interface PlacedOrder {
 export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useOrdersText();
+  const unitLabel = useUnitLabel();
+  const methodName = usePaymentMethodName();
   const userId = useAuthStore(state => state.user?.id);
   const tabs = useAppTabNavigation();
   const { items, clear } = useCartStore();
@@ -73,7 +78,7 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
     try {
       const deliveryChargeBySeller: Record<string, number> = {};
       for (const group of groups) deliveryChargeBySeller[group.sellerId] = deliveryOf(group.sellerId);
-      const names = new Map(groups.map(group => [group.sellerId, sellerLabel(group, listings).name]));
+      const names = new Map(groups.map(group => [group.sellerId, sellerLabel(group, listings, t('shared.seller')).name]));
       const orders = await checkout.mutateAsync({ items, deliveryChargeBySeller });
       clear();
       // The payment is started for each order with the method chosen for that seller. If one fails the order still
@@ -85,7 +90,7 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
             .mutateAsync({ orderId: order.id, method })
             .then(() => true)
             .catch(() => false);
-          return { order, sellerName: names.get(order.seller_id) ?? 'Seller', method, paid };
+          return { order, sellerName: names.get(order.seller_id) ?? t('shared.seller'), method, paid };
         }),
       );
       setPlaced(results);
@@ -101,7 +106,7 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
         footer={
           <StickyActionBar>
             <Button
-              label="Continue shopping"
+              label={t('checkout.continue')}
               size="lg"
               onPress={() => {
                 // The checkout closes, and the market opens whether checkout started from Market or the buyer's Cart tab (D20).
@@ -112,15 +117,15 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
           </StickyActionBar>
         }
       >
-        <Banner tone="success" title={count === 1 ? 'Order placed' : `${count} orders placed`}>
-          Each seller is told. Track them in Orders.
+        <Banner tone="success" title={t('checkout.placed', { count })}>
+          {t('checkout.placedBody')}
         </Banner>
         <ListGroup>
           {placed.map(({ order, sellerName, method, paid }) => (
             <ListRow
               key={order.id}
               title={sellerName}
-              meta={paid ? `${formatRs(order.total)} · ${PAYMENT_METHOD_NAMES[method]}` : `${formatRs(order.total)} · Choose how to pay in the order`}
+              meta={paid ? `${formatRs(order.total)} · ${methodName(method)}` : t('checkout.choosePayMeta', { total: formatRs(order.total) })}
               status={<StatusBadge kind="order" status={order.status} />}
               onPress={() => navigateInTab(tabs, APP_TABS.Orders, ORDERS_ROUTES.OrderDetail, { orderId: order.id })}
             />
@@ -135,9 +140,9 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
       <ScreenScaffold>
         <EmptyState
           icon={ShoppingCart}
-          title="Your cart is empty"
-          description="Add something from the market to check out."
-          actionLabel="Browse the market"
+          title={t('shared.emptyCart')}
+          description={t('checkout.emptyDescription')}
+          actionLabel={t('shared.browse')}
           onAction={() => openMarket(navigation)}
         />
       </ScreenScaffold>
@@ -148,9 +153,9 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
   return (
     <ScreenScaffold
       footer={
-        <StickyActionBar leading={<Price amount={grandTotal} unit="Total with delivery" size="md" />}>
+        <StickyActionBar leading={<Price amount={grandTotal} unit={t('checkout.totalWithDelivery')} size="md" />}>
           <Button
-            label={groups.length === 1 ? 'Place order' : `Place ${groups.length} orders`}
+            label={t('checkout.place', { count: groups.length })}
             size="lg"
             loading={busy}
             onPress={onPlace}
@@ -159,12 +164,12 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
       }
     >
       {failure ? (
-        <Banner tone="danger" title="Couldn't place your order">
+        <Banner tone="danger" title={t('checkout.failed')}>
           {failure}
         </Banner>
       ) : null}
       {groups.map(group => {
-        const seller = sellerLabel(group, listings);
+        const seller = sellerLabel(group, listings, t('shared.seller'));
         const subtotal = productsTotal(group.items, listings);
         const method = methods[group.sellerId] ?? 'cod';
         return (
@@ -174,20 +179,20 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
             </Text>
             <View style={styles.lines}>
               {group.items.map(item => (
-                <View key={item.listingId} style={styles.line} accessible accessibilityLabel={`${item.quantity} ${item.unit} ${item.title}, ${formatRs(currentPrice(item, listings) * item.quantity)}`}>
-                  <Text style={styles.lineLabel}>{`${formatAmount(item.quantity)} ${item.unit} × ${item.title}`}</Text>
+                <View key={item.listingId} style={styles.line} accessible accessibilityLabel={`${item.quantity} ${unitLabel(item.unit)} ${item.title}, ${formatRs(currentPrice(item, listings) * item.quantity)}`}>
+                  <Text style={styles.lineLabel}>{`${formatAmount(item.quantity)} ${unitLabel(item.unit)} × ${item.title}`}</Text>
                   <Text style={styles.lineAmount}>{formatRs(currentPrice(item, listings) * item.quantity)}</Text>
                 </View>
               ))}
             </View>
             <TextField
-              label="Delivery charge"
+              label={t('checkout.deliveryCharge')}
               optional
               prefix="Rs"
               numeric
               keyboardType="number-pad"
               placeholder="0"
-              helper={`What you agreed with ${seller.name}. Leave empty if you collect.`}
+              helper={t('checkout.deliveryHelper', { name: seller.name })}
               value={deliveryText[group.sellerId] ?? ''}
               // Digits only, so a pasted "1,500" is 1500 and never 0 (MK-04).
               onChangeText={text => setDeliveryText(current => ({ ...current, [group.sellerId]: digitsOnly(text) }))}
@@ -195,13 +200,13 @@ export function CheckoutScreen({ navigation }: MarketplaceScreenProps<'Checkout'
             <PriceBreakdown
               subtotal={subtotal}
               delivery={deliveryOf(group.sellerId)}
-              payTo={`You pay ${seller.name} directly. ZaraiLink does not hold your money.`}
+              payTo={t('checkout.payTo', { name: seller.name })}
             />
             <PaymentMethodOptions
               value={method}
               onChange={next => setMethods(current => ({ ...current, [group.sellerId]: next }))}
               sellerName={seller.name}
-              label={`How will you pay ${seller.name}?`}
+              label={t('checkout.howPay', { name: seller.name })}
             />
           </Card>
         );

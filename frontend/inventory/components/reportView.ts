@@ -1,6 +1,7 @@
 // Inventory: turns each report's API data into the charts, totals and rows the Reports tab draws.
 import type { BarChartDatum } from '../../common/components';
 import { statusMeta } from '../../common/constants/status';
+import type { InventoryText } from '../i18n/translations';
 import type { AnalyticsReport, PeriodReportName, PeriodReports } from '../types/inventory';
 import { formatDayMonth, formatMoney, formatNet, formatQuantity } from './format';
 
@@ -49,15 +50,15 @@ export interface ReportView {
   sections: ReportSection[];
 }
 
-// The period reports the dealer can pick, with their labels.
-export const REPORT_OPTIONS: { id: PeriodReportName; label: string }[] = [
-  { id: 'stock-summary', label: 'Stock summary' },
-  { id: 'valuation', label: 'Stock value' },
-  { id: 'movements-by-source', label: 'Movements by source' },
-  { id: 'low-out-of-stock', label: 'Low and out of stock' },
-  { id: 'supplier-purchases', label: 'Purchases by supplier' },
-  { id: 'sales-split', label: 'Marketplace and local sales' },
-  { id: 'analytics', label: 'Best sellers and movers' },
+// The period reports the dealer can pick, in order; each one's words are `reports.options.<name>` (D21).
+export const REPORT_NAMES: readonly PeriodReportName[] = [
+  'stock-summary',
+  'valuation',
+  'movements-by-source',
+  'low-out-of-stock',
+  'supplier-purchases',
+  'sales-split',
+  'analytics',
 ];
 
 // A chart stays readable on a phone at about a dozen bars; longer series are added up into that many groups.
@@ -65,9 +66,8 @@ const MAX_BARS = 12;
 // A ranked chart (value, cost) shows the top few; the table below lists them all.
 const TOP_BARS = 6;
 
-// Text helpers: join the non-empty parts with dots, and a count with its noun.
+// Joins the non-empty parts with dots.
 const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ');
-const plural = (count: number, one: string, many: string) => `${formatQuantity(count)} ${count === 1 ? one : many}`;
 
 /** A daily series added up into at most MAX_BARS groups, each labelled by its first day. */
 function grouped<T extends { date: string }>(points: T[], value: (point: T) => number): BarChartDatum[] {
@@ -91,27 +91,32 @@ function top<T>(rows: T[], value: (row: T) => number, label: (row: T) => string)
 }
 
 // View of the stock summary report.
-function stockSummary(report: PeriodReports['stock-summary']): ReportView {
+function stockSummary(report: PeriodReports['stock-summary'], t: InventoryText): ReportView {
   const byLocation = new Map<string, number>();
   for (const row of report.rows) byLocation.set(row.location_name, (byLocation.get(row.location_name) ?? 0) + row.quantity);
   return {
-    totals: [{ label: 'Stock on hand', value: formatQuantity(report.total_quantity) }],
+    totals: [{ label: t('reportView.stockOnHand'), value: formatQuantity(report.total_quantity) }],
     charts: [
       {
-        title: 'Stock by location',
+        title: t('reportView.stockByLocation'),
         data: [...byLocation].map(([label, value]) => ({ label, value })),
         tone: 'accent',
-        empty: 'No stock at any location',
+        empty: t('reportView.noStockAnywhere'),
       },
     ],
     sections: [
       {
-        title: 'Products',
-        empty: 'No products hold stock.',
+        title: t('reportView.products'),
+        empty: t('reportView.noProductsHoldStock'),
         rows: report.rows.map(row => ({
           key: `${row.product_id}-${row.location_id}`,
           title: row.name,
-          meta: join(row.sku, row.location_name, `in ${formatQuantity(row.period_in)}`, `out ${formatQuantity(row.period_out)}`),
+          meta: join(
+            row.sku,
+            row.location_name,
+            t('reportView.in', { quantity: formatQuantity(row.period_in) }),
+            t('reportView.out', { quantity: formatQuantity(row.period_out) }),
+          ),
           figure: formatQuantity(row.quantity, row.unit),
         })),
       },
@@ -120,36 +125,36 @@ function stockSummary(report: PeriodReports['stock-summary']): ReportView {
 }
 
 // View of the stock valuation report.
-function valuation(report: PeriodReports['valuation']): ReportView {
+function valuation(report: PeriodReports['valuation'], t: InventoryText): ReportView {
   const missing = report.products_without_cost;
   return {
-    totals: [{ label: 'Stock value at cost', value: formatMoney(report.total_value) }],
+    totals: [{ label: t('reportView.valueAtCost'), value: formatMoney(report.total_value) }],
     note:
       missing > 0
-        ? `${plural(missing, 'product has', 'products have')} no cost price and ${missing === 1 ? 'is' : 'are'} left out of the total.`
+        ? t('reportView.noCostNote', { count: missing, n: formatQuantity(missing) })
         : undefined,
     charts: [
       {
-        title: 'Highest value',
+        title: t('reportView.highestValue'),
         data: top(report.rows, row => row.value ?? 0, row => row.sku),
         tone: 'accent',
         money: true,
-        empty: 'No product has a value yet',
+        empty: t('reportView.noValueYet'),
       },
     ],
     sections: [
       {
-        title: 'Products',
-        empty: 'No products hold stock.',
+        title: t('reportView.products'),
+        empty: t('reportView.noProductsHoldStock'),
         rows: report.rows.map(row => ({
           key: row.product_id,
           title: row.name,
           meta: join(
             row.sku,
             formatQuantity(row.quantity, row.unit),
-            row.cost_price != null ? `at ${formatMoney(row.cost_price)}` : 'no cost price',
+            row.cost_price != null ? t('reportView.atCost', { price: formatMoney(row.cost_price) }) : t('reportView.noCostPrice'),
           ),
-          figure: row.value != null ? formatMoney(row.value) : 'No cost',
+          figure: row.value != null ? formatMoney(row.value) : t('reportView.noCost'),
         })),
       },
     ],
@@ -157,26 +162,30 @@ function valuation(report: PeriodReports['valuation']): ReportView {
 }
 
 // View of the movements-by-source report.
-function movementsBySource(report: PeriodReports['movements-by-source']): ReportView {
+function movementsBySource(report: PeriodReports['movements-by-source'], t: InventoryText): ReportView {
   const used = report.rows.filter(row => row.movements > 0);
   return {
-    totals: [{ label: 'Movements', value: formatQuantity(report.rows.reduce((sum, row) => sum + row.movements, 0)) }],
+    totals: [{ label: t('reportView.movements'), value: formatQuantity(report.rows.reduce((sum, row) => sum + row.movements, 0)) }],
     charts: [
       {
-        title: 'Movements by source',
+        title: t('reportView.movementsBySource'),
         data: used.map(row => ({ label: statusMeta('movement', row.source).label, value: row.movements })),
         tone: 'accent',
-        empty: 'No stock moved in this period',
+        empty: t('reportView.noStockMovedChart'),
       },
     ],
     sections: [
       {
-        title: 'Sources',
-        empty: 'No stock moved in this period.',
+        title: t('reportView.sources'),
+        empty: t('reportView.noStockMoved'),
         rows: report.rows.map(row => ({
           key: row.source,
           title: statusMeta('movement', row.source).label,
-          meta: join(plural(row.movements, 'movement', 'movements'), `in ${formatQuantity(row.in)}`, `out ${formatQuantity(row.out)}`),
+          meta: join(
+            t('reportView.movementCount', { count: row.movements, n: formatQuantity(row.movements) }),
+            t('reportView.in', { quantity: formatQuantity(row.in) }),
+            t('reportView.out', { quantity: formatQuantity(row.out) }),
+          ),
           figure: formatNet(row.net),
         })),
       },
@@ -185,39 +194,39 @@ function movementsBySource(report: PeriodReports['movements-by-source']): Report
 }
 
 // View of the low and out-of-stock report.
-function lowOutOfStock(report: PeriodReports['low-out-of-stock']): ReportView {
+function lowOutOfStock(report: PeriodReports['low-out-of-stock'], t: InventoryText): ReportView {
   return {
     totals: [
-      { label: 'Low stock', value: formatQuantity(report.low_stock) },
-      { label: 'Out of stock', value: formatQuantity(report.out_of_stock) },
+      { label: t('reportView.lowStock'), value: formatQuantity(report.low_stock) },
+      { label: t('reportView.outOfStock'), value: formatQuantity(report.out_of_stock) },
     ],
     charts: [
       {
-        title: 'Products needing stock',
+        title: t('reportView.productsNeedingStock'),
         data:
           report.low_stock + report.out_of_stock > 0
             ? [
-                { label: 'Low', value: report.low_stock },
-                { label: 'Out', value: report.out_of_stock },
+                { label: t('reportView.low'), value: report.low_stock },
+                { label: t('reportView.outLabel'), value: report.out_of_stock },
               ]
             : [],
         tone: 'warning',
-        empty: 'Every product is above its reorder level',
+        empty: t('reportView.allAboveChart'),
       },
     ],
     sections: [
       {
-        title: 'Products',
-        empty: 'Every product is above its reorder level.',
+        title: t('reportView.products'),
+        empty: t('reportView.allAbove'),
         rows: report.rows.map(row => ({
           key: `${row.product_id}-${row.location_id ?? 'all'}`,
           title: row.name,
           meta: join(
             row.sku,
-            `reorder at ${formatQuantity(row.reorder_threshold)}`,
+            t('reportView.reorderAt', { quantity: formatQuantity(row.reorder_threshold) }),
             // Cover only means something while there is stock; an empty shelf read "about 0 days left" (B5 walk).
             row.status === 'low_stock' && row.days_of_cover != null
-              ? `about ${formatQuantity(row.days_of_cover)} days left`
+              ? t('reportView.daysLeft', { days: formatQuantity(row.days_of_cover) })
               : null,
           ),
           figure: formatQuantity(row.quantity, row.unit),
@@ -229,33 +238,35 @@ function lowOutOfStock(report: PeriodReports['low-out-of-stock']): ReportView {
 }
 
 // View of the supplier purchases report.
-function supplierPurchases(report: PeriodReports['supplier-purchases']): ReportView {
+function supplierPurchases(report: PeriodReports['supplier-purchases'], t: InventoryText): ReportView {
   return {
     totals: [
-      { label: 'Purchases received', value: formatQuantity(report.total_purchases) },
-      { label: 'Units', value: formatQuantity(report.total_quantity) },
-      { label: 'Cost', value: formatMoney(report.total_cost) },
+      { label: t('reportView.purchasesReceived'), value: formatQuantity(report.total_purchases) },
+      { label: t('reportView.units'), value: formatQuantity(report.total_quantity) },
+      { label: t('reportView.cost'), value: formatMoney(report.total_cost) },
     ],
     charts: [
       {
-        title: 'Cost by supplier',
+        title: t('reportView.costBySupplier'),
         data: top(report.rows, row => row.cost, row => row.supplier_name),
         tone: 'accent',
         money: true,
-        empty: 'No costed purchases in this period',
+        empty: t('reportView.noCostedPurchases'),
       },
     ],
     sections: [
       {
-        title: 'Suppliers',
-        empty: 'No purchases were received in this period.',
+        title: t('reportView.suppliers'),
+        empty: t('reportView.noPurchasesReceived'),
         rows: report.rows.map(row => ({
           key: row.supplier_id ?? row.supplier_name,
           title: row.supplier_name,
           meta: join(
-            plural(row.purchases, 'purchase', 'purchases'),
-            `${formatQuantity(row.quantity)} units`,
-            row.lines_without_cost > 0 ? plural(row.lines_without_cost, 'line without a cost', 'lines without a cost') : null,
+            t('reportView.purchaseCount', { count: row.purchases, n: formatQuantity(row.purchases) }),
+            t('reportView.unitsCount', { quantity: formatQuantity(row.quantity) }),
+            row.lines_without_cost > 0
+              ? t('reportView.linesWithoutCost', { count: row.lines_without_cost, n: formatQuantity(row.lines_without_cost) })
+              : null,
           ),
           figure: formatMoney(row.cost),
         })),
@@ -265,41 +276,45 @@ function supplierPurchases(report: PeriodReports['supplier-purchases']): ReportV
 }
 
 // View of the marketplace against local sales report.
-function salesSplit(report: PeriodReports['sales-split']): ReportView {
+function salesSplit(report: PeriodReports['sales-split'], t: InventoryText): ReportView {
   const sold = report.marketplace_total + report.local_total;
   return {
     totals: [
-      { label: 'Marketplace units', value: formatQuantity(report.marketplace_total) },
-      { label: 'Local units', value: formatQuantity(report.local_total) },
+      { label: t('reportView.marketplaceUnits'), value: formatQuantity(report.marketplace_total) },
+      { label: t('reportView.localUnits'), value: formatQuantity(report.local_total) },
     ],
     charts: [
       {
-        title: 'Units sold by channel',
+        title: t('reportView.unitsByChannel'),
         data:
           sold > 0
             ? [
-                { label: 'Marketplace', value: report.marketplace_total },
-                { label: 'Local', value: report.local_total },
+                { label: t('reportView.marketplace'), value: report.marketplace_total },
+                { label: t('reportView.local'), value: report.local_total },
               ]
             : [],
         tone: 'accent',
-        empty: 'Nothing sold in this period',
+        empty: t('reportView.nothingSoldChart'),
       },
       {
-        title: 'Units sold over time',
+        title: t('reportView.unitsOverTime'),
         data: sold > 0 ? grouped(report.by_day, day => day.marketplace + day.local) : [],
         tone: 'accent',
-        empty: 'Nothing sold in this period',
+        empty: t('reportView.nothingSoldChart'),
       },
     ],
     sections: [
       {
-        title: 'Products',
-        empty: 'Nothing sold in this period.',
+        title: t('reportView.products'),
+        empty: t('reportView.nothingSold'),
         rows: report.by_product.map(row => ({
           key: row.product_id,
           title: row.name,
-          meta: join(row.sku, `marketplace ${formatQuantity(row.marketplace)}`, `local ${formatQuantity(row.local)}`),
+          meta: join(
+            row.sku,
+            t('reportView.marketplaceQuantity', { quantity: formatQuantity(row.marketplace) }),
+            t('reportView.localQuantity', { quantity: formatQuantity(row.local) }),
+          ),
           figure: formatQuantity(row.total),
         })),
       },
@@ -308,36 +323,36 @@ function salesSplit(report: PeriodReports['sales-split']): ReportView {
 }
 
 // View of the analytics report (trend, movers, best sellers).
-function analytics(report: AnalyticsReport): ReportView {
+function analytics(report: AnalyticsReport, t: InventoryText): ReportView {
   const moved = report.trend.some(point => point.in > 0 || point.out > 0);
   // Rows for the fast or slow movers list.
   const moverRows = (rows: AnalyticsReport['fast_movers']): ReportRow[] =>
     rows.map(row => ({
       key: row.product_id,
       title: row.name,
-      meta: join(row.sku, `${formatQuantity(row.out_quantity)} out`),
-      figure: `${formatQuantity(row.daily_out)} a day`,
+      meta: join(row.sku, t('reportView.outQuantity', { quantity: formatQuantity(row.out_quantity) })),
+      figure: t('reportView.aDay', { quantity: formatQuantity(row.daily_out) }),
     }));
   return {
     totals: [],
     charts: [
       {
-        title: 'Stock in',
+        title: t('reportView.stockIn'),
         data: moved ? grouped(report.trend, point => point.in) : [],
         tone: 'in',
-        empty: 'No stock came in',
+        empty: t('reportView.noStockIn'),
       },
       {
-        title: 'Stock out',
+        title: t('reportView.stockOut'),
         data: moved ? grouped(report.trend, point => point.out) : [],
         tone: 'accent',
-        empty: 'No stock went out',
+        empty: t('reportView.noStockOut'),
       },
     ],
     sections: [
       {
-        title: 'Best sellers',
-        empty: 'Nothing sold in this period.',
+        title: t('reportView.bestSellers'),
+        empty: t('reportView.nothingSold'),
         rows: report.best_sellers.map(row => ({
           key: row.product_id,
           title: row.name,
@@ -345,29 +360,33 @@ function analytics(report: AnalyticsReport): ReportView {
           figure: formatQuantity(row.quantity),
         })),
       },
-      { title: 'Fast movers', empty: 'No product went out in this period.', rows: moverRows(report.fast_movers) },
-      { title: 'Slow movers', empty: 'No active products.', rows: moverRows(report.slow_movers) },
+      { title: t('reportView.fastMovers'), empty: t('reportView.noneWentOut'), rows: moverRows(report.fast_movers) },
+      { title: t('reportView.slowMovers'), empty: t('reportView.noActive'), rows: moverRows(report.slow_movers) },
     ],
   };
 }
 
 /** The view of any period report, picked by its name. */
-export function buildReportView<R extends PeriodReportName>(report: R, data: PeriodReports[R]): ReportView {
+export function buildReportView<R extends PeriodReportName>(
+  report: R,
+  data: PeriodReports[R],
+  t: InventoryText,
+): ReportView {
   // Each case narrows `data` by the report's name; TypeScript cannot follow a generic through a switch, hence the casts.
   switch (report) {
     case 'stock-summary':
-      return stockSummary(data as PeriodReports['stock-summary']);
+      return stockSummary(data as PeriodReports['stock-summary'], t);
     case 'valuation':
-      return valuation(data as PeriodReports['valuation']);
+      return valuation(data as PeriodReports['valuation'], t);
     case 'movements-by-source':
-      return movementsBySource(data as PeriodReports['movements-by-source']);
+      return movementsBySource(data as PeriodReports['movements-by-source'], t);
     case 'low-out-of-stock':
-      return lowOutOfStock(data as PeriodReports['low-out-of-stock']);
+      return lowOutOfStock(data as PeriodReports['low-out-of-stock'], t);
     case 'supplier-purchases':
-      return supplierPurchases(data as PeriodReports['supplier-purchases']);
+      return supplierPurchases(data as PeriodReports['supplier-purchases'], t);
     case 'sales-split':
-      return salesSplit(data as PeriodReports['sales-split']);
+      return salesSplit(data as PeriodReports['sales-split'], t);
     default:
-      return analytics(data as AnalyticsReport);
+      return analytics(data as AnalyticsReport, t);
   }
 }

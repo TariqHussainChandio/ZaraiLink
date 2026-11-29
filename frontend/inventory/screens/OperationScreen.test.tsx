@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { i18n } from '../../config/i18n';
 import React from 'react';
 import { renderWithProviders } from '../../testUtils/renderWithProviders';
 import * as service from '../services/inventoryService';
@@ -330,5 +331,40 @@ describe('OperationScreen: Transfer', () => {
       screen.getByRole('button', { name: 'Product, Urea 50kg (UREA-50)' }),
     );
     expect(screen.queryByText('Old (OLD)')).toBeNull();
+  });
+});
+
+// D21: a stock operation form in Urdu. Each test switches the language, and English comes back after it.
+describe('OperationScreen in Urdu (D21)', () => {
+  beforeEach(async () => {
+    await act(() => i18n.changeLanguage('ur'));
+  });
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('words the Stock Out form and its rule messages in Urdu, and stores own use in English for the ledger', async () => {
+    await renderWithProviders(
+      <OperationScreen
+        {...screenProps<typeof INVENTORY_ROUTES.Operation>({ operation: 'out', productId: 'prod-urea' }, navigation)}
+      />,
+    );
+    expect(await screen.findByText('یہاں اسٹاک میں: 20 bag')).toBeTruthy();
+    expect(screen.getByText('مال کیوں نکلا')).toBeTruthy();
+    // The form rules are built when the form is, so an empty quantity is refused in Urdu.
+    await fireEvent.press(screen.getByText('اسٹاک کی نکاسی محفوظ کریں'));
+    expect(await screen.findByText('صفر سے زیادہ مقدار لکھیں، زیادہ سے زیادہ دو اعشاریہ کے ساتھ')).toBeTruthy();
+    expect(api.postStockOut).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('اپنا استعمال'));
+    await fireEvent.changeText(screen.getByLabelText('مقدار'), '1');
+    await fireEvent.press(screen.getByText('اسٹاک کی نکاسی محفوظ کریں'));
+    await waitFor(() =>
+      expect(api.postStockOut).toHaveBeenCalledWith(
+        expect.objectContaining({ source: 'OTHER', reason: 'Own use', quantity: 1 }),
+        ENTRY_KEY,
+      ),
+    );
+    expect(await screen.findByText('اسٹاک کی نکاسی محفوظ ہو گئی')).toBeTruthy();
   });
 });

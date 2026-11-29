@@ -1,19 +1,17 @@
-// Readable names of the payment methods.
-import { PAYMENT_METHOD_LABELS } from '../constants/labels';
+// Payment method names, in the current language (D21).
+import { useCallback } from 'react';
+import { usePaymentsText } from './i18n/translations';
 import type { PaymentMethod } from './types/payments';
 
-/** "Cash on Delivery" -> "Cash on delivery": sentence case is the rule (D15), and the shared labels in constants/labels.ts
- * (zl-app-core's) still carry Title Case. Derived from them, so there is one list of methods; once they follow the rule
- * this changes nothing. */
-const sentenceCase = (label: string) => label.charAt(0) + label.slice(1).toLowerCase();
+// The methods this build knows, so a stored value it does not know is recognised.
+const METHODS: readonly PaymentMethod[] = ['cod', 'bank_transfer'];
 
-// Each payment method's display name.
-export const PAYMENT_METHOD_NAMES: Record<PaymentMethod, string> = {
-  cod: sentenceCase(PAYMENT_METHOD_LABELS.cod),
-  bank_transfer: sentenceCase(PAYMENT_METHOD_LABELS.bank_transfer),
-};
-
-/** A payment row stores its method as text; a value this build does not know is shown as stored. */
-export function paymentMethodName(method: string): string {
-  return method in PAYMENT_METHOD_NAMES ? PAYMENT_METHOD_NAMES[method as PaymentMethod] : method;
+/** Names a payment method in sentence case (D15) and the current language. A payment row stores its method as text; a
+ * value this build does not know is shown as stored. */
+export function usePaymentMethodName(): (method: string) => string {
+  const t = usePaymentsText();
+  return useCallback(
+    (method: string) => ((METHODS as readonly string[]).includes(method) ? t(`methods.${method}`) : method),
+    [t],
+  );
 }

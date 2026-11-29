@@ -4,6 +4,7 @@ import type { AppTabParamList } from '../../navigation/stacks/AppNavigator';
 import { navigateInTab } from '../../navigation/navigateInTab';
 import { APP_TABS, CONSULTATIONS_ROUTES } from '../../common/constants/routes';
 import type { DiseasePrefill } from '../types/disease';
+import { aiText } from '../i18n/translations';
 
 // What the scan passes on to the consultation request.
 interface HandoffContext {
@@ -30,9 +31,10 @@ export function navigateToConsultExpert(
   tabs: BottomTabNavigationProp<AppTabParamList> | null | undefined,
   context: HandoffContext,
 ): void {
-  let subject = 'Sick plant';
-  if (context.predictedDisease) subject = `Disease advisory: ${context.predictedDisease}`;
-  else if (context.cropName) subject = `Sick ${context.cropName.toLowerCase()} plant`;
+  // The subject is the app's own suggestion, in the farmer's language; they can still edit it before sending.
+  let subject = aiText('handoff.sickPlant');
+  if (context.predictedDisease) subject = aiText('handoff.advisory', { disease: context.predictedDisease });
+  else if (context.cropName) subject = aiText('handoff.sickCrop', { crop: context.cropName.toLowerCase() });
   const prefill: DiseasePrefill = {
     subject,
     problemDescription: '',

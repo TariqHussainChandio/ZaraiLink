@@ -3,6 +3,7 @@ import { Check } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, type Theme, useRoleAccent, type Accent } from '../../../theme';
+import { usePaymentsText } from '../i18n/translations';
 import type { PaymentMethod } from '../types/payments';
 
 // Props for PaymentMethodOptions.
@@ -18,22 +19,23 @@ export interface PaymentMethodOptionsProps {
 // One payment method choice.
 interface Option {
   id: PaymentMethod;
-  title: string;
-  /** Why it cannot be chosen yet; the option is shown, so the buyer sees it exists and what it needs. */
-  unavailable?: string;
+  /** Why it cannot be chosen yet (an i18n key); the option is shown, so the buyer sees it exists and what it needs. */
+  unavailable?: 'options.bankUnavailable';
 }
 
 // Sellers have no bank account details in the system yet, so a buyer would have nowhere to send a transfer. The option
 // stays visible but disabled until they do (feature register: bank transfer, Blocked). BR-11: either way the buyer pays
 // the seller directly; ZaraiLink holds nothing.
 const OPTIONS: Option[] = [
-  { id: 'cod', title: 'Cash on delivery' },
-  { id: 'bank_transfer', title: 'Bank transfer', unavailable: 'Not offered by this seller yet' },
+  { id: 'cod' },
+  { id: 'bank_transfer', unavailable: 'options.bankUnavailable' },
 ];
 
 /** How the buyer pays, as a radio group: the chosen method carries a check and the radio state, so it is not marked by its
  * border alone. Used at checkout (one group per seller) and when paying for an order that has no payment yet. */
-export function PaymentMethodOptions({ value, onChange, sellerName, label = 'How will you pay?' }: PaymentMethodOptionsProps) {
+export function PaymentMethodOptions({ value, onChange, sellerName, label: labelProp }: PaymentMethodOptionsProps) {
+  const t = usePaymentsText();
+  const label = labelProp ?? t('options.heading');
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
@@ -44,7 +46,8 @@ export function PaymentMethodOptions({ value, onChange, sellerName, label = 'How
       {OPTIONS.map(option => {
         const disabled = option.unavailable !== undefined;
         const checked = !disabled && value === option.id;
-        const detail = option.unavailable ?? (sellerName ? `Pay ${sellerName} in cash when you receive the goods.` : 'Pay the seller in cash when you receive the goods.');
+        const title = t(`methods.${option.id}`);
+        const detail = option.unavailable ? t(option.unavailable) : sellerName ? t('options.codDetailNamed', { name: sellerName }) : t('options.codDetail');
         return (
           <Pressable
             key={option.id}
@@ -53,14 +56,14 @@ export function PaymentMethodOptions({ value, onChange, sellerName, label = 'How
             disabled={disabled}
             android_ripple={{ color: theme.colors.ripple }}
             accessibilityRole="radio"
-            accessibilityLabel={`${option.title}. ${detail}`}
+            accessibilityLabel={t('options.optionLabel', { title, detail })}
             accessibilityState={{ checked, disabled }}
           >
             <View style={[styles.radio, checked && styles.radioChecked]}>
               {checked ? <Check color={theme.colors.onAccent} size={theme.size.iconSm} strokeWidth={theme.size.iconStrokeBold} /> : null}
             </View>
             <View style={styles.text}>
-              <Text style={[styles.title, disabled && styles.muted]}>{option.title}</Text>
+              <Text style={[styles.title, disabled && styles.muted]}>{title}</Text>
               <Text style={styles.detail}>{detail}</Text>
             </View>
           </Pressable>

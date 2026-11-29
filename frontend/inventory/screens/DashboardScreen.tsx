@@ -17,6 +17,7 @@ import { SpokenRow } from '../components/SpokenRow';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useInventoryDashboard, useRetrySync, useSyncLog } from '../hooks/inventory';
 import { useLookups } from '../hooks/lookups';
+import { type InventoryText, useInventoryText } from '../i18n/translations';
 import type { Dashboard, Movement } from '../types/inventory';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
@@ -24,15 +25,21 @@ import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation
  * What TalkBack says for a trend chart (A8 run). The chart's own labels are days of the month, which read as bare
  * numbers ("Highest: 18, 43"); this names the day: "Stock out, last 30 days: 61 in all. Highest: 43 on 18 October."
  */
-function trendSummary(title: string, trend: Dashboard['trend'], pick: 'in' | 'out'): string | undefined {
+function trendSummary(t: InventoryText, title: string, trend: Dashboard['trend'], pick: 'in' | 'out'): string | undefined {
   const peak = trend.reduce<Dashboard['trend'][number] | null>((best, point) => (!best || point[pick] > best[pick] ? point : best), null);
   if (!peak || peak[pick] <= 0) return undefined;
   const total = trend.reduce((sum, point) => sum + point[pick], 0);
-  return `${title}, last 30 days: ${formatQuantity(total)} in all. Highest: ${formatQuantity(peak[pick])} on ${formatSpokenDay(peak.date)}.`;
+  return t('dashboard.trendSummary', {
+    title,
+    total: formatQuantity(total),
+    peak: formatQuantity(peak[pick]),
+    day: formatSpokenDay(peak.date),
+  });
 }
 
 /** SRDS §18: the dealer's stock at a glance — totals, the 30-day trend, recent activity, alerts and marketplace sync. */
 export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Dashboard>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -67,7 +74,7 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
   const onRetry = async () => {
     try {
       const { applied } = await retry.mutateAsync();
-      toast.success(applied === 1 ? '1 dispatch applied to your stock' : `${applied} dispatches applied to your stock`);
+      toast.success(t('shared.dispatchesApplied', { count: applied }));
     } catch (err) {
       toast.error(inventoryErrorMessage(err));
     }
@@ -86,7 +93,7 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
   if (!data) {
     return (
       <View style={styles.screen}>
-        <ScreenState query={result} errorTitle="Couldn't load your inventory" />
+        <ScreenState query={result} errorTitle={t('dashboard.error')} />
       </View>
     );
   }
@@ -102,64 +109,72 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />}
     >
       <View style={styles.tiles}>
-        <StatTile label="Products" value={totals.products} icon={Package} />
-        <StatTile label="Stock units" value={formatQuantity(totals.stock_units)} icon={Boxes} />
+        <StatTile label={t('dashboard.products')} value={totals.products} icon={Package} />
+        <StatTile label={t('dashboard.stockUnits')} value={formatQuantity(totals.stock_units)} icon={Boxes} />
         <StatTile
-          label="Low stock"
+          label={t('dashboard.lowStock')}
           value={totals.low_stock}
           icon={TriangleAlert}
           accent={theme.colors.status.warning.mark}
         />
-        <StatTile label="Out of stock" value={totals.out_of_stock} icon={Ban} accent={theme.colors.status.danger.mark} />
-        <StatTile label="Stock value at cost" value={formatMoney(totals.inventory_value)} icon={Wallet} />
+        <StatTile label={t('dashboard.outOfStock')} value={totals.out_of_stock} icon={Ban} accent={theme.colors.status.danger.mark} />
+        <StatTile label={t('dashboard.valueAtCost')} value={formatMoney(totals.inventory_value)} icon={Wallet} />
       </View>
 
       <QuickActions
         actions={[
-          { label: 'Stock in', onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'in' }) },
-          { label: 'Stock out', onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'out' }) },
-          { label: 'Adjust', onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'adjust' }) },
+          { label: t('operations.in'), onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'in' }) },
+          { label: t('operations.out'), onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'out' }) },
+          { label: t('operations.adjust'), onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'adjust' }) },
           {
-            label: 'Transfer',
+            label: t('operations.transfer'),
             onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'transfer' }),
           },
         ]}
       />
 
-      <Section title="Last 30 days">
+      <Section title={t('dashboard.last30')}>
         <Card>
-          <Text style={styles.overline}>Stock in</Text>
+          <Text style={styles.overline}>{t('operations.in')}</Text>
           <BarChart
             data={inData}
             color={theme.colors.status.success.mark}
-            emptyMessage="No stock came in"
-            accessibilityLabel={trendSummary('Stock in', trend, 'in')}
+            emptyMessage={t('dashboard.noStockIn')}
+            accessibilityLabel={trendSummary(t, t('operations.in'), trend, 'in')}
           />
-          <Text style={styles.overline}>Stock out</Text>
+          <Text style={styles.overline}>{t('operations.out')}</Text>
           <BarChart
             data={outData}
             color={accent.mark}
-            emptyMessage="No stock went out"
-            accessibilityLabel={trendSummary('Stock out', trend, 'out')}
+            emptyMessage={t('dashboard.noStockOut')}
+            accessibilityLabel={trendSummary(t, t('operations.out'), trend, 'out')}
           />
         </Card>
       </Section>
 
       <Section
-        title="Alerts"
-        actionLabel={data.alerts.length > 0 ? 'See all' : undefined}
+        title={t('dashboard.alerts')}
+        actionLabel={data.alerts.length > 0 ? t('dashboard.seeAll') : undefined}
         onAction={() => navigation.navigate(INVENTORY_ROUTES.Alerts)}
       >
         {data.alerts.length === 0 ? (
-          <Text style={styles.caption}>Every product is above its reorder level.</Text>
+          <Text style={styles.caption}>{t('dashboard.allAbove')}</Text>
         ) : (
           <ListGroup>
             {data.alerts.slice(0, 5).map(alert => (
               <SpokenRow
                 key={`${alert.product_id}-${alert.location_id ?? 'all'}`}
-                label={`${alert.name}, ${statusMeta('stock', alert.status).label}, ${formatQuantity(alert.quantity, alert.unit)} left, reorder at ${formatQuantity(alert.reorder_threshold)}`}
+                label={t('dashboard.alertSpoken', {
+                  name: alert.name,
+                  status: statusMeta('stock', alert.status).label,
+                  quantity: formatQuantity(alert.quantity, alert.unit),
+                  threshold: formatQuantity(alert.reorder_threshold),
+                })}
                 title={alert.name}
-                meta={`${formatQuantity(alert.quantity, alert.unit)} · reorder at ${formatQuantity(alert.reorder_threshold)}`}
+                meta={t('dashboard.alertMeta', {
+                  quantity: formatQuantity(alert.quantity, alert.unit),
+                  threshold: formatQuantity(alert.reorder_threshold),
+                })}
                 trailing={<StatusBadge kind="stock" status={alert.status} size="sm" />}
                 onPress={() => navigation.navigate(INVENTORY_ROUTES.ProductDetail, { productId: alert.product_id })}
               />
@@ -168,44 +183,52 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
         )}
       </Section>
 
-      <Section title="Recent movements" onAction={() => navigation.navigate(INVENTORY_ROUTES.Movements)} actionLabel="History">
+      <Section
+        title={t('dashboard.recentMovements')}
+        onAction={() => navigation.navigate(INVENTORY_ROUTES.Movements)}
+        actionLabel={t('dashboard.history')}
+      >
         {data.recent_movements.length === 0 ? (
-          <Text style={styles.caption}>No stock has moved yet.</Text>
+          <Text style={styles.caption}>{t('dashboard.noMovements')}</Text>
         ) : (
           <ListGroup>{data.recent_movements.map(renderMovement)}</ListGroup>
         )}
       </Section>
 
-      <Section title="Recent adjustments">
+      <Section title={t('dashboard.recentAdjustments')}>
         {data.recent_adjustments.length === 0 ? (
-          <Text style={styles.caption}>No adjustments recorded.</Text>
+          <Text style={styles.caption}>{t('dashboard.noAdjustments')}</Text>
         ) : (
           <ListGroup>{data.recent_adjustments.map(renderMovement)}</ListGroup>
         )}
       </Section>
 
-      <Section title="Recent restocks">
+      <Section title={t('dashboard.recentRestocks')}>
         {data.recent_restocks.length === 0 ? (
-          <Text style={styles.caption}>No restocks recorded.</Text>
+          <Text style={styles.caption}>{t('dashboard.noRestocks')}</Text>
         ) : (
           <ListGroup>{data.recent_restocks.map(renderMovement)}</ListGroup>
         )}
       </Section>
 
       <Section
-        title="Recent purchases"
-        actionLabel="All purchases"
+        title={t('dashboard.recentPurchases')}
+        actionLabel={t('dashboard.allPurchases')}
         onAction={() => navigation.navigate(INVENTORY_ROUTES.Purchases)}
       >
         {data.recent_purchases.length === 0 ? (
-          <Text style={styles.caption}>No purchases recorded.</Text>
+          <Text style={styles.caption}>{t('dashboard.noPurchases')}</Text>
         ) : (
           <ListGroup>
             {data.recent_purchases.map(purchase => (
               <SpokenRow
                 key={purchase.id}
-                label={`${purchase.reference || 'Purchase'}, ${statusMeta('purchase', purchase.status).label}, ${formatDate(purchase.purchased_on)}`}
-                title={purchase.reference || 'Purchase'}
+                label={t('dashboard.purchaseSpoken', {
+                  title: purchase.reference || t('shared.purchase'),
+                  status: statusMeta('purchase', purchase.status).label,
+                  date: formatDate(purchase.purchased_on),
+                })}
+                title={purchase.reference || t('shared.purchase')}
                 meta={formatDate(purchase.purchased_on)}
                 trailing={<StatusBadge kind="purchase" status={purchase.status} size="sm" />}
                 onPress={() => navigation.navigate(INVENTORY_ROUTES.PurchaseDetail, { purchaseId: purchase.id })}
@@ -215,14 +238,16 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
         )}
       </Section>
 
-      <Section title="Marketplace sync" actionLabel="Sync log" onAction={() => navigation.navigate(INVENTORY_ROUTES.SyncLog)}>
+      <Section
+        title={t('dashboard.marketplaceSync')}
+        actionLabel={t('dashboard.syncLog')}
+        onAction={() => navigation.navigate(INVENTORY_ROUTES.SyncLog)}
+      >
         <Card style={styles.actions}>
           <Text style={styles.body}>
             {data.sync_failures === 0
-              ? 'Every marketplace dispatch has reached your stock.'
-              : data.sync_failures === 1
-                ? '1 marketplace dispatch could not be applied to your stock.'
-                : `${data.sync_failures} marketplace dispatches could not be applied to your stock.`}
+              ? t('dashboard.syncAllGood')
+              : t('dashboard.syncFailed', { count: data.sync_failures })}
           </Text>
           {recentSync.map(entry => (
             <View key={entry.id} style={styles.row}>
@@ -231,7 +256,7 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
             </View>
           ))}
           {data.sync_failures > 0 ? (
-            <Button label="Retry failed dispatches" icon={RefreshCw} variant="secondary" loading={retry.isPending} onPress={onRetry} />
+            <Button label={t('dashboard.retryFailed')} icon={RefreshCw} variant="secondary" loading={retry.isPending} onPress={onRetry} />
           ) : null}
         </Card>
       </Section>

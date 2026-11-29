@@ -96,6 +96,8 @@ select = [
   "ERA",      # commented-out code
   "SIM", "C4", "RUF", "PT",
 ]
+# D21: Urdu text legitimately ends sentences with the Arabic-script full stop, not a confusable for ".".
+allowed-confusables = ["۔"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI's dependency-injection markers are meant to be called in defaults.

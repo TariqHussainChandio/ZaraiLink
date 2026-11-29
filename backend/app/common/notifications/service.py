@@ -45,7 +45,7 @@ async def send_application_decision(
     """Emails the applicant the decision an admin just made (SRDS §8, §9, §11). True once the mail server accepted it;
     False when email is off here, the account has no address, or the server refused, so the admin can be told."""
     try:
-        email, full_name = await repo.fetch_recipient(user.access_token, profile_id)
+        email, full_name, language = await repo.fetch_recipient(user.access_token, profile_id)
     except (APIError, AuthError, httpx.HTTPError, ValidationError) as exc:
         # The decision is already committed; a failed lookup only means no email, which the admin is told. A user who
         # deleted their account is soft-deleted in Auth, and the client cannot read that record (A3b verification, N2).
@@ -53,5 +53,6 @@ async def send_application_decision(
         return False
     if not email:
         return False
-    message = application_decision(role, decision, full_name, email, reason)
+    # D21: the email follows the recipient's saved language, since no request of theirs is in flight.
+    message = application_decision(role, decision, full_name, email, reason, language)
     return await send_email(email, message.subject, message.text, message.html)

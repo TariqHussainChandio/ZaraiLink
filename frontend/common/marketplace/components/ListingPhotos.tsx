@@ -3,6 +3,7 @@ import { CircleAlert, Plus, X } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, type Theme } from '../../../theme';
+import { useMarketplaceText } from '../i18n/translations';
 
 /** The most photos a listing can carry. */
 export const MAX_LISTING_PHOTOS = 5;
@@ -24,21 +25,22 @@ export interface ListingPhotosProps {
 export function ListingPhotos({ uris, onAdd, onRemove, error, disabled }: ListingPhotosProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useMarketplaceText();
   const full = uris.length >= MAX_LISTING_PHOTOS;
 
   return (
     <View style={styles.container}>
       <View style={styles.head}>
-        <Text style={styles.label}>Photos</Text>
+        <Text style={styles.label}>{t('photos.label')}</Text>
         <Text style={styles.count} accessibilityLabel={`${uris.length} of ${MAX_LISTING_PHOTOS} photos`}>{`${uris.length} of ${MAX_LISTING_PHOTOS}`}</Text>
       </View>
       <View style={styles.row}>
         {uris.map((uri, index) => (
           <View key={uri} style={styles.tile}>
-            <Image source={{ uri }} style={styles.photo} accessibilityLabel={index === 0 ? 'Cover photo' : `Photo ${index + 1}`} accessibilityIgnoresInvertColors />
+            <Image source={{ uri }} style={styles.photo} accessibilityLabel={index === 0 ? t('photos.coverPhoto') : t('photos.photo', { number: index + 1 })} accessibilityIgnoresInvertColors />
             {index === 0 ? (
               <View style={styles.cover}>
-                <Text style={styles.coverText}>Cover</Text>
+                <Text style={styles.coverText}>{t('photos.cover')}</Text>
               </View>
             ) : null}
             <Pressable
@@ -47,7 +49,7 @@ export function ListingPhotos({ uris, onAdd, onRemove, error, disabled }: Listin
               disabled={disabled}
               hitSlop={theme.components.hitSlop(theme.size.iconMd)}
               accessibilityRole="button"
-              accessibilityLabel={`Remove photo ${index + 1}`}
+              accessibilityLabel={t('photos.remove', { number: index + 1 })}
             >
               <X color={theme.colors.surface} size={theme.size.iconSm} />
             </Pressable>
@@ -60,10 +62,10 @@ export function ListingPhotos({ uris, onAdd, onRemove, error, disabled }: Listin
             disabled={disabled}
             android_ripple={{ color: theme.colors.ripple }}
             accessibilityRole="button"
-            accessibilityLabel="Add a photo"
+            accessibilityLabel={t('photos.addLabel')}
           >
             <Plus color={theme.colors.ink2} size={theme.size.iconMd} />
-            <Text style={styles.addText}>Add photo</Text>
+            <Text style={styles.addText}>{t('photos.add')}</Text>
           </Pressable>
         )}
       </View>
@@ -73,7 +75,7 @@ export function ListingPhotos({ uris, onAdd, onRemove, error, disabled }: Listin
           <Text style={styles.error}>{error}</Text>
         </View>
       ) : (
-        <Text style={styles.helper}>The first photo is the cover buyers see in the market.</Text>
+        <Text style={styles.helper}>{t('photos.helper')}</Text>
       )}
     </View>
   );

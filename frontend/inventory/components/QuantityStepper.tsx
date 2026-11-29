@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { TextField } from '../../common/components';
 import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
+import { useInventoryText } from '../i18n/translations';
 
 export interface QuantityStepperProps {
   label: string;
@@ -25,6 +26,7 @@ function parse(value: string): number {
 /** A quantity field with large − and + buttons either side (48 dp targets), for counting stock on a shop floor. The
  * field stays editable for a large or fractional amount; − never goes below zero. */
 export function QuantityStepper({ label, value, onChange, unit, error, step = 1 }: QuantityStepperProps) {
+  const t = useInventoryText();
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
@@ -39,7 +41,7 @@ export function QuantityStepper({ label, value, onChange, unit, error, step = 1 
         onPress={() => change(-step)}
         disabled={current <= 0}
         accessibilityRole="button"
-        accessibilityLabel={`Decrease ${label.toLowerCase()}`}
+        accessibilityLabel={t('stepper.decrease', { label: label.toLowerCase() })}
         accessibilityState={{ disabled: current <= 0 }}
         style={[styles.button, current <= 0 && styles.disabled]}
       >
@@ -59,7 +61,7 @@ export function QuantityStepper({ label, value, onChange, unit, error, step = 1 
       <Pressable
         onPress={() => change(step)}
         accessibilityRole="button"
-        accessibilityLabel={`Increase ${label.toLowerCase()}`}
+        accessibilityLabel={t('stepper.increase', { label: label.toLowerCase() })}
         style={styles.button}
       >
         <Plus color={accent.ink} size={theme.size.iconMd} />

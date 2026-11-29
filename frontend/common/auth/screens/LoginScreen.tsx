@@ -13,19 +13,25 @@ import { useTheme, type Theme } from '../../../theme';
 import { emailSchema } from '../../validation/email';
 import { isEmailNotConfirmed, isSendRateLimited, mapPasswordFlowErrorMessage } from './mapAuthError';
 import type { AuthScreenProps } from '../../../navigation/stacks/AuthNavigator';
+import { type AuthText, useAuthText } from '../i18n/translations';
 
 // Sign-in checks only that a password was given: an account may predate today's rules, and Supabase decides.
-const loginSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, 'Enter your password'),
-});
+// Built at render time from `t`, so its message is in the language the app shows (D21).
+function makeLoginSchema(t: AuthText) {
+  return z.object({
+    email: emailSchema,
+    password: z.string().min(1, t('login.passwordRequired')),
+  });
+}
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormValues = z.infer<ReturnType<typeof makeLoginSchema>>;
 
 // Sign-in form; also shows a notice left by the previous screen.
 export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const loginSchema = useMemo(() => makeLoginSchema(t), [t]);
   const { mutateAsync: signIn } = useSignIn();
   const { mutateAsync: resendSignupOtp } = useResendSignupOtp();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -63,7 +69,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
         setUnconfirmedEmail(email);
         return;
       }
-      setSubmitError(mapPasswordFlowErrorMessage(error, 'Could not sign in. Try again.'));
+      setSubmitError(mapPasswordFlowErrorMessage(error, t('login.signInFailed')));
     }
   };
 
@@ -77,7 +83,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
       await resendSignupOtp(unconfirmedEmail);
     } catch (error) {
       if (!isSendRateLimited(error)) {
-        setSubmitError(mapPasswordFlowErrorMessage(error, 'Could not send the code. Try again.'));
+        setSubmitError(mapPasswordFlowErrorMessage(error, t('login.sendCodeFailed')));
         setSendingCode(false);
         return;
       }
@@ -87,7 +93,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
   };
 
   return (
-    <AuthScreen brand title="Log in" onBack={navigation.goBack}>
+    <AuthScreen brand title={t('login.title')} onBack={navigation.goBack}>
       {notice ? (
         <Banner tone={notice.tone} title={notice.title}>
           {notice.message}
@@ -100,7 +106,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Email"
+              label={t('common.email')}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
@@ -121,7 +127,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Password"
+              label={t('common.password')}
               secureTextEntry
               autoCapitalize="none"
               autoComplete="current-password"
@@ -140,20 +146,20 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
       {unconfirmedEmail ? (
         <Banner
           tone="info"
-          title="Confirm your email first"
-          actionLabel="Enter your code"
+          title={t('login.unconfirmedTitle')}
+          actionLabel={t('login.enterCode')}
           onAction={enterCode}
         >
-          {`Enter the code we emailed to ${unconfirmedEmail}.`}
+          {t('login.unconfirmedBody', { email: unconfirmedEmail })}
         </Banner>
       ) : null}
       {submitError ? <Banner tone="danger" title={submitError} /> : null}
 
-      <Button label="Log in" size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
+      <Button label={t('common.logIn')} size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
 
       <View style={styles.links}>
-        <Button label="Forgot password?" variant="quiet" fullWidth={false} onPress={() => navigation.navigate(AUTH_ROUTES.ForgotPassword)} />
-        <Button label="Create account" variant="quiet" fullWidth={false} onPress={() => navigation.navigate(AUTH_ROUTES.CreateAccount)} />
+        <Button label={t('login.forgotPassword')} variant="quiet" fullWidth={false} onPress={() => navigation.navigate(AUTH_ROUTES.ForgotPassword)} />
+        <Button label={t('common.createAccount')} variant="quiet" fullWidth={false} onPress={() => navigation.navigate(AUTH_ROUTES.CreateAccount)} />
       </View>
     </AuthScreen>
   );

@@ -1,0 +1,44 @@
+{
+  "bell": {
+    "label": "اطلاعات"
+  },
+  "row": {
+    "types": {
+      "order_new": "نیا آرڈر موصول ہوا",
+      "order_status_changed": "آرڈر کی صورتحال بدل گئی",
+      "payment_status_changed": "ادائیگی کی اطلاع",
+      "new_message": "نیا پیغام",
+      "consultation_new": "مشورے کی نئی درخواست",
+      "consultation_status_changed": "مشورے کی تازہ صورتحال",
+      "listing_status_changed": "اشتہار کی صورتحال بدل گئی",
+      "inventory_low_stock": "اسٹاک کم ہے",
+      "expert_verification_changed": "تصدیق کی تازہ صورتحال",
+      "account_suspension_changed": "اکاؤنٹ کی صورتحال بدل گئی",
+      "account_status_changed": "درخواست کی تازہ صورتحال",
+      "default": "اطلاع"
+    },
+    "newMessageFrom": "{{name}} کی طرف سے نیا پیغام",
+    "orderStatus": "آرڈر کی صورتحال بدل گئی: {{status}}",
+    "paymentStatus": "ادائیگی کی اطلاع: {{status}}",
+    "listingStatus": "اشتہار کی صورتحال بدل گئی: {{status}}",
+    "consultationStatus": "مشورے کی تازہ صورتحال: {{status}}",
+    "verificationStatus": "تصدیق کی تازہ صورتحال: {{status}}",
+    "applicationStatus": "درخواست کی تازہ صورتحال: {{status}}",
+    "lowStockLeft": "اسٹاک کم ہے: {{left}} باقی",
+    "lowStockLeftAlert": "اسٹاک کم ہے: {{left}} باقی ({{alertAt}} پر الرٹ)",
+    "suspended": "آپ کا اکاؤنٹ معطل کر دیا گیا",
+    "reactivated": "آپ کا اکاؤنٹ دوبارہ فعال کر دیا گیا",
+    "spoken": "{{what}}، {{when}}",
+    "spokenUnread": "{{what}}، {{when}}، نہیں پڑھی گئی"
+  },
+  "list": {
+    "emptyTitle": "ابھی کوئی اطلاع نہیں",
+    "emptyDescription": "آپ کے آرڈرز، اشتہارات، پیغامات اور اکاؤنٹ کی تازہ اطلاعات یہاں نظر آئیں گی۔",
+    "failure": "اطلاعات لوڈ نہیں ہو سکیں",
+    "markAllFailed": "انہیں پڑھا ہوا نشان زد نہیں کیا جا سکا",
+    "tryAgain": "دوبارہ کوشش کریں",
+    "markAll": "سب کو پڑھا ہوا کریں",
+    "today": "آج",
+    "earlier": "پہلے کی"
+  }
+}

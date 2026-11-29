@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Banner, Button, ConfirmSheet, FormCard, ScreenScaffold, useSnackbar } from '../../components';
 import { ListingFormFields, listingFormDefaults, listingSchema, type ListingFormInput, type ListingFormValues } from '../components/ListingFormFields';
+import { useMarketplaceText } from '../i18n/translations';
 import { ListingPhotos, MAX_LISTING_PHOTOS } from '../components/ListingPhotos';
 import { MARKETPLACE_ROUTES } from '../../constants/routes';
 import { useCreateListing } from '../hooks/marketplace';
@@ -13,14 +14,13 @@ import { pickPhotos, type PickedPhoto } from '../../../utils/photoPicker';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
 import { errorMessage } from '../../../utils/errorMessage';
 
-const NO_PHOTO = 'Add at least one photo so buyers can see what you sell';
-
 /** A new listing: photos first, then what it is, its price and quantity, where it is. Back from a half-filled form asks
  * before throwing it away; Publish ends on the new listing with "Listing published". */
 export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'CreateListing'>) {
   const userId = useAuthStore(state => state.user?.id);
   const profile = useAuthStore(state => state.profile);
   const snackbar = useSnackbar();
+  const t = useMarketplaceText();
   const [images, setImages] = useState<PickedPhoto[]>([]);
   const [photoError, setPhotoError] = useState<string | undefined>();
   // A refused publish stays on the screen (and is announced) until the next try; an alert could be dismissed unread (A8).
@@ -66,7 +66,7 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
   const onSubmit = async (values: ListingFormValues) => {
     if (!userId) return;
     if (images.length === 0) {
-      setPhotoError(NO_PHOTO);
+      setPhotoError(t('create.noPhoto'));
       return;
     }
     setSubmitError(null);
@@ -77,7 +77,7 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
         input: { ...values, description: values.description ?? '', brand: values.brand || null, condition: values.condition || null },
       });
       done.current = true;
-      snackbar.show('Listing published');
+      snackbar.show(t('create.published'));
       navigation.replace(MARKETPLACE_ROUTES.ListingDetail, { listingId: listing.id });
     } catch (error) {
       setSubmitError(errorMessage(error));
@@ -87,7 +87,7 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
   // An invalid form still reports a missing photo, so every problem is on screen at once.
   const submit = () =>
     handleSubmit(onSubmit, () => {
-      if (images.length === 0) setPhotoError(NO_PHOTO);
+      if (images.length === 0) setPhotoError(t('create.noPhoto'));
     })();
 
   return (
@@ -96,7 +96,7 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
       <ScreenScaffold centred>
         <FormCard>
           {submitError ? (
-            <Banner tone="danger" title="Couldn't publish the listing">
+            <Banner tone="danger" title={t('create.failed')}>
               {submitError}
             </Banner>
           ) : null}
@@ -108,16 +108,16 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
             disabled={createListing.isPending}
           />
           <ListingFormFields control={control} errors={errors} setValue={setValue} watch={watch} />
-          <Button label="Publish listing" size="lg" loading={createListing.isPending} onPress={submit} />
+          <Button label={t('create.publish')} size="lg" loading={createListing.isPending} onPress={submit} />
         </FormCard>
       </ScreenScaffold>
       <ConfirmSheet
         visible={discarding !== null}
         onClose={() => setDiscarding(null)}
-        title="Discard this listing?"
-        message="What you have entered and the photos you chose will be lost."
-        confirmLabel="Discard listing"
-        keepLabel="Keep editing"
+        title={t('create.discardTitle')}
+        message={t('create.discardMessage')}
+        confirmLabel={t('create.discard')}
+        keepLabel={t('shared.keepEditing')}
         destructive
         onConfirm={() => {
           const action = discarding;

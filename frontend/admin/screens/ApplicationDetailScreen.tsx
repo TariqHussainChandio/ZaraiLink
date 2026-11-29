@@ -15,6 +15,7 @@ import {
 } from '../../common/components';
 import { BUSINESS_TYPE_LABELS, SPECIALIZATION_LABELS } from '../../common/constants/labels';
 import { ADMIN_HOME_ROUTES } from '../../common/constants/routes';
+import { placeLabel } from '../../common/constants/locations';
 import type { ApplicationDecision } from '../../expert';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { useTheme, type Theme } from '../../theme';
@@ -29,10 +30,12 @@ import {
   useExpertApplication,
   useReviewVerification,
 } from '../hooks/admin';
+import { type AdminText, useAdminText } from '../i18n/translations';
 
 // The applicant reads a rejection's reason in the app and in the email, so it must say something (A3a).
 const MIN_REASON = 10;
-const REJECTION_REASONS = ['A document is unclear', 'A document is missing', 'The details do not match the documents'];
+// Keys under application.rejectionReasons; the chip puts the reason in the admin's language, as a typed one would be.
+const REJECTION_REASONS = ['unclear', 'missing', 'mismatch'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Document {
@@ -57,11 +60,12 @@ function daysSince(iso: string): number {
 const isImage = (document: Document) => document.mime_type?.startsWith('image/') ?? false;
 
 /** "Photo · 1.2 MB", "PDF · 340 KB": what the file is and how big, never its file name. */
-function fileFacts(document: Document): string {
-  const kind = isImage(document) ? 'Photo' : document.mime_type === 'application/pdf' ? 'PDF' : 'File';
+function fileFacts(t: AdminText, document: Document): string {
+  const kind = t(`application.fileKind.${isImage(document) ? 'photo' : document.mime_type === 'application/pdf' ? 'pdf' : 'file'}`);
   const size = document.size_bytes;
   if (size === null || size === undefined) return kind;
-  return `${kind} · ${size >= 1024 * 1024 ? `${(size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`}`;
+  const amount = size >= 1024 * 1024 ? `${(size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`;
+  return t('application.fileFacts', { kind, size: amount });
 }
 
 /**
@@ -74,6 +78,7 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
   const { role, id } = route.params;
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
   const dealer = useDealerApplication(role === 'dealer' ? id : '');
   const expert = useExpertApplication(role === 'expert' ? id : '');
   const decideDealer = useDecideDealerApplication();
@@ -106,13 +111,13 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
     documents = d.dealer_documents;
     sections = [
       {
-        title: 'Business details',
+        title: t('application.businessDetails'),
         rows: [
-          ['Business name', business?.business_name],
-          ['Business type', business ? BUSINESS_TYPE_LABELS[business.business_type] : null],
-          ['Registration number', business?.registration_number, true],
-          ['Address', business?.business_address],
-          ['Location', business ? [business.city, business.province, business.country].join(', ') : null],
+          [t('application.field.businessName'), business?.business_name],
+          [t('application.field.businessType'), business ? BUSINESS_TYPE_LABELS[business.business_type] : null],
+          [t('application.field.registrationNumber'), business?.registration_number, true],
+          [t('application.field.address'), business?.business_address],
+          [t('application.field.location'), business ? placeLabel(business) : null],
         ],
       },
     ];
@@ -127,23 +132,22 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
     specializations = (e.expert_specializations ?? []).map(s => SPECIALIZATION_LABELS[s.specialization]);
     sections = [
       {
-        title: 'Professional details',
+        title: t('application.professionalDetails'),
         rows: [
-          ['Qualifications', e.qualifications],
-          ['Degree', e.degree],
-          ['Experience', e.experience],
-          ['Years of experience', e.years_experience?.toString()],
-          ['Institution', e.institution_affiliation],
-          ['About', e.professional_description],
+          [t('application.field.qualifications'), e.qualifications],
+          [t('application.field.degree'), e.degree],
+          [t('application.field.experience'), e.experience],
+          [t('application.field.yearsExperience'), e.years_experience?.toString()],
+          [t('application.field.institution'), e.institution_affiliation],
+          [t('application.field.about'), e.professional_description],
         ],
       },
     ];
   }
 
   const decidable = status === 'pending' && !!submittedAt;
-  const applicant = name || 'this applicant';
-  const roleWord = role === 'dealer' ? 'dealer' : 'expert';
-  const requirement = (document: Document) => document.required_document?.label ?? 'Other document';
+  const applicant = name || t('application.thisApplicant');
+  const requirement = (document: Document) => document.required_document?.label ?? t('application.otherDocument');
   const imageDocuments = documents.filter(isImage).map(d => ({ id: d.id, label: requirement(d) }));
   const waitingDays = submittedAt ? daysSince(submittedAt) : 0;
 
@@ -153,7 +157,7 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
       role === 'dealer'
         ? await decideDealer.mutateAsync({ id, status: decision, reason })
         : await decideExpert.mutateAsync({ expertId: id, decision, notes: reason ?? '' });
-    setOutcome({ verb: decision === 'approved' ? `${roleWord[0]?.toUpperCase()}${roleWord.slice(1)} approved` : 'Application rejected', result });
+    setOutcome({ verb: decision === 'approved' ? t(`application.${role}.approved`) : t('application.rejected'), result });
     await query.refetch();
   };
 
@@ -161,12 +165,12 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
   const askApprove = () => {
     setOutcome(null);
     setAction({
-      title: `Approve ${applicant}?`,
+      title: t('application.approveTitle', { name: applicant }),
       // The approval reaches the app only on a fresh sign-in (A3a, `sign_in_again`), which the email tells them.
-      message: `${applicant} is emailed and can ${role === 'dealer' ? 'sell on ZaraiLink' : 'take consultations'} once they sign in again.`,
-      confirmLabel: `Approve ${roleWord}`,
+      message: t(`application.${role}.approveMessage`, { name: applicant }),
+      confirmLabel: t(`application.${role}.approve`),
       run: () => decide('approved'),
-      done: `${applicant} approved`,
+      done: t('application.approvedDone', { name: applicant }),
     });
   };
 
@@ -174,18 +178,18 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
   const askReject = () => {
     setOutcome(null);
     setAction({
-      title: `Reject ${applicant}'s application?`,
-      message: `${applicant} is emailed with your reason and can correct the application and send it again.`,
-      confirmLabel: 'Reject application',
+      title: t('application.rejectTitle', { name: applicant }),
+      message: t('application.rejectMessage', { name: applicant }),
+      confirmLabel: t('application.rejectConfirm'),
       destructive: true,
       reason: {
-        label: 'Reason',
-        chips: REJECTION_REASONS,
+        label: t('application.reason'),
+        chips: REJECTION_REASONS.map(key => t(`application.rejectionReasons.${key}`)),
         minLength: MIN_REASON,
-        helper: `At least ${MIN_REASON} characters. ${applicant} reads this in the app and in the email.`,
+        helper: t('application.reasonHelper', { count: MIN_REASON, name: applicant }),
       },
       run: reason => decide('rejected', reason),
-      done: `${applicant}'s application rejected`,
+      done: t('application.rejectedDone', { name: applicant }),
     });
   };
 
@@ -218,30 +222,36 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
             <StickyActionBar>
               <View style={styles.decision}>
                 <View style={styles.decisionButton}>
-                  <Button label="Reject…" variant="secondary" size="lg" onPress={askReject} />
+                  <Button label={t('application.reject')} variant="secondary" size="lg" onPress={askReject} />
                 </View>
                 <View style={styles.decisionButton}>
-                  <Button label={`Approve ${roleWord}`} size="lg" onPress={askApprove} />
+                  <Button label={t(`application.${role}.approve`)} size="lg" onPress={askApprove} />
                 </View>
               </View>
             </StickyActionBar>
           ) : undefined
         }
       >
-        <QueryState query={query} failureTitle="Couldn't load this application">
+        <QueryState query={query} failureTitle={t('application.failed')}>
           {query.data ? (
             <>
               <Card>
                 <View style={styles.header}>
                   <Text style={styles.name} accessibilityRole="header">
-                    {name || 'Unnamed applicant'}
+                    {name || t('application.unnamed')}
                   </Text>
                   <StatusBadge kind="application" status={status} />
                 </View>
                 <Text style={styles.meta}>
                   {[
-                    roleWord[0]?.toUpperCase() + roleWord.slice(1),
-                    submittedAt ? `sent ${formatDay(submittedAt)}${status === 'pending' ? `, waiting ${waitingDays === 0 ? 'since today' : waitingDays === 1 ? '1 day' : `${waitingDays} days`}` : ''}` : 'not sent yet',
+                    t(`application.${role}.word`),
+                    submittedAt
+                      ? status === 'pending'
+                        ? waitingDays === 0
+                          ? t('application.sentWaitingToday', { day: formatDay(submittedAt) })
+                          : t('application.sentWaiting', { day: formatDay(submittedAt), count: waitingDays })
+                        : t('application.sent', { day: formatDay(submittedAt) })
+                      : t('application.notSent'),
                     phone,
                   ]
                     .filter(Boolean)
@@ -250,7 +260,7 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
               </Card>
 
               {statusReason && status !== 'approved' ? (
-                <Banner tone="warning" title={status === 'rejected' ? 'Not approved' : 'Not approved before'}>
+                <Banner tone="warning" title={status === 'rejected' ? t('application.notApproved') : t('application.notApprovedBefore')}>
                   {statusReason}
                 </Banner>
               ) : null}
@@ -258,27 +268,27 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
               {outcome ? (
                 <Banner tone={outcome.result.email_delivered ? 'success' : 'warning'} title={outcome.verb}>
                   {outcome.result.email_delivered
-                    ? `${applicant} was emailed.`
-                    : `The email to ${applicant} could not be sent. They will see the decision in the app.`}
+                    ? t('application.emailed', { name: applicant })
+                    : t('application.emailFailed', { name: applicant })}
                 </Banner>
               ) : null}
               {failure ? <Banner tone="danger">{failure}</Banner> : null}
 
               <View>
                 <Text style={styles.heading} accessibilityRole="header">
-                  Documents
+                  {t('application.documents')}
                 </Text>
                 {documents.length === 0 ? (
-                  <Text style={styles.meta}>No documents attached.</Text>
+                  <Text style={styles.meta}>{t('application.noDocuments')}</Text>
                 ) : (
                   <ListGroup>
                     {documents.map(document => (
                       <ListRow
                         key={document.id}
                         title={requirement(document)}
-                        meta={openingId === document.id ? 'Opening…' : fileFacts(document)}
+                        meta={openingId === document.id ? t('application.opening') : fileFacts(t, document)}
                         onPress={() => open(document)}
-                        accessibilityLabel={`${requirement(document)}, ${fileFacts(document)}, ${isImage(document) ? 'opens the photo' : 'opens the PDF'}`}
+                        accessibilityLabel={t(isImage(document) ? 'application.opensPhoto' : 'application.opensPdf', { name: requirement(document), facts: fileFacts(t, document) })}
                       />
                     ))}
                   </ListGroup>
@@ -302,7 +312,7 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
               {specializations.length ? (
                 <Card>
                   <Text style={styles.heading} accessibilityRole="header">
-                    Specializations
+                    {t('application.specializations')}
                   </Text>
                   <View style={styles.badges}>
                     {specializations.map(label => (

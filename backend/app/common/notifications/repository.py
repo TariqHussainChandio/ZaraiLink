@@ -2,6 +2,7 @@
 
 from postgrest.types import CountMethod
 
+from app.common.language import Language
 from app.common.pagination import page_range
 from app.common.rows import as_rows
 from app.database.supabase_client import get_service_role_client, get_user_scoped_client
@@ -56,14 +57,19 @@ async def mark_all_read(access_token: str, user_id: str) -> None:
     await client.table("notifications").update({"read": True}).eq("user_id", user_id).eq("read", False).execute()
 
 
-async def fetch_recipient(access_token: str, profile_id: str) -> tuple[str | None, str]:
-    """The address and name an application decision email goes to. The name is read as the deciding admin, whose
-    policies show every profile. The address lives only in Supabase Auth (profiles holds no email), which the admin's
-    token cannot read, so it comes from the Auth admin API with the service-role client: one documented exception,
-    read-only, for the account the admin just decided."""
+async def fetch_recipient(access_token: str, profile_id: str) -> tuple[str | None, str, Language]:
+    """The address, name and language an application decision email goes to. The name and the language (D21,
+    `profiles.preferred_language`) are read as the deciding admin, whose policies show every profile. The address
+    lives only in Supabase Auth (profiles holds no email), which the admin's token cannot read, so it comes from the
+    Auth admin API with the service-role client: one documented exception, read-only, for the account the admin just
+    decided."""
     client = await get_user_scoped_client(access_token)
-    response = await client.table("profiles").select("full_name").eq("id", profile_id).limit(1).execute()
+    response = (
+        await client.table("profiles").select("full_name, preferred_language").eq("id", profile_id).limit(1).execute()
+    )
     rows = as_rows(response)
     full_name = rows[0]["full_name"] if rows else ""
+    # Anything but 'ur' (no row, a null) is English: English is the text every email has (D21 fallback).
+    language: Language = "ur" if rows and rows[0].get("preferred_language") == "ur" else "en"
     user = await get_service_role_client().auth.admin.get_user_by_id(profile_id)
-    return (user.user.email if user and user.user else None), full_name
+    return (user.user.email if user and user.user else None), full_name, language

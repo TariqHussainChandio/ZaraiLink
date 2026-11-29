@@ -5,6 +5,12 @@
 // The words come from en-PK `Intl` (Hermes ships it on Android); the time is assembled from its parts, so it reads
 // "2:05 pm" whether the phone's ICU separates the period with a space or a narrow no-break space, and in whatever case.
 // `timeZone` defaults to the phone's own; tests pass one so they never depend on the machine they run on.
+//
+// In Urdu (D21) the words (Today, the month names, am/pm, "min ago") come from the common namespace instead; the figures
+// stay Western digits, as everywhere in the app. The en-PK parts still decide the day and the order of the pieces.
+
+import { i18n } from '../config/i18n';
+import { commonText } from '../config/commonText';
 
 const LOCALE = 'en-PK';
 const MINUTE = 60 * 1000;
@@ -45,13 +51,25 @@ function dayKey(date: Date, timeZone?: string): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+// True while the app shows English, whose words come from en-PK Intl itself.
+function english(): boolean {
+  return i18n.language === 'en';
+}
+
+// The month's short name: en-PK's own in English, otherwise the common namespace's word for the month (1-12).
+function monthWord(date: Date, intlMonth: string, timeZone?: string): string {
+  if (english()) return intlMonth;
+  return commonText(`dates.month${Number(parts(date, { month: 'numeric' }, timeZone).month)}`);
+}
+
 /** "12 Nov", or "12 Nov 2025" when the year is not this one. */
 export function formatDay(value: DateInput, { now = new Date(), timeZone }: DateOptions = {}): string {
   const date = toDate(value);
   if (!date) return UNKNOWN_DATE;
   const p = parts(date, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone);
   const thisYear = parts(now, { year: 'numeric' }, timeZone).year;
-  return p.year === thisYear ? `${p.day} ${p.month}` : `${p.day} ${p.month} ${p.year}`;
+  const month = monthWord(date, p.month ?? '', timeZone);
+  return p.year === thisYear ? `${p.day} ${month}` : `${p.day} ${month} ${p.year}`;
 }
 
 /** "2:05 pm". */
@@ -59,7 +77,9 @@ export function formatTime(value: DateInput, { timeZone }: Pick<DateOptions, 'ti
   const date = toDate(value);
   if (!date) return UNKNOWN_DATE;
   const p = parts(date, { hour: 'numeric', minute: '2-digit', hour12: true }, timeZone);
-  return `${p.hour}:${p.minute} ${(p.dayPeriod ?? '').toLowerCase()}`.trim();
+  const period = (p.dayPeriod ?? '').toLowerCase();
+  const shownPeriod = english() || !period ? period : commonText(period.startsWith('a') ? 'dates.am' : 'dates.pm');
+  return `${p.hour}:${p.minute} ${shownPeriod}`.trim();
 }
 
 /** "Today, 2:05 pm", "Yesterday, 2:05 pm", otherwise the day ("12 Nov", "12 Nov 2025"). For a message, an order step,
@@ -69,8 +89,8 @@ export function formatWhen(value: DateInput, options: DateOptions = {}): string 
   if (!date) return UNKNOWN_DATE;
   const now = options.now ?? new Date();
   const day = dayKey(date, options.timeZone);
-  if (day === dayKey(now, options.timeZone)) return `Today, ${formatTime(date, options)}`;
-  if (day === dayKey(new Date(now.getTime() - DAY), options.timeZone)) return `Yesterday, ${formatTime(date, options)}`;
+  if (day === dayKey(now, options.timeZone)) return commonText('dates.today', { time: formatTime(date, options) });
+  if (day === dayKey(new Date(now.getTime() - DAY), options.timeZone)) return commonText('dates.yesterday', { time: formatTime(date, options) });
   return formatDay(date, { ...options, now });
 }
 
@@ -81,9 +101,9 @@ export function formatAgo(value: DateInput, options: DateOptions = {}): string {
   if (!date) return UNKNOWN_DATE;
   const now = options.now ?? new Date();
   const elapsed = now.getTime() - date.getTime();
-  if (elapsed < MINUTE) return 'Just now';
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
-  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} h ago`;
+  if (elapsed < MINUTE) return commonText('dates.justNow');
+  if (elapsed < HOUR) return commonText('dates.minutesAgo', { count: Math.floor(elapsed / MINUTE) });
+  if (elapsed < DAY) return commonText('dates.hoursAgo', { count: Math.floor(elapsed / HOUR) });
   return formatDay(date, { ...options, now });
 }
 
@@ -93,5 +113,6 @@ export function formatMonth(value: DateInput, { timeZone }: Pick<DateOptions, 't
   // same month in every zone.
   const date = typeof value === 'string' && /^\d{4}-\d{2}$/.test(value) ? toDate(`${value}-15T12:00:00Z`) : toDate(value);
   if (!date) return UNKNOWN_DATE;
-  return parts(date, { month: 'short' }, timeZone).month ?? UNKNOWN_DATE;
+  const month = parts(date, { month: 'short' }, timeZone).month;
+  return month ? monthWord(date, month, timeZone) : UNKNOWN_DATE;
 }

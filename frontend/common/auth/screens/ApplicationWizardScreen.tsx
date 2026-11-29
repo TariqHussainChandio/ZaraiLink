@@ -10,6 +10,7 @@ import { DocumentsStep } from '../components/application/DocumentsStep';
 import { ExpertProfessionalStep } from '../components/application/ExpertProfessionalStep';
 import { RejectionReason } from '../components/application/RejectionReason';
 import { ReviewStep } from '../components/application/ReviewStep';
+import { useAuthText } from '../i18n/translations';
 
 // The account step (name, email, phone, password) was the sign-up form, so it is always done here.
 const DETAILS = 1;
@@ -24,6 +25,7 @@ const REVIEW = 3;
  */
 export function ApplicationWizardScreen() {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation();
   const profile = useAuthStore(state => state.profile);
@@ -32,7 +34,12 @@ export function ApplicationWizardScreen() {
   const role = profile?.role === 'expert' ? 'expert' : 'dealer';
   const underReview = profile?.account_status === 'pending' && !!profile.application_submitted_at;
   const [step, setStep] = useState(underReview ? REVIEW : DETAILS);
-  const steps = ['Account', role === 'dealer' ? 'Business' : 'Professional', 'Documents', 'Review'];
+  const steps = [
+    t('wizard.steps.account'),
+    t(role === 'dealer' ? 'wizard.steps.business' : 'wizard.steps.professional'),
+    t('wizard.steps.documents'),
+    t('wizard.steps.review'),
+  ];
   const leaving = useRef(false);
   const heading = useRef<Text>(null);
 
@@ -73,7 +80,11 @@ export function ApplicationWizardScreen() {
     <ScreenScaffold key={step}>
       <StepIndicator steps={steps} current={step} />
       <Text ref={heading} style={styles.stepTitle} accessibilityRole="header">
-        {`Step ${step + 1} of ${steps.length}: ${step === REVIEW ? (underReview ? 'Your application' : 'Review') : steps[step]}`}
+        {t('wizard.stepTitle', {
+          number: step + 1,
+          total: steps.length,
+          name: step === REVIEW && underReview ? t('wizard.yourApplication') : steps[step],
+        })}
       </Text>
       <RejectionReason />
       {step === DETAILS && role === 'dealer' ? <DealerBusinessStep onDone={() => setStep(DOCUMENTS)} /> : null}

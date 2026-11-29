@@ -10,17 +10,23 @@ import { useDeleteOwnAccount } from '../hooks/profile';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
 import { isApiError } from '../../../services/api/errors';
+import { type ProfileText, useProfileText } from '../i18n/translations';
 
-const deleteAccountSchema = z.object({ password: z.string().min(1, 'Enter your password to confirm') });
+// Built at render time from `t`, so the message is in the language the app shows (D21).
+function makeDeleteAccountSchema(t: ProfileText) {
+  return z.object({ password: z.string().min(1, t('deleteAccount.passwordRequired')) });
+}
 
-type DeleteAccountFormValues = z.infer<typeof deleteAccountSchema>;
+type DeleteAccountFormValues = z.infer<ReturnType<typeof makeDeleteAccountSchema>>;
 
 // P4 (4A.5). No navigation prop used — on success, signOut() flips authStore's status to
 // 'unauthenticated' and RootNavigator swaps to the auth flow on its own, the same way every
 // other sign-out in this app already works.
 export function DeleteAccountScreen() {
   const theme = useTheme();
+  const t = useProfileText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const deleteAccountSchema = useMemo(() => makeDeleteAccountSchema(t), [t]);
   const { mutateAsync: deleteOwnAccount } = useDeleteOwnAccount();
   const signOut = useAuthStore(state => state.signOut);
   const leaveNotice = useLoginNotice(state => state.leave);
@@ -45,23 +51,20 @@ export function DeleteAccountScreen() {
       if (isApiError(error) && error.code === 'incorrect_password') {
         // The wrong password belongs on the password field, not in a banner: close the sheet and say it there.
         setConfirming(null);
-        setError('password', { message: 'That password is not correct.' });
+        setError('password', { message: t('deleteAccount.wrongPassword') });
         return;
       }
       // Anything else stays in the sheet, with the reason, so the person can try again without retyping.
       throw error;
     }
     // Signing out swaps the whole navigator, so the sign-in screen is told what happened through this notice.
-    leaveNotice({ tone: 'success', title: 'Account deleted', message: 'Your account and your personal details were removed.' });
+    leaveNotice({ tone: 'success', title: t('deleteAccount.deletedTitle'), message: t('deleteAccount.deletedMessage') });
     await signOut();
   };
 
   return (
     <ScreenScaffold>
-      <Text style={styles.warning}>
-        This permanently deletes your account. Your name, phone number and photo are removed everywhere they appear, and you
-        cannot sign in again.
-      </Text>
+      <Text style={styles.warning}>{t('deleteAccount.warning')}</Text>
 
       <Controller
         control={control}
@@ -69,8 +72,8 @@ export function DeleteAccountScreen() {
         render={({ field: { ref, onChange, onBlur, value } }) => (
           <TextField
             ref={ref}
-            label="Your password"
-            helper="Enter it to confirm that this is you"
+            label={t('deleteAccount.password')}
+            helper={t('deleteAccount.passwordHelper')}
             secureTextEntry
             autoCapitalize="none"
             autoComplete="current-password"
@@ -86,7 +89,7 @@ export function DeleteAccountScreen() {
       />
 
       <Button
-        label="Delete my account"
+        label={t('deleteAccount.submit')}
         variant="danger"
         size="lg"
         onPress={handleSubmit(values => setConfirming(values.password))}
@@ -95,10 +98,10 @@ export function DeleteAccountScreen() {
       <ConfirmSheet
         visible={confirming !== null}
         onClose={() => setConfirming(null)}
-        title="Delete your account?"
-        message="This cannot be undone. Your account and your personal details are removed for good."
-        confirmLabel="Delete account"
-        keepLabel="Keep my account"
+        title={t('deleteAccount.confirmTitle')}
+        message={t('deleteAccount.confirmMessage')}
+        confirmLabel={t('deleteAccount.confirm')}
+        keepLabel={t('deleteAccount.keep')}
         destructive
         onConfirm={deleteNow}
       />

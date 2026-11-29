@@ -3,6 +3,7 @@ import { Check } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 
 export interface StepIndicatorProps {
   /** The step names, in order, kept short ("Account", "Business", "Documents", "Review"). */
@@ -15,6 +16,7 @@ export interface StepIndicatorProps {
 export function StepIndicator({ steps, current }: StepIndicatorProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   return (
     // A native view of its own (collapsable={false}) so the list role survives Android's view flattening.
     <View style={styles.row} accessibilityRole="list" collapsable={false}>
@@ -22,7 +24,8 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
         const done = index < current;
         const now = index === current;
         // TalkBack hears the position and the state, not only the colour.
-        const spoken = `Step ${index + 1} of ${steps.length}, ${label}, ${done ? 'done' : now ? 'current step' : 'to come'}`;
+        const state = done ? t('timeline.spokenDone') : now ? t('timeline.spokenCurrent') : t('timeline.spokenTodo');
+        const spoken = t('steps.spoken', { index: index + 1, count: steps.length, label, state });
         return (
           <View key={label} style={styles.step} accessible accessibilityLabel={spoken}>
             <View style={[styles.disc, done && styles.discDone, now && styles.discNow]}>

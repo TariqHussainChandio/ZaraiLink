@@ -2,6 +2,6 @@
 // listed here: what the other modules use, nothing more.
 export { PaymentMethodOptions } from './components/PaymentMethodOptions';
 export { useInitiatePayment, useResolvePayment } from './hooks/payments';
-export { PAYMENT_METHOD_NAMES, paymentMethodName } from './methods';
+export { usePaymentMethodName } from './methods';
 export { fetchPaymentByOrderId } from './services/paymentsService';
 export type { PaymentMethod, PaymentStatus } from './types/payments';

@@ -7,6 +7,7 @@ import { useStockAlerts } from '../../inventory';
 import { useOpenInventorySystem } from '../../navigation/stacks/useOpenInventorySystem';
 import { selectAccount, useAuthStore } from '../../state/authStore';
 import { useTheme, type Theme } from '../../theme';
+import { useDealerText } from '../i18n/translations';
 
 /**
  * The inventory system's stock alerts at the top of an approved dealer's notifications (D20): the dealer reads every
@@ -14,6 +15,7 @@ import { useTheme, type Theme } from '../../theme';
  * done. Nothing is drawn while there is no alert, or for a dealer who may not use the inventory system (BR-03/04).
  */
 export function InventoryAlertsSection() {
+  const t = useDealerText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const allowed = useAuthStore(state => state.role === 'dealer' && selectAccount(state)?.account_status === 'approved');
@@ -24,14 +26,16 @@ export function InventoryAlertsSection() {
   return (
     <View style={styles.section}>
       <Text style={styles.title} accessibilityRole="header">
-        Stock alerts
+        {t('alertsSection.title')}
       </Text>
       <ListGroup>
         {alerts.map(alert => (
           <ListRow
             key={`${alert.product_id}-${alert.location_id ?? 'all'}`}
             title={alert.name}
-            meta={`${alert.quantity.toLocaleString('en-PK')}${alert.unit ? ` ${alert.unit}` : ''} left · Inventory system`}
+            meta={t('alertsSection.left', {
+              quantity: `${alert.quantity.toLocaleString('en-PK')}${alert.unit ? ` ${alert.unit}` : ''}`,
+            })}
             leading={<ListRowIcon icon={TriangleAlert} />}
             status={<StatusBadge kind="stock" status={alert.status} size="sm" />}
             onPress={openInventorySystem}

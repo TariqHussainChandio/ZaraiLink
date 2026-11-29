@@ -1,0 +1,174 @@
+{
+  "shared": {
+    "decline": "Decline",
+    "accept": "Accept",
+    "unknown": "Unknown",
+    "expert": "Expert",
+    "theRequester": "The requester",
+    "diagnosis": "Diagnosis",
+    "recommendations": "Recommendations",
+    "reviews": "Reviews",
+    "comment": "Comment",
+    "writeReview": "Write a review",
+    "submitReview": "Submit review",
+    "reviewFailed": "Couldn't submit your review",
+    "addPhoto": "Add photo",
+    "removePhoto": "Remove photo {{number}}",
+    "photoOf": "Photo {{number}} of {{count}}",
+    "photoOfFrom": "Photo {{number}} of {{count}} from {{name}}",
+    "photoHint": "Opens the photo full screen",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos"
+  },
+  "priority": {
+    "high": "High priority",
+    "medium": "Medium priority",
+    "low": "Low priority"
+  },
+  "assessmentSheet": {
+    "chooseVerdict": "Choose a verdict",
+    "enterDiagnosis": "Enter your diagnosis",
+    "saved": "Assessment saved",
+    "title": "Add assessment",
+    "verdictLabel": "Your verdict on the AI result",
+    "failed": "Could not save the assessment",
+    "save": "Save assessment"
+  },
+  "aiCard": {
+    "confident": "Confident",
+    "low": "Low confidence",
+    "noDisease": "AI found no sign of disease",
+    "photoLabel": "Photo of the plant the AI assessed",
+    "title": "AI assessment",
+    "finding": "AI finding: {{finding}}",
+    "crop": "Crop: {{crop}}",
+    "confidence": "{{band}} ({{percent}})",
+    "symptoms": "Symptoms",
+    "advisory": "AI advisory"
+  },
+  "aiSuggestion": {
+    "title": "AI suggestion, not an expert's assessment",
+    "likely": "{{label}}, likely ({{percent}}%)",
+    "notSure": "{{label}}, not sure ({{percent}}%)"
+  },
+  "caseCard": {
+    "label": "{{subject}}, case details",
+    "hide": "Hides the details",
+    "show": "Shows the details",
+    "with": "With {{name}}",
+    "withCrop": "With {{name}} · {{crop}}",
+    "description": "{{name}}'s description"
+  },
+  "card": {
+    "from": "from {{name}}",
+    "crop": "crop {{crop}}"
+  },
+  "bubble": {
+    "stillLoading": "{{label}}, still loading",
+    "recommended": "Recommended listing: {{title}}, {{price}} per {{unit}}"
+  },
+  "assessmentPanel": {
+    "title": "Expert assessment",
+    "by": "By {{name}}",
+    "none": "The expert has not given an assessment yet."
+  },
+  "expertCard": {
+    "hint": "Opens the expert's profile"
+  },
+  "list": {
+    "active": "Active",
+    "resolved": "Resolved",
+    "expertNone": "No consultation requests yet",
+    "none": "No consultations yet",
+    "expertNoneDescription": "Requests from farmers and buyers will show up here.",
+    "noneDescription": "Browse verified experts to ask one for help.",
+    "findExpert": "Find an expert",
+    "nothingActive": "Nothing active right now",
+    "nothingResolved": "Nothing resolved yet",
+    "chooseResolved": "Choose Resolved to see finished consultations.",
+    "finishedHere": "Finished consultations will show up here.",
+    "loadFailed": "Couldn't load consultations"
+  },
+  "experts": {
+    "seeEvery": "Tap to see every expert",
+    "noneFor": "No verified experts for {{name}} yet",
+    "noneForDescription": "Every verified expert can still look at your photos.",
+    "seeAll": "See all experts",
+    "none": "No verified experts yet",
+    "noneDescription": "Check back soon for available experts.",
+    "loadFailed": "Couldn't load experts"
+  },
+  "profile": {
+    "loadFailed": "Couldn't load this expert",
+    "notFound": "Expert not found",
+    "notFoundDescription": "This expert may no longer be available.",
+    "specializations": "Specializations",
+    "qualifications": "Qualifications",
+    "experience": "Experience",
+    "about": "About",
+    "ask": "Ask an expert"
+  },
+  "request": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "enterSubject": "Enter a subject",
+    "sentNoPhotos": "Request sent, but the photos did not upload. Send them in the case.",
+    "sentTo": "Request sent to {{name}}",
+    "sent": "Request sent",
+    "send": "Send request",
+    "failed": "Couldn't send your request",
+    "aiAttached": "AI report attached",
+    "aiAttachedMeta": "The expert will see the AI result and give their own assessment.",
+    "scanPhoto": "Photo from your scan",
+    "scanPhotoCaption": "Photo from your scan (attached with the AI report)",
+    "subject": "Subject",
+    "crop": "Crop (optional)",
+    "farm": "Farm (optional)",
+    "describe": "Describe the problem",
+    "describeHelper": "What do you see? Since when?",
+    "urgency": "How urgent is it?",
+    "photos": "Photos (optional)"
+  },
+  "detail": {
+    "closedReason": {
+      "closed": "The requester closed this consultation. Nothing more can be sent.",
+      "rejected": "The expert declined this request. Nothing more can be sent.",
+      "cancelled": "The requester cancelled this request. Nothing more can be sent.",
+      "expired": "This request expired without an answer. Nothing more can be sent."
+    },
+    "nothingMore": "Nothing more can be sent.",
+    "otherPerson": "the other person",
+    "theExpert": "the expert",
+    "updateFailed": "Couldn't update the consultation. {{reason}}",
+    "messageFailed": "Message not sent. {{reason}}",
+    "recommendationSent": "Recommendation sent",
+    "recommend": "Recommend a product",
+    "startWorking": "Start working",
+    "markResolved": "Mark resolved",
+    "cancelRequest": "Cancel request",
+    "close": "Close consultation",
+    "closedTitle": "This consultation is closed",
+    "addAssessment": "Add assessment",
+    "yourReview": "Your review",
+    "reviewFrom": "Review from {{name}}",
+    "messagesFailed": "Couldn't load the messages",
+    "tryAgain": "Try again",
+    "loadFailed": "Couldn't load this consultation",
+    "you": "You",
+    "youLower": "you",
+    "declineTitle": "Decline this request?",
+    "declineMessage": "{{name}} is told you declined it. This cannot be undone.",
+    "declineRequest": "Decline request",
+    "keepRequest": "Keep the request",
+    "cancelTitle": "Cancel this request?",
+    "cancelMessage": "{{name}} is told you cancelled it. This cannot be undone.",
+    "sendRecommendation": "Send recommendation",
+    "recommendFailed": "Couldn't send the recommendation",
+    "noProducts": "No products to recommend",
+    "noProductsDescription": "Listings that sellers publish appear here.",
+    "productsFailed": "Couldn't load products",
+    "selected": "{{title}}, selected",
+    "rateTitle": "Rate this consultation"
+  }
+}

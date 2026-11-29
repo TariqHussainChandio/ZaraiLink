@@ -14,6 +14,7 @@ import { formatDateTime, formatMoney, formatQuantity } from '../components/forma
 import { makeScreenStyles } from '../components/screenStyles';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useListingOptions, useRetrySync, useSyncLog } from '../hooks/inventory';
+import { useInventoryText } from '../i18n/translations';
 import type { SyncLogEntry } from '../types/inventory';
 import type { INVENTORY_ROUTES, InventoryScreenProps } from '../types/navigation';
 
@@ -29,6 +30,7 @@ function shortOrderId(orderId: string): string {
  * sheet as a way out of the inventory system, not as the default.
  */
 export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUTES.SyncLog>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const result = useSyncLog();
@@ -61,7 +63,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
   const onRetry = async () => {
     try {
       const { applied } = await retry.mutateAsync();
-      toast.success(applied === 1 ? '1 dispatch applied to your stock' : `${applied} dispatches applied to your stock`);
+      toast.success(t('shared.dispatchesApplied', { count: applied }));
     } catch (err) {
       toast.error(inventoryErrorMessage(err));
     }
@@ -80,7 +82,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
   // One sync log entry card.
   const renderEntry = ({ item: entry }: { item: SyncLogEntry }) => {
     const orderId = entry.order_id;
-    const listingTitle = entry.listing_id ? (titleById.get(entry.listing_id) ?? 'A listing no longer yours') : null;
+    const listingTitle = entry.listing_id ? (titleById.get(entry.listing_id) ?? t('syncLog.listingGone')) : null;
     return (
       <Card style={styles.card}>
         {/* One stop for TalkBack (A8): status, listing, order, time and any error; the button stays its own stop. */}
@@ -89,9 +91,9 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
           accessibilityLabel={[
             statusMeta('sync', entry.status).label,
             listingTitle,
-            orderId ? `order ${shortOrderId(orderId)}` : null,
+            orderId ? t('syncLog.orderSpoken', { order: shortOrderId(orderId) }) : null,
             formatDateTime(entry.processed_at),
-            entry.attempts === 1 ? '1 attempt' : `${entry.attempts} attempts`,
+            t('syncLog.attempts', { count: entry.attempts }),
             entry.status === 'failed' ? entry.error : null,
           ]
             .filter(Boolean)
@@ -100,11 +102,11 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
         >
         <View style={styles.line}>
           <StatusBadge kind="sync" status={entry.status} />
-          <Text style={styles.caption}>{entry.attempts === 1 ? '1 attempt' : `${entry.attempts} attempts`}</Text>
+          <Text style={styles.caption}>{t('syncLog.attempts', { count: entry.attempts })}</Text>
         </View>
         {listingTitle ? <Text style={styles.title}>{listingTitle}</Text> : null}
         <Text style={styles.caption}>
-          {[orderId ? `Order ${shortOrderId(orderId)}` : null, formatDateTime(entry.processed_at)]
+          {[orderId ? t('syncLog.order', { order: shortOrderId(orderId) }) : null, formatDateTime(entry.processed_at)]
             .filter(Boolean)
             .join(' · ')}
         </Text>
@@ -112,12 +114,12 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
         </View>
         {orderId ? (
           <Button
-            label="View order"
+            label={t('syncLog.view')}
             icon={Receipt}
             variant="quiet"
             size="sm"
             fullWidth={false}
-            accessibilityLabel={`View order ${shortOrderId(orderId)}`}
+            accessibilityLabel={t('syncLog.viewLabel', { order: shortOrderId(orderId) })}
             onPress={() => setViewing(orderId)}
           />
         ) : null}
@@ -135,7 +137,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
         ListHeaderComponent={
           <View style={styles.header}>
             {failedCount > 0 ? (
-              <Button label={`Retry failed (${failedCount})`} icon={RefreshCw} loading={retry.isPending} onPress={onRetry} />
+              <Button label={t('syncLog.retryFailed', { count: failedCount })} icon={RefreshCw} loading={retry.isPending} onPress={onRetry} />
             ) : null}
           </View>
         }
@@ -144,50 +146,52 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
           data ? (
             <EmptyState
               icon={RefreshCw}
-              title="No marketplace dispatches yet"
-              description="When you dispatch a marketplace order, its stock change shows here."
+              title={t('syncLog.emptyTitle')}
+              description={t('syncLog.emptyDescription')}
             />
           ) : (
-            <ScreenState query={result} errorTitle="Couldn't load marketplace sync" />
+            <ScreenState query={result} errorTitle={t('syncLog.error')} />
           )
         }
       />
       <Sheet
         visible={viewing !== null}
         onClose={() => setViewing(null)}
-        title={viewing ? `Order ${shortOrderId(viewing)}` : undefined}
+        title={viewing ? t('syncLog.order', { order: shortOrderId(viewing) }) : undefined}
       >
         <View style={styles.sheet}>
           {order ? (
             <>
               <View style={styles.line}>
-                <Text style={styles.title}>{order.buyer?.full_name ?? 'Buyer'}</Text>
+                <Text style={styles.title}>{order.buyer?.full_name ?? t('syncLog.buyer')}</Text>
                 <StatusBadge kind="order" status={order.status} />
               </View>
-              <Text style={styles.caption}>{`Placed ${formatDateTime(order.created_at)} · ${formatMoney(order.total)}`}</Text>
+              <Text style={styles.caption}>
+                {t('syncLog.placed', { date: formatDateTime(order.created_at), amount: formatMoney(order.total) })}
+              </Text>
               <ListGroup>
                 {order.order_items.map(item => (
                   <ListRow
                     key={item.id}
-                    title={item.listing?.title ?? 'Listing'}
+                    title={item.listing?.title ?? t('syncLog.listing')}
                     trailing={<Text style={styles.figure}>{formatQuantity(item.quantity, item.listing?.unit)}</Text>}
                   />
                 ))}
               </ListGroup>
             </>
           ) : sales.isPending ? (
-            <Text style={styles.caption}>Loading the order</Text>
+            <Text style={styles.caption}>{t('syncLog.loadingOrder')}</Text>
           ) : (
             <Text style={styles.caption}>
-              {sales.isError ? "Couldn't load the order." : 'This order is not among your recent sales.'}
+              {t(sales.isError ? 'syncLog.orderError' : 'syncLog.notRecent')}
             </Text>
           )}
           {viewing ? (
             <Button
-              label="Open in ZaraiLink Orders"
+              label={t('syncLog.open')}
               icon={ExternalLink}
               variant="secondary"
-              accessibilityLabel={`Open order ${shortOrderId(viewing)} in ZaraiLink Orders, leaving the inventory system`}
+              accessibilityLabel={t('syncLog.openLabel', { order: shortOrderId(viewing) })}
               onPress={() => openOrder(viewing)}
             />
           ) : null}

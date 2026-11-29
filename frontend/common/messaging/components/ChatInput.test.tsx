@@ -1,7 +1,8 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ChatInput } from './ChatInput';
 import { pickPhotos } from '../../../utils/photoPicker';
+import { i18n } from '../../../config/i18n';
 
 jest.mock('../../../utils/photoPicker', () => ({
   pickPhotos: jest.fn(),
@@ -70,5 +71,32 @@ describe('ChatInput', () => {
   it('holds the Send button while a send is in flight elsewhere', async () => {
     await render(<ChatInput onSend={() => {}} sending />);
     expect(screen.getByLabelText('Send message').props.accessibilityState.disabled).toBe(true);
+  });
+});
+
+// D21: the composer's own words in Urdu; what the person types is sent exactly as typed.
+describe('ChatInput in Urdu', () => {
+  beforeEach(async () => {
+    mockPickPhotos.mockReset();
+    await act(async () => {
+      await i18n.changeLanguage('ur');
+    });
+  });
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+  });
+
+  it('labels the box and the buttons in Urdu and says so in Urdu when a send fails', async () => {
+    const onSend = jest.fn().mockRejectedValue(new Error('offline'));
+    await render(<ChatInput onSend={onSend} />);
+    expect(screen.getByPlaceholderText('پیغام لکھیں')).toBeTruthy();
+    expect(screen.getByText('بھیجیں')).toBeTruthy();
+    expect(screen.getByLabelText('تصویر شامل کریں')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('پیغام'), 'گندم کا ریٹ؟');
+    await fireEvent.press(screen.getByLabelText('پیغام بھیجیں'));
+    expect(onSend).toHaveBeenCalledWith('گندم کا ریٹ؟', []);
+    expect(await screen.findByText('پیغام نہیں بھیجا جا سکا۔ آپ کا پیغام یہیں موجود ہے، دوبارہ کوشش کریں۔')).toBeTruthy();
   });
 });

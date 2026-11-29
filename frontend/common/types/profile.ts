@@ -1,4 +1,5 @@
 // The Profile type: the signed-in user's role, name, contact details and account status.
+import type { Language } from '../../config/i18n';
 import type { Role } from '../constants/roles';
 
 /** A dealer's or expert's application (A3a; SRDS §8, §11, §13). Farmers and buyers are always `approved`. */
@@ -27,6 +28,8 @@ export interface Profile {
    * filled in; pending with one is under review, and frozen until the decision. */
   application_submitted_at: string | null;
   notifications_enabled: boolean;
+  /** The language the person chose (D21, C1: NOT NULL, default 'en'); the emails follow it. */
+  preferred_language: Language;
   created_at: string;
   updated_at: string;
 }

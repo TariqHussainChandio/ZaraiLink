@@ -5,6 +5,7 @@ import { Button, Card, PriceBreakdown, QueryState, ScreenScaffold, StatusBadge }
 import { ORDERS_ROUTES } from '../../constants/routes';
 import { useOrderPaymentContext } from '../../orders';
 import { usePayment } from '../hooks/payments';
+import { usePaymentsText } from '../i18n/translations';
 import { useTheme, type Theme } from '../../../theme';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
 import type { PaymentStatus } from '../types/payments';
@@ -12,20 +13,21 @@ import { formatRs } from '../../../utils/money';
 import { statusMeta } from '../../constants/status';
 
 // Each outcome says what it means and what to do next. ZaraiLink never holds the money (BR-11), so a refund is the seller
-// returning it, not the platform.
-const RESULT_COPY: Record<PaymentStatus, { title: string; description: string }> = {
-  successful: { title: 'Payment confirmed', description: 'The seller confirmed they received your payment.' },
-  failed: { title: 'Payment not received', description: 'The seller marked this payment as not received. Message the seller from the order to sort it out.' },
-  cancelled: { title: 'Payment cancelled', description: 'This payment was cancelled with the order. Nothing is owed.' },
-  refunded: { title: 'Payment refunded', description: 'The seller returned this money to you directly. ZaraiLink never held it.' },
-  pending: { title: 'Waiting for the seller', description: 'The seller has not recorded this payment yet.' },
-  processing: { title: 'Waiting for the seller', description: 'The seller has not recorded this payment yet.' },
+// returning it, not the platform. The words are `result.<status>.title` and `.description` in the payments i18n files.
+const RESULT_STATUSES: Record<PaymentStatus, true> = {
+  successful: true,
+  failed: true,
+  cancelled: true,
+  refunded: true,
+  pending: true,
+  processing: true,
 };
 
 // Shows the payment result and a way back to the order.
 export function PaymentResultScreen({ route, navigation }: OrdersScreenProps<'PaymentResult'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = usePaymentsText();
   const { paymentId } = route.params;
   const query = usePayment(paymentId);
   const payment = query.data;
@@ -34,13 +36,13 @@ export function PaymentResultScreen({ route, navigation }: OrdersScreenProps<'Pa
   // A status this build does not know yet reads as its own word instead of crashing (statusMeta).
   const copy = !payment
     ? null
-    : Object.prototype.hasOwnProperty.call(RESULT_COPY, payment.status)
-      ? RESULT_COPY[payment.status]
-      : { title: statusMeta('payment', payment.status).label, description: 'This payment has been updated.' };
+    : Object.prototype.hasOwnProperty.call(RESULT_STATUSES, payment.status)
+      ? { title: t(`result.${payment.status}.title`), description: t(`result.${payment.status}.description`) }
+      : { title: statusMeta('payment', payment.status).label, description: t('result.updated') };
 
   return (
     <ScreenScaffold>
-      <QueryState query={query} failureTitle="Couldn't load the payment">
+      <QueryState query={query} failureTitle={t('result.loadFailed')}>
         {payment && copy ? (
           <>
             <Card style={styles.card}>
@@ -56,7 +58,7 @@ export function PaymentResultScreen({ route, navigation }: OrdersScreenProps<'Pa
               )}
             </Card>
             <Button
-              label="Back to order"
+              label={t('shared.backToOrder')}
               onPress={() =>
                 navigation.reset({
                   index: 1,

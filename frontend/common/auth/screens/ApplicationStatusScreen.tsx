@@ -13,11 +13,12 @@ import { formatDay, formatTime } from '../../../utils/dates';
 import { errorMessage } from '../../../utils/errorMessage';
 import { useApplicationDocuments } from '../hooks/application';
 import { RejectionReason } from '../components/application/RejectionReason';
+import { useAuthText } from '../i18n/translations';
 
 // Where the applicant is on the path: the account exists and its email is confirmed from the moment they can see this
 // screen, so the path begins at "Details" being next. Draft: details are still to send. Sent: an administrator is
-// reviewing. Rejected: the decision is in and the applicant corrects it.
-const STEPS = ['Account', 'Details', 'Review', 'Decision'];
+// reviewing. Rejected: the decision is in and the applicant corrects it. Each is `status.steps.<step>` in the auth text.
+const STEPS = ['account', 'details', 'review', 'decision'] as const;
 const AT_DETAILS = 1;
 const AT_REVIEW = 2;
 const AT_DECISION = 3;
@@ -33,6 +34,7 @@ const AT_DECISION = 3;
  */
 export function ApplicationStatusScreen() {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<NativeStackNavigationProp<ApprovalStackParamList>>();
   const profile = useAuthStore(state => state.profile);
@@ -81,27 +83,25 @@ export function ApplicationStatusScreen() {
   }, [refreshQuietly]);
 
   const documentCount = documents.data?.length;
-  const attached = documentCount ? ` and ${documentCount} ${documentCount === 1 ? 'document' : 'documents'}` : '';
   let description: string;
   if (rejected) {
-    description = 'Correct what the reason describes, then send the application again.';
+    description = t('status.rejected');
   } else if (draft) {
-    description = isExpert
-      ? 'Send your professional details and documents. An administrator reviews them before you can take consultations.'
-      : 'Send your business details and documents. An administrator reviews them before you can sell or keep inventory.';
+    description = t(`status.draft.${role}`);
   } else {
-    description = `An administrator is checking your ${isExpert ? 'professional' : 'business'} details${attached}.`;
+    description = documentCount
+      ? t(`status.checkingWithDocuments.${role}`, { count: documentCount })
+      : t(`status.checking.${role}`);
   }
 
   const stage = rejected ? AT_DECISION : draft ? AT_DETAILS : AT_REVIEW;
-  const stillSaid = rejected ? 'not approved' : 'under review';
 
   return (
     <ScreenScaffold>
       <View style={styles.heading}>
         {draft ? (
           <Text style={styles.title} accessibilityRole="header">
-            {`Finish your ${role} application`}
+            {t(`status.finishTitle.${role}`)}
           </Text>
         ) : (
           <View style={styles.badge}>
@@ -110,17 +110,17 @@ export function ApplicationStatusScreen() {
         )}
         <Text style={styles.description}>{description}</Text>
         {submittedAt ? (
-          <Text style={styles.meta}>{`Sent ${formatDay(submittedAt)} · the decision comes by email and shows here`}</Text>
+          <Text style={styles.meta}>{t('status.sent', { date: formatDay(submittedAt) })}</Text>
         ) : null}
       </View>
 
-      <StepIndicator steps={STEPS} current={stage} />
+      <StepIndicator steps={STEPS.map(step => t(`status.steps.${step}`))} current={stage} />
 
       <RejectionReason />
 
       {draft || rejected ? (
         <Button
-          label={draft ? 'Complete your application' : 'Update and resubmit'}
+          label={draft ? t('status.complete') : t('status.resubmit')}
           size="lg"
           onPress={() => navigation.navigate(APPROVAL_ROUTES.ApplicationWizard)}
         />
@@ -128,26 +128,26 @@ export function ApplicationStatusScreen() {
 
       {draft ? null : (
         <View style={styles.check}>
-          <Button label={checking ? 'Checking' : 'Check again'} variant="quiet" fullWidth={false} loading={checking} onPress={refresh} />
+          <Button label={checking ? t('status.checkingNow') : t('status.checkAgain')} variant="quiet" fullWidth={false} loading={checking} onPress={refresh} />
           <Text style={styles.meta} accessibilityLiveRegion="polite">
             {checkResult
               ? checkResult.failure
-                ? `Could not check at ${formatTime(checkResult.at)}. ${checkResult.failure}`
-                : `Checked at ${formatTime(checkResult.at)}. Still ${stillSaid}.`
-              : 'The decision shows here as soon as it is made.'}
+                ? t('status.checkFailed', { time: formatTime(checkResult.at), reason: checkResult.failure })
+                : t(rejected ? 'status.stillRejected' : 'status.stillPending', { time: formatTime(checkResult.at) })
+              : t('status.decisionNote')}
           </Text>
         </View>
       )}
 
       {draft || rejected ? null : (
         <ListGroup>
-          <ListRow title="View application" onPress={() => navigation.navigate(APPROVAL_ROUTES.ApplicationWizard)} />
+          <ListRow title={t('status.viewApplication')} onPress={() => navigation.navigate(APPROVAL_ROUTES.ApplicationWizard)} />
         </ListGroup>
       )}
 
       <View style={styles.leave}>
-        <Button label="Sign out" variant="secondary" onPress={signOut} />
-        <Button label="Delete account" variant="dangerQuiet" onPress={() => navigation.navigate(APPROVAL_ROUTES.DeleteAccount)} />
+        <Button label={t('common.signOut')} variant="secondary" onPress={signOut} />
+        <Button label={t('common.deleteAccount')} variant="dangerQuiet" onPress={() => navigation.navigate(APPROVAL_ROUTES.DeleteAccount)} />
       </View>
     </ScreenScaffold>
   );

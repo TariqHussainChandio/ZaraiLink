@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useTheme, type Theme, useRoleAccent, type Accent } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 import { type AnchorRect, Dropdown, measureAnchor } from './Dropdown';
 import { EmptyState } from './EmptyState';
 import { Spinner } from './Spinner';
@@ -41,7 +42,7 @@ export interface SelectFieldProps {
  * the screen. A long list gets a search box. */
 export function SelectField({
   label,
-  placeholder = 'Select...',
+  placeholder: placeholderProp,
   value,
   options,
   onSelect,
@@ -53,6 +54,8 @@ export function SelectField({
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
+  const t = useCommonText();
+  const placeholder = placeholderProp ?? t('select.placeholder');
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<AnchorRect | null | undefined>(undefined);
   const [query, setQuery] = useState('');
@@ -101,7 +104,11 @@ export function SelectField({
 
   return (
     <View style={styles.container}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      {label ? (
+        <Text style={styles.label} numberOfLines={theme.singleLine}>
+          {theme.fitText(label)}
+        </Text>
+      ) : null}
       <Pressable
         ref={fieldRef}
         style={[styles.field, error && styles.fieldError, disabled && styles.fieldDisabled]}
@@ -114,7 +121,7 @@ export function SelectField({
         accessibilityState={{ disabled: disabled || loading, expanded: open }}
       >
         <Text style={selectedLabel ? styles.value : styles.placeholder} numberOfLines={1}>
-          {loading ? 'Loading…' : (selectedLabel ?? placeholder)}
+          {loading ? t('select.loading') : (selectedLabel ?? placeholder)}
         </Text>
         <ChevronDown color={disabled ? theme.colors.inkDisabled : theme.colors.ink2} size={theme.size.iconMd} />
       </Pressable>
@@ -129,16 +136,16 @@ export function SelectField({
         visible={open}
         anchor={anchor}
         onClose={close}
-        label={label ?? 'Choose an option'}
+        label={label ?? t('select.chooseOption')}
         header={
           showSearch ? (
             <TextInput
               style={styles.search}
-              placeholder="Search"
+              placeholder={t('select.search')}
               placeholderTextColor={theme.colors.ink3}
               value={query}
               onChangeText={setQuery}
-              accessibilityLabel={`Search ${label ?? 'options'}`}
+              accessibilityLabel={label ? t('select.searchNamed', { label }) : t('select.searchOptions')}
               autoFocus
             />
           ) : null
@@ -157,7 +164,7 @@ export function SelectField({
             />
           ) : (
             <ScrollView style={[styles.list, { maxHeight: listMaxHeight }]} keyboardShouldPersistTaps="handled">
-              {filteredOptions.length === 0 ? <EmptyState title="No results" /> : filteredOptions.map(item => renderOption(item))}
+              {filteredOptions.length === 0 ? <EmptyState title={t('select.noResults')} /> : filteredOptions.map(item => renderOption(item))}
             </ScrollView>
           )
         }

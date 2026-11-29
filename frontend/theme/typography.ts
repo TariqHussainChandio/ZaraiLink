@@ -66,6 +66,26 @@ export const typography = {
   caption: style(text, 14, 20, '500'),
 } satisfies Record<string, TypeStyle>;
 
+// D21: the styles that hold digits only (prices, counts, codes) keep Barlow, because digits stay Western in Urdu.
+const FIGURE_STYLES = new Set<string>(['figureXl', 'figureLg', 'price', 'figure', 'code']);
+
+/** Noto Nastaliq Urdu's own line height, as a multiple of the font size: its ascent (1.904) plus descent (0.596). A
+ * shorter line trims the letters that reach furthest; at 2x a role name under the app bar lost its tail and the
+ * admin's "Menu" lost its top (emulator walk, 2026-11-29). */
+const URDU_LINE_HEIGHT = 2.5;
+
+/** The type scale in Urdu (D21): every style that carries words is set in Noto Nastaliq Urdu. Nastaliq's letters sit on
+ * a sloping baseline and reach far above and below it, so a line takes the font's full height (URDU_LINE_HEIGHT), and
+ * its joined letters break apart with any extra tracking. */
+export const urduTypography = Object.fromEntries(
+  Object.entries(typography).map(([name, base]) => [
+    name,
+    FIGURE_STYLES.has(name)
+      ? base
+      : { ...base, fontFamily: 'NotoNastaliqUrdu', lineHeight: Math.round(base.fontSize * URDU_LINE_HEIGHT), letterSpacing: 0 },
+  ]),
+) as typeof typography;
+
 /** Weights for the rare line that needs more emphasis than its style gives it. */
 export const fontWeight = {
   regular: '400',
