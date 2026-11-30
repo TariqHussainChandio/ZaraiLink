@@ -60,8 +60,8 @@ describe('CartScreen in Urdu (D21)', () => {
     expect(await screen.findByText('Chaudhry Seeds · Sargodha')).toBeTruthy();
     expect(screen.getByText('Rs 1,500 فی kg')).toBeTruthy();
     expect(screen.getByText('مصنوعات')).toBeTruthy();
-    expect(screen.getByText('ڈیلیوری ہر بیچنے والے سے طے ہوتی ہے۔ اس کے چارجز آپ چیک آؤٹ پر لکھیں گے۔')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'چیک آؤٹ کے لیے سائن ان کریں' })).toBeTruthy();
+    expect(screen.getByText('ڈیلیوری ہر فروخت کنندہ سے طے ہوتی ہے۔ اس کے چارجز آپ چیک آؤٹ پر لکھیں گے۔')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'چیک آؤٹ کے لیے سائن اِن کریں' })).toBeTruthy();
   });
 
   it('says the next step of an order in Urdu, with the names as data', () => {

@@ -35,7 +35,7 @@ describe('the shared components in Urdu', () => {
 
   it('keeps the delivery charge on its own line in Urdu (BR-09)', async () => {
     await render(<PriceBreakdown subtotal={1000} delivery={200} />);
-    expect(screen.getByText('ڈلیوری چارج')).toBeTruthy();
+    expect(screen.getByText('ڈیلیوری چارج')).toBeTruthy();
     expect(screen.getByText('کل')).toBeTruthy();
   });
 });
@@ -43,7 +43,7 @@ describe('the shared components in Urdu', () => {
 describe('the shared text outside React in Urdu', () => {
   it('reads label maps and the status vocabulary in the language of the moment', async () => {
     expect(ROLE_LABELS.farmer).toBe('کسان');
-    expect(PAYMENT_METHOD_LABELS.cod).toBe('ڈلیوری پر نقد ادائیگی');
+    expect(PAYMENT_METHOD_LABELS.cod).toBe('کیش آن ڈیلیوری');
     expect(statusMeta('stock', 'low_stock').label).toBe('اسٹاک کم ہے');
     await i18n.changeLanguage('en');
     expect(ROLE_LABELS.farmer).toBe('Farmer');

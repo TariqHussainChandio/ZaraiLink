@@ -19,15 +19,15 @@
     "totalSales": "کل فروخت"
   },
   "businessDetails": {
-    "saved": "کاروبار کی تفصیل محفوظ ہو گئی",
-    "submit": "تفصیل محفوظ کریں"
+    "saved": "کاروبار کی تفصیلات محفوظ ہو گئیں",
+    "submit": "تفصیلات محفوظ کریں"
   },
   "dashboard": {
-    "addDetails": "تفصیل درج کریں",
+    "addDetails": "تفصیلات درج کریں",
     "addDetailsBody": "آپ کے کاروبار کا نام، قسم، رجسٹریشن نمبر اور پتہ۔",
-    "addDetailsTitle": "اپنے کاروبار کی تفصیل درج کریں",
+    "addDetailsTitle": "اپنے کاروبار کی تفصیلات درج کریں",
     "bestSellers": "سب سے زیادہ بکنے والی اشیا",
-    "businessDetails": "کاروبار کی تفصیل",
+    "businessDetails": "کاروبار کی تفصیلات",
     "completedOrders_one": "{{n}} مکمل آرڈر",
     "completedOrders_other": "{{n}} مکمل آرڈر",
     "completedOrdersNote": "مکمل آرڈر",
@@ -38,7 +38,7 @@
     "newOrdersNote": "نئے آرڈر",
     "ordersError": "آپ کے آرڈر لوڈ نہیں ہو سکے",
     "orders": "آرڈر",
-    "ordersNote": "موصول شدہ، ہر حالت کے",
+    "ordersNote": "تمام موصولہ آرڈر",
     "readyNote": "تیار آرڈر",
     "shopAnalytics": "دکان کا تجزیہ",
     "statsError": "آپ کی دکان کے اعداد و شمار لوڈ نہیں ہو سکے",

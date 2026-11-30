@@ -10,6 +10,7 @@ import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
 import type { ProfileScreenProps } from '../../../navigation/stacks/ProfileNavigator';
 import { AccountSections } from '../components/AccountSections';
+import { ltrText } from '../../../utils/bidi';
 import { useNameTitle } from '../../../hooks/useNameTitle';
 import { useProfileText } from '../i18n/translations';
 
@@ -81,7 +82,7 @@ export function ViewProfileScreen({ navigation }: ProfileScreenProps<'ViewProfil
 
       <ListGroup>
         <ListRow title={t('viewProfile.email')} meta={email ?? t('viewProfile.notAvailable')} leading={icon(Mail)} />
-        <ListRow title={t('viewProfile.phone')} meta={phone ?? t('viewProfile.addPhone')} leading={icon(Phone)} onPress={edit} />
+        <ListRow title={t('viewProfile.phone')} meta={phone ? ltrText(phone) : t('viewProfile.addPhone')} leading={icon(Phone)} onPress={edit} />
         <ListRow title={t('viewProfile.place')} meta={place || t('viewProfile.addPlace')} leading={icon(MapPin)} onPress={edit} />
         <ListRow title={t('viewProfile.address')} meta={profile.street ?? t('viewProfile.addAddress')} leading={icon(Home)} onPress={edit} />
         {profile.role === 'dealer' ? (

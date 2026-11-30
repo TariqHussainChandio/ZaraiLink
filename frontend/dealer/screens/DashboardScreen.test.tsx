@@ -153,7 +153,7 @@ describe('DealerDashboardScreen in Urdu (D21)', () => {
     expect(await screen.findByLabelText(/^کل فروخت: Rs 50,000/)).toBeTruthy();
     expect(screen.getByLabelText(/^روانگی باقی: 1/)).toBeTruthy();
     expect(screen.getByRole('header', { name: 'آپ کی دکان' })).toBeTruthy();
-    expect(screen.getByText('اپنے کاروبار کی تفصیل درج کریں')).toBeTruthy();
+    expect(screen.getByText('اپنے کاروبار کی تفصیلات درج کریں')).toBeTruthy();
     // The listing's title is what the dealer typed: it is never translated.
     expect(screen.getByText('Sona Urea')).toBeTruthy();
     expect(screen.getByText('40 یونٹ فروخت · Rs 30,000')).toBeTruthy();

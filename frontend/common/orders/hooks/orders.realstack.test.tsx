@@ -22,7 +22,11 @@ jest.mock('../../../services/supabase/client', () => ({
       signOut: async () => ({ error: null }),
     },
     // The hooks under test never touch storage or realtime here.
-    channel: () => ({ on: () => ({ subscribe: () => ({}) }) }),
+    // Chainable like the real one: a hook may register several listeners before subscribing.
+    channel: () => {
+      const chain = { on: () => chain, subscribe: () => ({}) };
+      return chain;
+    },
     removeChannel: () => undefined,
   },
 }));

@@ -2,7 +2,7 @@
   "shared": {
     "perUnit": "فی {{unit}}",
     "pricePerUnit": "{{price}} فی {{unit}}",
-    "seller": "بیچنے والا",
+    "seller": "فروخت کنندہ",
     "newListing": "نیا اشتہار",
     "category": "قسم",
     "city": "شہر",
@@ -115,17 +115,17 @@
     "rating": "دکان کی ریٹنگ",
     "forSale": "برائے فروخت",
     "forSaleCount": "برائے فروخت ({{count}})",
-    "listingsFailed": "اس بیچنے والے کے اشتہار لوڈ نہیں ہو سکے",
+    "listingsFailed": "اس فروخت کنندہ کے اشتہار لوڈ نہیں ہو سکے",
     "nothingForSale": "اس وقت کچھ برائے فروخت نہیں",
-    "nothingForSaleDescription": "اس بیچنے والے کا کوئی کھلا اشتہار نہیں۔",
+    "nothingForSaleDescription": "اس فروخت کنندہ کا کوئی کھلا اشتہار نہیں۔",
     "reviews": "دکان کے ریویوز",
     "reviewsFailed": "ریویوز لوڈ نہیں ہو سکے",
-    "noReviewsDescription": "خریدار آرڈر ملنے کے بعد بیچنے والے کو ریویو دیتے ہیں۔"
+    "noReviewsDescription": "خریدار آرڈر ملنے کے بعد فروخت کنندہ کو ریویو دیتے ہیں۔"
   },
   "detail": {
     "added": "{{quantity}} × {{title}} کارٹ میں شامل ہو گیا",
     "viewCart": "کارٹ دیکھیں",
-    "signInTitle": "بیچنے والے کو پیغام بھیجنے کے لیے سائن ان کریں",
+    "signInTitle": "فروخت کنندہ کو پیغام بھیجنے کے لیے سائن اِن کریں",
     "signInMessage": "آپ منڈی سے {{title}} پر واپس آ سکتے ہیں۔",
     "chatFailed": "چیٹ نہیں کھل سکی۔ {{reason}}",
     "editListing": "اشتہار میں ترمیم کریں",
@@ -136,9 +136,10 @@
     "noPhoto": "کوئی تصویر نہیں",
     "seeShop": "ان کی دکان دیکھیں",
     "cityShop": "{{city}} · ان کی دکان دیکھیں",
+    "listSeparator": "، ",
     "suits": "موزوں فصلیں",
     "about": "اس اشتہار کے بارے میں",
-    "messageSeller": "بیچنے والے کو پیغام بھیجیں",
+    "messageSeller": "فروخت کنندہ کو پیغام بھیجیں",
     "reviews": "ریویوز"
   }
 }

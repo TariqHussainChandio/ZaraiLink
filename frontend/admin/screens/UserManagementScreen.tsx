@@ -23,6 +23,7 @@ import type { Profile } from '../../common/types/profile';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { useAuthStore } from '../../state/authStore';
 import { useTheme, type Theme } from '../../theme';
+import { ltrText } from '../../utils/bidi';
 import { formatDay } from '../../utils/dates';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
 import { LoadMore } from '../components/LoadMore';
@@ -230,7 +231,7 @@ function nameOf(t: AdminText, profile: Profile): string {
 function identifier(t: AdminText, profile: Profile, isSelf: boolean): string {
   return [
     isSelf ? t('users.you') : null,
-    profile.phone,
+    profile.phone ? ltrText(profile.phone) : null,
     profile.city,
     t('users.joined', { day: formatDay(profile.created_at) }),
     `#${profile.id.slice(0, 8)}`,

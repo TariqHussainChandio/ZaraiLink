@@ -136,6 +136,7 @@
     "noPhoto": "No photo",
     "seeShop": "See their shop",
     "cityShop": "{{city}} · See their shop",
+    "listSeparator": ", ",
     "suits": "Suits",
     "about": "About this listing",
     "messageSeller": "Message seller",

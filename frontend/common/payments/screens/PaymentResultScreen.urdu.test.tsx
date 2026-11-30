@@ -43,7 +43,7 @@ describe('Payments in Urdu (D21)', () => {
     await renderWithQuery(<PaymentResultScreen {...props} />);
 
     expect(await screen.findByText('رقم واپس ہو گئی')).toBeTruthy();
-    expect(screen.getByText('بیچنے والے نے یہ رقم براہِ راست آپ کو واپس کر دی۔ ZaraiLink نے یہ رقم کبھی اپنے پاس نہیں رکھی۔')).toBeTruthy();
+    expect(screen.getByText('فروخت کنندہ نے یہ رقم براہِ راست آپ کو واپس کر دی۔ ZaraiLink نے یہ رقم کبھی اپنے پاس نہیں رکھی۔')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'آرڈر پر واپس جائیں' })).toBeTruthy();
   });
 

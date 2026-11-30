@@ -17,6 +17,7 @@ import {
   Price,
   useSnackbar,
 } from '../../components';
+import { cropLabel } from '../../constants/crops';
 import { RatingSummary, ReviewCard, useListingReviews } from '../../reviews';
 import { APP_TABS, MARKETPLACE_ROUTES, MESSAGING_ROUTES } from '../../constants/routes';
 import { useListing, useRecordListingView } from '../hooks/marketplace';
@@ -234,7 +235,7 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
                 {listing.category ? <ListRow title={listing.category.name} meta={t('shared.category')} /> : null}
                 {listing.brand ? <ListRow title={listing.brand} meta={t('shared.brand')} /> : null}
                 {condition ? <ListRow title={condition} meta={t('shared.condition')} /> : null}
-                {listing.crop_compatibility.length > 0 ? <ListRow title={listing.crop_compatibility.join(', ')} meta={t('detail.suits')} /> : null}
+                {listing.crop_compatibility.length > 0 ? <ListRow title={listing.crop_compatibility.map(cropLabel).join(t('detail.listSeparator'))} meta={t('detail.suits')} /> : null}
               </ListGroup>
             ) : null}
 

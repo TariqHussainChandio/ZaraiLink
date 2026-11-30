@@ -156,19 +156,19 @@
     "account": "اکاؤنٹ",
     "addCrop": "فصل شامل کریں",
     "ai": "اے آئی",
-    "analytics": "جائزہ",
-    "analyticsUnavailable": "جائزہ دستیاب نہیں",
-    "analyticsUnavailableDescription": "اس کردار کے لیے جائزہ دستیاب نہیں ہے۔",
+    "analytics": "تجزیہ",
+    "analyticsUnavailable": "تجزیہ دستیاب نہیں",
+    "analyticsUnavailableDescription": "اس کردار کے لیے تجزیہ دستیاب نہیں ہے۔",
     "askAnExpert": "ماہر سے پوچھیں",
     "backToOverview": "خلاصے پر واپس",
-    "businessDetails": "کاروبار کی تفصیل",
+    "businessDetails": "کاروبار کی تفصیلات",
     "cart": "کارٹ",
     "case": "کیس",
     "cases": "کیس",
     "changePassword": "پاس ورڈ تبدیل کریں",
     "checkASickPlant": "بیمار پودے کی جانچ",
     "checkingThePhoto": "تصویر کی جانچ ہو رہی ہے",
-    "checkout": "آرڈر مکمل کریں",
+    "checkout": "چیک آؤٹ",
     "consultations": "مشورے",
     "conversation": "بات چیت",
     "crops": "فصلیں",
@@ -180,15 +180,15 @@
     "editProfile": "پروفائل میں تبدیلی",
     "expertApplication": "ماہر کی درخواست",
     "expertProfile": "ماہر کا پروفائل",
-    "farm": "کھیت",
-    "farms": "کھیت",
+    "farm": "فارم",
+    "farms": "فارم",
     "findAnExpert": "ماہر تلاش کریں",
     "home": "ہوم",
     "listing": "اشتہار",
     "market": "منڈی",
     "messages": "پیغامات",
     "myListings": "میرے اشتہار",
-    "newFarm": "نیا کھیت",
+    "newFarm": "نیا فارم",
     "newListing": "نیا اشتہار",
     "notifications": "اطلاعات",
     "order": "آرڈر",
@@ -211,13 +211,13 @@
   },
   "paymentMethod": {
     "bank_transfer": "بینک ٹرانسفر",
-    "cod": "ڈلیوری پر نقد ادائیگی"
+    "cod": "کیش آن ڈیلیوری"
   },
   "phone": {
     "complete": "نمبر پورا ہو گیا ہے",
     "digitsOnly": "صرف ہندسے لکھیں، ملک کے کوڈ سے پہلے + لگائیں",
-    "helper": "مثال کے طور پر 0300 1234567",
-    "invalid": "فون نمبر اس طرح لکھیں: 0300 1234567",
+    "helper": "مثال کے طور پر ⁦0300 1234567⁩",
+    "invalid": "فون نمبر اس طرح لکھیں: ⁦0300 1234567⁩",
     "label": "فون",
     "tooLong": "فون نمبر میں اتنے ہندسے نہیں ہوتے"
   },
@@ -243,7 +243,7 @@
     "separator": "، "
   },
   "priceBreakdown": {
-    "delivery": "ڈلیوری چارج",
+    "delivery": "ڈیلیوری چارج",
     "products": "مصنوعات",
     "total": "کل",
     "totalSpoken": "کل {{amount}}"
@@ -334,7 +334,7 @@
       "reviewed": "جانچ ہو چکی"
     },
     "listing": {
-      "active": "فہرست میں",
+      "active": "منڈی میں موجود",
       "inactive": "چھپا ہوا",
       "sold": "فروخت ہو گیا"
     },
@@ -347,7 +347,7 @@
       "PURCHASE": "خریداری",
       "RESTOCK": "نیا اسٹاک",
       "TRANSFER": "منتقلی",
-      "ZARAILINK_ORDER": "مارکیٹ کا آرڈر"
+      "ZARAILINK_ORDER": "منڈی کا آرڈر"
     },
     "order": {
       "cancelled": "منسوخ",

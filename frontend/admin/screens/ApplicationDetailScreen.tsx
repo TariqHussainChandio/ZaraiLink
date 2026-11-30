@@ -19,6 +19,7 @@ import { placeLabel } from '../../common/constants/locations';
 import type { ApplicationDecision } from '../../expert';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { useTheme, type Theme } from '../../theme';
+import { ltrText } from '../../utils/bidi';
 import { formatDay } from '../../utils/dates';
 import { errorMessage } from '../../utils/errorMessage';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
@@ -252,7 +253,7 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
                           : t('application.sentWaiting', { day: formatDay(submittedAt), count: waitingDays })
                         : t('application.sent', { day: formatDay(submittedAt) })
                       : t('application.notSent'),
-                    phone,
+                    phone ? ltrText(phone) : phone,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
