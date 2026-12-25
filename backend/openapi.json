@@ -6704,6 +6704,29 @@
         "title": "OrderListingRef",
         "type": "object"
       },
+      "OrderPaymentSummary": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "status",
+          "created_at"
+        ],
+        "title": "OrderPaymentSummary",
+        "type": "object"
+      },
       "OrderProfileRef": {
         "properties": {
           "full_name": {
@@ -6847,6 +6870,14 @@
               "$ref": "#/components/schemas/OrderItemWithListing"
             },
             "title": "Order Items",
+            "type": "array"
+          },
+          "payments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderPaymentSummary"
+            },
+            "title": "Payments",
             "type": "array"
           },
           "product_subtotal": {
@@ -7042,6 +7073,28 @@
           "updated_at"
         ],
         "title": "Payment",
+        "type": "object"
+      },
+      "PaymentMethods": {
+        "properties": {
+          "methods": {
+            "items": {
+              "enum": [
+                "cod",
+                "jazzcash",
+                "easypaisa",
+                "card"
+              ],
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          }
+        },
+        "required": [
+          "methods"
+        ],
+        "title": "PaymentMethods",
         "type": "object"
       },
       "PaymentTransaction": {
@@ -24113,6 +24166,61 @@
           }
         ],
         "summary": "Get Payment By Order",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/payments/methods": {
+      "get": {
+        "operationId": "payments_payment_methods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentMethods"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Echo of, or the generated, request id",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error (application/problem+json)"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Payment Methods",
         "tags": [
           "payments"
         ]

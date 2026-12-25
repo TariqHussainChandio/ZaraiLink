@@ -16,7 +16,7 @@ Other modules import only what [`index.ts`](index.ts) exports; the reality gate'
 
 ## Simulated gateway screens
 
-With `EXPO_PUBLIC_PAYMENTS_GATEWAY=1` the method picker offers JazzCash, Easypaisa and card next to cash on delivery.
+When the API has `PAYMENTS_MODE=sandbox` (the app asks `GET /api/v1/payments/methods`; no app setting) the method picker offers JazzCash, Easypaisa and card next to cash on delivery.
 Flow: `PaymentGateway` (wallet number or card) -> `PaymentOtp` -> `PaymentProcessing` (polls while a payment is
 `processing`, "Check again") -> `PaymentResult` (receipt with method, last four, reference and history; "Try again"
 after a decline). Checkout opens the first gateway order's payment straight after placing it. The seller sees "Waiting

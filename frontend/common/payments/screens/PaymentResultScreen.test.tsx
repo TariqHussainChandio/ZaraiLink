@@ -3,7 +3,11 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { PaymentResultScreen } from './PaymentResultScreen';
 import { fetchOrderById } from '../../orders/services/ordersService';
-import { fetchPaymentById, fetchPaymentByOrderId, fetchPaymentTransactions } from '../services/paymentsService';
+import {
+  fetchPaymentById,
+  fetchPaymentByOrderId,
+  fetchPaymentTransactions,
+} from '../services/paymentsService';
 import { ORDERS_ROUTES } from '../../constants/routes';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
 
@@ -18,7 +22,13 @@ jest.mock('../services/paymentsService', () => ({
 
 const mockFetchPayment = fetchPaymentById as jest.Mock;
 
-const payment = (status: string) => ({ id: 'payment-1', order_id: 'order-1', amount: 1550, method: 'cod', status });
+const payment = (status: string) => ({
+  id: 'payment-1',
+  order_id: 'order-1',
+  amount: 1550,
+  method: 'cod',
+  status,
+});
 
 function makeProps() {
   return {
@@ -59,7 +69,11 @@ describe('PaymentResultScreen', () => {
   it('says the seller returned the money directly after a refund (BR-11)', async () => {
     mockFetchPayment.mockResolvedValue(payment('refunded'));
     await renderWithQuery(<PaymentResultScreen {...makeProps()} />);
-    expect(await screen.findByText('The seller returned this money to you directly. ZaraiLink never held it.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'The seller returned this money to you directly. ZaraiLink never held it.',
+      ),
+    ).toBeTruthy();
   });
 
   it('says a refunded payment was returned by the seller, never by the platform (BR-11)', async () => {
@@ -72,7 +86,11 @@ describe('PaymentResultScreen', () => {
     });
     await renderWithQuery(<PaymentResultScreen {...makeProps()} />);
     expect(await screen.findByText('Payment refunded')).toBeTruthy();
-    expect(screen.getByText('The seller returned this money to you directly. ZaraiLink never held it.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'The seller returned this money to you directly. ZaraiLink never held it.',
+      ),
+    ).toBeTruthy();
     // The status badge names who refunded too, never the platform.
     expect(screen.getByText('Refunded by seller')).toBeTruthy();
   });
@@ -80,7 +98,9 @@ describe('PaymentResultScreen', () => {
   it('reads a status this build does not know as its word instead of crashing', async () => {
     mockFetchPayment.mockResolvedValue(payment('partially_refunded'));
     await renderWithQuery(<PaymentResultScreen {...makeProps()} />);
-    expect(await screen.findByText('This payment has been updated.')).toBeTruthy();
+    expect(
+      await screen.findByText('This payment has been updated.'),
+    ).toBeTruthy();
     // The badge and the title both read the vocabulary's fallback word.
     expect(screen.getAllByText('Partially refunded')).toHaveLength(2);
   });
@@ -102,18 +122,40 @@ describe('PaymentResultScreen', () => {
     await renderWithQuery(<PaymentResultScreen {...props} />);
     await screen.findByText('Payment confirmed');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Back to order' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Back to order' }),
+    );
     expect(props.navigation.reset).toHaveBeenCalledWith({
       index: 1,
-      routes: [{ name: ORDERS_ROUTES.OrderHistory }, { name: ORDERS_ROUTES.OrderDetail, params: { orderId: 'order-1' } }],
+      routes: [
+        { name: ORDERS_ROUTES.OrderHistory },
+        { name: ORDERS_ROUTES.OrderDetail, params: { orderId: 'order-1' } },
+      ],
     });
   });
 
   it('shows the gateway receipt: method, account, reference and the payment history, oldest first', async () => {
-    mockFetchPayment.mockResolvedValue({ ...payment('successful'), method: 'jazzcash', provider: 'sandbox', provider_transaction_ref: 'TXN000000000001' });
+    mockFetchPayment.mockResolvedValue({
+      ...payment('successful'),
+      method: 'jazzcash',
+      provider: 'sandbox',
+      provider_transaction_ref: 'TXN000000000001',
+    });
     (fetchPaymentTransactions as jest.Mock).mockResolvedValue([
-      { id: 't2', payment_id: 'payment-1', event_type: 'sandbox_captured', payload: { reference: 'TXN000000000001' }, created_at: '2026-01-01T10:01:00.000Z' },
-      { id: 't1', payment_id: 'payment-1', event_type: 'sandbox_authorised', payload: { channel: 'jazzcash', last4: '4500' }, created_at: '2026-01-01T10:00:00.000Z' },
+      {
+        id: 't2',
+        payment_id: 'payment-1',
+        event_type: 'sandbox_captured',
+        payload: { reference: 'TXN000000000001' },
+        created_at: '2026-01-01T10:01:00.000Z',
+      },
+      {
+        id: 't1',
+        payment_id: 'payment-1',
+        event_type: 'sandbox_authorised',
+        payload: { channel: 'jazzcash', last4: '4500' },
+        created_at: '2026-01-01T10:00:00.000Z',
+      },
     ]);
     await renderWithQuery(<PaymentResultScreen {...makeProps()} />);
 
@@ -125,23 +167,46 @@ describe('PaymentResultScreen', () => {
   });
 
   it('says why a gateway payment failed, and offers to try again from the method choice', async () => {
-    mockFetchPayment.mockResolvedValue({ ...payment('failed'), method: 'card', provider: 'sandbox' });
+    mockFetchPayment.mockResolvedValue({
+      ...payment('failed'),
+      method: 'card',
+      provider: 'sandbox',
+    });
     (fetchPaymentTransactions as jest.Mock).mockResolvedValue([
-      { id: 't1', payment_id: 'payment-1', event_type: 'sandbox_declined', payload: { reason: 'insufficient_funds' }, created_at: '2026-01-01T10:01:00.000Z' },
+      {
+        id: 't1',
+        payment_id: 'payment-1',
+        event_type: 'sandbox_declined',
+        payload: { reason: 'insufficient_funds' },
+        created_at: '2026-01-01T10:01:00.000Z',
+      },
     ]);
     const props = makeProps();
     await renderWithQuery(<PaymentResultScreen {...props} />);
 
     expect(await screen.findByText('Payment not completed')).toBeTruthy();
-    expect(await screen.findByText('There are not enough funds in the account.')).toBeTruthy();
+    expect(
+      await screen.findByText('There are not enough funds in the account.'),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(props.navigation.replace).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentMethod, { orderId: 'order-1' });
+    expect(props.navigation.replace).toHaveBeenCalledWith(
+      ORDERS_ROUTES.PaymentMethod,
+      { orderId: 'order-1' },
+    );
   });
 
   it('records a refund as the order ending, not as money held back (BR-11)', async () => {
-    mockFetchPayment.mockResolvedValue({ ...payment('refunded'), method: 'easypaisa', provider: 'sandbox' });
+    mockFetchPayment.mockResolvedValue({
+      ...payment('refunded'),
+      method: 'easypaisa',
+      provider: 'sandbox',
+    });
     await renderWithQuery(<PaymentResultScreen {...makeProps()} />);
     expect(await screen.findByText('Payment refunded')).toBeTruthy();
-    expect(screen.getByText('This order did not go ahead, so the payment has been refunded to your account.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'This order did not go ahead, so the payment has been refunded to your account.',
+      ),
+    ).toBeTruthy();
   });
 });

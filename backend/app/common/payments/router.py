@@ -10,6 +10,7 @@ from app.common.payments.schemas import (
     InitiatePaymentRequest,
     MarkPaymentFailedRequest,
     Payment,
+    PaymentMethods,
     PaymentTransaction,
     SandboxChallenge,
     SandboxConfirmRequest,
@@ -17,6 +18,13 @@ from app.common.payments.schemas import (
 )
 
 router = APIRouter(prefix="/api/v1/payments", tags=["payments"])
+
+
+# Lists the payment methods on offer: cash on delivery always, the gateway methods only when PAYMENTS_MODE allows them.
+# Declared before the `/{payment_id}` routes so "methods" is not read as an id.
+@router.get("/methods", response_model=PaymentMethods)
+async def payment_methods(_: AuthenticatedUser = Depends(require_authenticated_user)) -> dict:
+    return {"methods": service.offered_methods()}
 
 
 # Starts a payment for an order (safe to retry with an idempotency key).

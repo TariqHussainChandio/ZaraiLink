@@ -1,4 +1,9 @@
-import { cardFormValid, cardNumberError, cvcError, expiryError } from './cardValidation';
+import {
+  cardFormValid,
+  cardNumberError,
+  cvcError,
+  expiryError,
+} from './cardValidation';
 
 const now = new Date(2026, 11, 26); // December 2026
 
@@ -32,9 +37,17 @@ describe('card validation', () => {
   });
 
   it('accepts the form only when every field is good', () => {
-    expect(cardFormValid('4242 4242 4242 4242', '12/30', '123', now)).toBe(true);
-    expect(cardFormValid('4242 4242 4242 4243', '12/30', '123', now)).toBe(false);
-    expect(cardFormValid('4242 4242 4242 4242', '01/20', '123', now)).toBe(false);
-    expect(cardFormValid('4242 4242 4242 4242', '12/30', '12', now)).toBe(false);
+    expect(cardFormValid('4242 4242 4242 4242', '12/30', '123', now)).toBe(
+      true,
+    );
+    expect(cardFormValid('4242 4242 4242 4243', '12/30', '123', now)).toBe(
+      false,
+    );
+    expect(cardFormValid('4242 4242 4242 4242', '01/20', '123', now)).toBe(
+      false,
+    );
+    expect(cardFormValid('4242 4242 4242 4242', '12/30', '12', now)).toBe(
+      false,
+    );
   });
 });

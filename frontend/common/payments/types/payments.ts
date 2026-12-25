@@ -1,13 +1,18 @@
 // Payment types: status, method, payment and transaction.
 // The states a payment can be in.
-export type PaymentStatus = 'pending' | 'processing' | 'successful' | 'failed' | 'cancelled' | 'refunded';
+export type PaymentStatus =
+  'pending' | 'processing' | 'successful' | 'failed' | 'cancelled' | 'refunded';
 
 // How a buyer can pay. Cash on delivery is recorded by the seller (`provider` 'manual'); the other three go through the
 // payment gateway (`provider` 'sandbox': a simulator that moves no money, BR-11), which settles them itself.
 export type PaymentMethod = 'cod' | 'jazzcash' | 'easypaisa' | 'card';
 
 /** The gateway's methods: a payment with one of these is started by the buyer and settled by the gateway. */
-export const GATEWAY_METHODS: readonly PaymentMethod[] = ['jazzcash', 'easypaisa', 'card'];
+export const GATEWAY_METHODS: readonly PaymentMethod[] = [
+  'jazzcash',
+  'easypaisa',
+  'card',
+];
 
 /** True for a payment the gateway settles (the seller never decides it). */
 export function isGatewayPayment(payment: { provider: string }): boolean {

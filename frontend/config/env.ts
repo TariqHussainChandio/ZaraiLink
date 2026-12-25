@@ -19,7 +19,6 @@ const schema = z.object({
   // Capability flag for the wallet and card payment methods (JazzCash, Easypaisa, card). '1' offers them at checkout and
   // needs the API started with PAYMENTS_MODE=sandbox; off by default, so a build without a payment gateway shows cash
   // on delivery only (AGENTS.md rule 6: nothing that is not proven is shown).
-  EXPO_PUBLIC_PAYMENTS_GATEWAY: z.enum(['0', '1']).default('0'),
 });
 
 // Expo replaces only the literal form `process.env.EXPO_PUBLIC_NAME` when it bundles. A
@@ -31,7 +30,6 @@ const parsed = schema.safeParse({
   EXPO_PUBLIC_API_BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL,
   EXPO_PUBLIC_APP_ENV: process.env.EXPO_PUBLIC_APP_ENV,
   EXPO_PUBLIC_URDU_PREVIEW: process.env.EXPO_PUBLIC_URDU_PREVIEW,
-  EXPO_PUBLIC_PAYMENTS_GATEWAY: process.env.EXPO_PUBLIC_PAYMENTS_GATEWAY,
 });
 
 // Fail at startup with a readable message instead of letting the app boot half-configured and
@@ -49,5 +47,4 @@ export const ENV = {
   apiBaseUrl: parsed.data.EXPO_PUBLIC_API_BASE_URL,
   appEnv: parsed.data.EXPO_PUBLIC_APP_ENV,
   urduPreview: parsed.data.EXPO_PUBLIC_URDU_PREVIEW === '1',
-  paymentsGateway: parsed.data.EXPO_PUBLIC_PAYMENTS_GATEWAY === '1',
 } as const;

@@ -117,3 +117,14 @@ async def test_a_seller_cannot_mark_a_gateway_payment_received_or_failed():
             await service.mark_payment_failed(seller, "p-1", None)
     assert received.value.status_code == 409
     assert failed.value.status_code == 409
+
+
+def test_methods_offered_follow_the_payments_mode(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.common.payments import service
+
+    monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(payments_mode="off"))
+    assert service.offered_methods() == ["cod"]
+    monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(payments_mode="sandbox"))
+    assert service.offered_methods() == ["cod", "jazzcash", "easypaisa", "card"]

@@ -3554,6 +3554,24 @@ export type OrderListingRef = {
 };
 
 /**
+ * OrderPaymentSummary
+ */
+export type OrderPaymentSummary = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Method
+     */
+    method: string;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
  * OrderProfileRef
  */
 export type OrderProfileRef = {
@@ -3626,6 +3644,10 @@ export type OrderWithItems = {
      * Order Items
      */
     order_items?: Array<OrderItemWithListing>;
+    /**
+     * Payments
+     */
+    payments?: Array<OrderPaymentSummary>;
     /**
      * Product Subtotal
      */
@@ -3733,6 +3755,16 @@ export type Payment = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * PaymentMethods
+ */
+export type PaymentMethods = {
+    /**
+     * Methods
+     */
+    methods: Array<'cod' | 'jazzcash' | 'easypaisa' | 'card'>;
 };
 
 /**
@@ -12086,6 +12118,35 @@ export type PaymentsGetPaymentByOrderResponses = {
 };
 
 export type PaymentsGetPaymentByOrderResponse = PaymentsGetPaymentByOrderResponses[keyof PaymentsGetPaymentByOrderResponses];
+
+export type PaymentsPaymentMethodsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/payments/methods';
+};
+
+export type PaymentsPaymentMethodsErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type PaymentsPaymentMethodsError = PaymentsPaymentMethodsErrors[keyof PaymentsPaymentMethodsErrors];
+
+export type PaymentsPaymentMethodsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PaymentMethods;
+};
+
+export type PaymentsPaymentMethodsResponse = PaymentsPaymentMethodsResponses[keyof PaymentsPaymentMethodsResponses];
 
 export type PaymentsGetPaymentData = {
     body?: never;

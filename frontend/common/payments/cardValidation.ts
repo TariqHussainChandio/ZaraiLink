@@ -27,7 +27,11 @@ export function cardNumberError(text: string, final: boolean): CardFieldError {
 }
 
 /** "MM/YY": the month is checked as soon as it is typed, the date once all four digits are in. */
-export function expiryError(text: string, final: boolean, now: Date = new Date()): CardFieldError {
+export function expiryError(
+  text: string,
+  final: boolean,
+  now: Date = new Date(),
+): CardFieldError {
   const digits = text.replace(/\D/g, '');
   if (digits === '') return null;
   if (digits.length === 1) return Number(digits) > 1 ? 'month' : null;
@@ -35,7 +39,9 @@ export function expiryError(text: string, final: boolean, now: Date = new Date()
   if (month < 1 || month > 12) return 'month';
   if (digits.length < 4) return final ? 'incomplete' : null;
   const year = 2000 + Number(digits.slice(2));
-  const expired = year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1);
+  const expired =
+    year < now.getFullYear() ||
+    (year === now.getFullYear() && month < now.getMonth() + 1);
   return expired ? 'past' : null;
 }
 
@@ -45,7 +51,12 @@ export function cvcError(text: string, final: boolean): CardFieldError {
 }
 
 /** True when the whole card form is acceptable, which is what enables "Send code". */
-export const cardFormValid = (number: string, expiry: string, cvc: string, now: Date = new Date()) =>
+export const cardFormValid = (
+  number: string,
+  expiry: string,
+  cvc: string,
+  now: Date = new Date(),
+) =>
   number.replace(/\D/g, '').length >= 13 &&
   cardNumberError(number, true) === null &&
   expiry.replace(/\D/g, '').length === 4 &&

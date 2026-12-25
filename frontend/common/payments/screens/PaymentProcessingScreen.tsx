@@ -2,7 +2,14 @@
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Button, Card, PriceBreakdown, QueryState, ScreenScaffold, StatusBadge } from '../../components';
+import {
+  Button,
+  Card,
+  PriceBreakdown,
+  QueryState,
+  ScreenScaffold,
+  StatusBadge,
+} from '../../components';
 import { ORDERS_ROUTES } from '../../constants/routes';
 import { useOrderPaymentContext } from '../../orders';
 import { useCheckGatewayPayment, usePayment } from '../hooks/payments';
@@ -13,18 +20,33 @@ import { isGatewayPayment, type Payment } from '../types/payments';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
 import { formatRs } from '../../../utils/money';
 
-const TERMINAL_STATUSES: Payment['status'][] = ['successful', 'failed', 'cancelled', 'refunded'];
+const TERMINAL_STATUSES: Payment['status'][] = [
+  'successful',
+  'failed',
+  'cancelled',
+  'refunded',
+];
 
 /** What happens next, in words, for the method that was chosen (an i18n key). Cash is handed over on delivery and the
  * seller records it then; nothing here waits on money in a ZaraiLink account, because there is none (BR-11). */
-function nextStep(payment: Payment): 'processing.codNext' | 'processing.gatewayNext' | 'processing.gatewayPending' {
+function nextStep(
+  payment: Payment,
+):
+  | 'processing.codNext'
+  | 'processing.gatewayNext'
+  | 'processing.gatewayPending' {
   if (!isGatewayPayment(payment)) return 'processing.codNext';
-  return payment.status === 'pending' ? 'processing.gatewayPending' : 'processing.gatewayNext';
+  return payment.status === 'pending'
+    ? 'processing.gatewayPending'
+    : 'processing.gatewayNext';
 }
 
 /** Where a started payment waits for the seller to record it. A failed load shows a Banner with "Try again" instead of
  * spinning forever, and "Back to order" is always on screen (this screen has no Back arrow). */
-export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps<'PaymentProcessing'>) {
+export function PaymentProcessingScreen({
+  route,
+  navigation,
+}: OrdersScreenProps<'PaymentProcessing'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const t = usePaymentsText();
@@ -57,7 +79,13 @@ export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps
     if (!payment) return;
     navigation.reset({
       index: 1,
-      routes: [{ name: ORDERS_ROUTES.OrderHistory }, { name: ORDERS_ROUTES.OrderDetail, params: { orderId: payment.order_id } }],
+      routes: [
+        { name: ORDERS_ROUTES.OrderHistory },
+        {
+          name: ORDERS_ROUTES.OrderDetail,
+          params: { orderId: payment.order_id },
+        },
+      ],
     });
   };
 
@@ -68,7 +96,9 @@ export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps
           <>
             <Card style={styles.card}>
               <View style={styles.head}>
-                <Text style={styles.method}>{paymentMethodName(payment.method)}</Text>
+                <Text style={styles.method}>
+                  {paymentMethodName(payment.method)}
+                </Text>
                 <StatusBadge kind="payment" status={payment.status} />
               </View>
               {order.data ? (
@@ -76,22 +106,49 @@ export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps
                   subtotal={order.data.productSubtotal}
                   delivery={order.data.deliveryCharge}
                   total={payment.amount}
-                  payTo={order.data.sellerName ? t('shared.payTo', { name: order.data.sellerName }) : undefined}
+                  payTo={
+                    order.data.sellerName
+                      ? t('shared.payTo', { name: order.data.sellerName })
+                      : undefined
+                  }
                 />
               ) : (
                 <Text style={styles.amount}>{formatRs(payment.amount)}</Text>
               )}
             </Card>
-            <Text style={styles.next}>{t(nextStep(payment), { method: paymentMethodName(payment.method) })}</Text>
+            <Text style={styles.next}>
+              {t(nextStep(payment), {
+                method: paymentMethodName(payment.method),
+              })}
+            </Text>
             {gateway && payment.status === 'pending' ? (
-              <Button label={t('processing.continuePay')} onPress={() => navigation.replace(ORDERS_ROUTES.PaymentGateway, { paymentId })} />
+              <Button
+                label={t('processing.continuePay')}
+                onPress={() =>
+                  navigation.replace(ORDERS_ROUTES.PaymentGateway, {
+                    paymentId,
+                  })
+                }
+              />
             ) : null}
-            <Button label={t('shared.backToOrder')} variant={gateway && payment.status === 'pending' ? 'secondary' : 'primary'} onPress={backToOrder} />
+            <Button
+              label={t('shared.backToOrder')}
+              variant={
+                gateway && payment.status === 'pending'
+                  ? 'secondary'
+                  : 'primary'
+              }
+              onPress={backToOrder}
+            />
             <Button
               label={t('processing.checkAgain')}
               variant="secondary"
               loading={query.isFetching || check.isPending}
-              onPress={() => (gateway && payment.status === 'processing' ? check.mutate(paymentId) : refetch())}
+              onPress={() =>
+                gateway && payment.status === 'processing'
+                  ? check.mutate(paymentId)
+                  : refetch()
+              }
             />
           </>
         ) : null}
@@ -104,7 +161,12 @@ export function PaymentProcessingScreen({ route, navigation }: OrdersScreenProps
 function makeStyles({ colors, space, typography }: Theme) {
   return StyleSheet.create({
     card: { gap: space[3] },
-    head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] },
+    head: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: space[3],
+    },
     method: { ...typography.title, color: colors.ink },
     amount: { ...typography.figureLg, color: colors.ink },
     next: { ...typography.body, color: colors.ink },

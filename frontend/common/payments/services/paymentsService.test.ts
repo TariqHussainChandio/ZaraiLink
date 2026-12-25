@@ -48,14 +48,18 @@ describe('reads', () => {
   it('fetchPaymentByOrderId fetches the payment for an order', async () => {
     mockApiFetch.mockResolvedValue(null);
     const result = await fetchPaymentByOrderId('order-1');
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/payments/by-order/order-1');
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/api/v1/payments/by-order/order-1',
+    );
     expect(result).toBeNull();
   });
 
   it('fetchPaymentTransactions fetches the transaction log', async () => {
     mockApiFetch.mockResolvedValue([]);
     await fetchPaymentTransactions('payment-1');
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/payments/payment-1/transactions');
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/api/v1/payments/payment-1/transactions',
+    );
   });
 });
 
@@ -63,7 +67,10 @@ describe('markPaymentReceived', () => {
   it('PATCHes the received endpoint with no body', async () => {
     mockApiFetch.mockResolvedValue({});
     await markPaymentReceived('payment-1');
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/payments/payment-1/received', { method: 'PATCH' });
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/api/v1/payments/payment-1/received',
+      { method: 'PATCH' },
+    );
   });
 });
 
@@ -71,18 +78,24 @@ describe('markPaymentFailed', () => {
   it('PATCHes the failed endpoint with a reason', async () => {
     mockApiFetch.mockResolvedValue({});
     await markPaymentFailed('payment-1', 'card declined');
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/payments/payment-1/failed', {
-      method: 'PATCH',
-      body: { reason: 'card declined' },
-    });
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/api/v1/payments/payment-1/failed',
+      {
+        method: 'PATCH',
+        body: { reason: 'card declined' },
+      },
+    );
   });
 
   it('accepts a null reason', async () => {
     mockApiFetch.mockResolvedValue({});
     await markPaymentFailed('payment-1', null);
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/payments/payment-1/failed', {
-      method: 'PATCH',
-      body: { reason: null },
-    });
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/api/v1/payments/payment-1/failed',
+      {
+        method: 'PATCH',
+        body: { reason: null },
+      },
+    );
   });
 });

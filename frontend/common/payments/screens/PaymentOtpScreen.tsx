@@ -1,7 +1,14 @@
 // Screen for the second step of paying through the payment gateway: the one-time code the gateway sent.
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { Banner, Button, Card, CodeField, ScreenScaffold, StickyActionBar } from '../../components';
+import {
+  Banner,
+  Button,
+  Card,
+  CodeField,
+  ScreenScaffold,
+  StickyActionBar,
+} from '../../components';
 import { ORDERS_ROUTES } from '../../constants/routes';
 import { useConfirmGatewayPayment } from '../hooks/payments';
 import { usePaymentsText } from '../i18n/translations';
@@ -14,7 +21,10 @@ const OTP_LENGTH = 6;
 
 /** The code step. A wrong code changes nothing and says so under the boxes; the right one lets the gateway answer, and the
  * app goes to the receipt (paid or declined) or, when the gateway has not answered, to the waiting screen. */
-export function PaymentOtpScreen({ route, navigation }: OrdersScreenProps<'PaymentOtp'>) {
+export function PaymentOtpScreen({
+  route,
+  navigation,
+}: OrdersScreenProps<'PaymentOtp'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const t = usePaymentsText();
@@ -30,7 +40,12 @@ export function PaymentOtpScreen({ route, navigation }: OrdersScreenProps<'Payme
     setFailure(null);
     try {
       const payment = await confirm.mutateAsync({ paymentId, otp: code });
-      navigation.replace(payment.status === 'processing' ? ORDERS_ROUTES.PaymentProcessing : ORDERS_ROUTES.PaymentResult, { paymentId });
+      navigation.replace(
+        payment.status === 'processing'
+          ? ORDERS_ROUTES.PaymentProcessing
+          : ORDERS_ROUTES.PaymentResult,
+        { paymentId },
+      );
     } catch (error) {
       if (isApiError(error) && error.status === 422) setWrong(true);
       else setFailure(errorMessage(error));

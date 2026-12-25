@@ -7,14 +7,22 @@ import { ORDERS_ROUTES } from '../../constants/routes';
 import { ApiError } from '../../../services/api/errors';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
 
-jest.mock('../services/paymentsService', () => ({ confirmGatewayPayment: jest.fn() }));
+jest.mock('../services/paymentsService', () => ({
+  confirmGatewayPayment: jest.fn(),
+}));
 
 const mockConfirm = confirmGatewayPayment as jest.Mock;
 
 function makeProps() {
   return {
     navigation: { replace: jest.fn() },
-    route: { params: { paymentId: 'payment-1', sentTo: '•••• 4500', otpHint: '123456' } },
+    route: {
+      params: {
+        paymentId: 'payment-1',
+        sentTo: '•••• 4500',
+        otpHint: '123456',
+      },
+    },
   } as unknown as OrdersScreenProps<'PaymentOtp'>;
 }
 
@@ -24,9 +32,14 @@ describe('PaymentOtpScreen', () => {
   it('says where the code went and keeps Confirm disabled until all six digits are in', async () => {
     await renderWithQuery(<PaymentOtpScreen {...makeProps()} />);
 
-    expect(screen.getByText('We sent a 6-digit code to •••• 4500.')).toBeTruthy();
+    expect(
+      screen.getByText('We sent a 6-digit code to •••• 4500.'),
+    ).toBeTruthy();
     expect(screen.getByText('Use 123456 to continue.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Confirm payment' }).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(
+      screen.getByRole('button', { name: 'Confirm payment' }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: true });
   });
 
   it('confirms with the code and shows the receipt when the payment went through', async () => {
@@ -35,8 +48,15 @@ describe('PaymentOtpScreen', () => {
     await renderWithQuery(<PaymentOtpScreen {...props} />);
 
     await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
-    await waitFor(() => expect(mockConfirm).toHaveBeenCalledWith('payment-1', '123456'));
-    await waitFor(() => expect(props.navigation.replace).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentResult, { paymentId: 'payment-1' }));
+    await waitFor(() =>
+      expect(mockConfirm).toHaveBeenCalledWith('payment-1', '123456'),
+    );
+    await waitFor(() =>
+      expect(props.navigation.replace).toHaveBeenCalledWith(
+        ORDERS_ROUTES.PaymentResult,
+        { paymentId: 'payment-1' },
+      ),
+    );
   });
 
   it('goes to the waiting screen when the gateway has not answered', async () => {
@@ -46,17 +66,31 @@ describe('PaymentOtpScreen', () => {
 
     await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
     await waitFor(() =>
-      expect(props.navigation.replace).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentProcessing, { paymentId: 'payment-1' }),
+      expect(props.navigation.replace).toHaveBeenCalledWith(
+        ORDERS_ROUTES.PaymentProcessing,
+        { paymentId: 'payment-1' },
+      ),
     );
   });
 
   it('says the code is wrong, and goes nowhere, when the gateway refuses it', async () => {
-    mockConfirm.mockRejectedValue(new ApiError({ status: 422, code: 'validation_failed', kind: 'validation', message: 'Incorrect code' }));
+    mockConfirm.mockRejectedValue(
+      new ApiError({
+        status: 422,
+        code: 'validation_failed',
+        kind: 'validation',
+        message: 'Incorrect code',
+      }),
+    );
     const props = makeProps();
     await renderWithQuery(<PaymentOtpScreen {...props} />);
 
     await fireEvent.changeText(screen.getByLabelText('6-digit code'), '000000');
-    expect(await screen.findByText('That code is not right. Check it and try again.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'That code is not right. Check it and try again.',
+      ),
+    ).toBeTruthy();
     expect(props.navigation.replace).not.toHaveBeenCalled();
   });
 
@@ -65,6 +99,8 @@ describe('PaymentOtpScreen', () => {
     await renderWithQuery(<PaymentOtpScreen {...makeProps()} />);
 
     await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
-    expect(await screen.findByText("Couldn't confirm the payment")).toBeTruthy();
+    expect(
+      await screen.findByText("Couldn't confirm the payment"),
+    ).toBeTruthy();
   });
 });

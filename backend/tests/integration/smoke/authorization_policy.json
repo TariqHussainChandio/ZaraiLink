@@ -1222,6 +1222,16 @@
    "farmer"
   ]
  },
+ "GET /api/v1/payments/methods": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
  "GET /api/v1/payments/{payment_id}": {
   "kind": "auth",
   "roles": [

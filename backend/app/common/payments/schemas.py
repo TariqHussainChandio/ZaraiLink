@@ -59,6 +59,11 @@ class SandboxConfirmRequest(BaseModel):
     otp: str
 
 
+# The methods this server offers right now, so the app never shows one the server would refuse.
+class PaymentMethods(BaseModel):
+    methods: list[PaymentMethod]
+
+
 # The gateway's answer to the first step: the payment (now processing), where the code was sent and the code hint.
 class SandboxChallenge(BaseModel):
     payment: Payment

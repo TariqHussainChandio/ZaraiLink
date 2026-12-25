@@ -48,6 +48,13 @@ def _assert_not_gateway_payment(payment: dict) -> None:
         raise HTTPException(status_code=409, detail="This payment is settled by the payment gateway, not by the seller")
 
 
+def offered_methods() -> list[str]:
+    """Cash on delivery always; JazzCash, Easypaisa and card only while the simulated gateway is switched on."""
+    if get_settings().payments_mode == "sandbox":
+        return ["cod", "jazzcash", "easypaisa", "card"]
+    return ["cod"]
+
+
 async def initiate_payment(user: AuthenticatedUser, order_id: str, method: str) -> dict:
     """
     The client supplies only `order_id` and `method` — never an amount. The payable amount is
