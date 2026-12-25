@@ -1,12 +1,17 @@
 """Payment service: start, confirm and fail payments (no escrow or wallet, BR-11)."""
 
 import logging
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
+from postgrest.exceptions import APIError
 
 from app.auth.dependencies import AuthenticatedUser
 from app.common.orders import service as orders_service
 from app.common.payments import repository as repo
+from app.common.payments.gateways import sandbox
+from app.common.payments.schemas import GATEWAY_METHODS, SandboxStartRequest
+from app.config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +42,12 @@ def _assert_payment_open(payment: dict, order: dict) -> None:
         raise HTTPException(status_code=409, detail=f"A payment on a {order['status']} order cannot be decided")
 
 
+# A payment made through the gateway is settled by the gateway, never by the seller (the database refuses it too).
+def _assert_not_gateway_payment(payment: dict) -> None:
+    if payment.get("provider") == "sandbox":
+        raise HTTPException(status_code=409, detail="This payment is settled by the payment gateway, not by the seller")
+
+
 async def initiate_payment(user: AuthenticatedUser, order_id: str, method: str) -> dict:
     """
     The client supplies only `order_id` and `method` — never an amount. The payable amount is
@@ -50,6 +61,8 @@ async def initiate_payment(user: AuthenticatedUser, order_id: str, method: str) 
         raise HTTPException(status_code=404, detail="Order not found")
     if order["status"] not in PAYABLE_ORDER_STATUSES:
         raise HTTPException(status_code=409, detail=f"An order that is {order['status']} cannot be paid")
+    if method in GATEWAY_METHODS and get_settings().payments_mode != "sandbox":
+        raise HTTPException(status_code=409, detail="This payment method is not available")
 
     return await repo.insert_payment(user.access_token, order_id, user.id, order["total"], method)
 
@@ -79,6 +92,7 @@ async def mark_payment_received(user: AuthenticatedUser, payment_id: str) -> dic
         raise HTTPException(status_code=404, detail="Payment not found")
     order = await repo.get_order_for_payment(user.access_token, payment["order_id"])
     order = _assert_seller(user, order)
+    _assert_not_gateway_payment(payment)
     _assert_payment_open(payment, order)
 
     # The payment event (`manual_confirmation`) is written by a database trigger from this status change.
@@ -102,6 +116,7 @@ async def mark_payment_failed(user: AuthenticatedUser, payment_id: str, reason: 
         raise HTTPException(status_code=404, detail="Payment not found")
     order = await repo.get_order_for_payment(user.access_token, payment["order_id"])
     order = _assert_seller(user, order)
+    _assert_not_gateway_payment(payment)
     _assert_payment_open(payment, order)
 
     # The payment event (`manual_failure`) is written by a database trigger from this status change. The free-text
@@ -114,3 +129,118 @@ async def mark_payment_failed(user: AuthenticatedUser, payment_id: str, reason: 
         await orders_service.update_order_status(user, order["id"], "payment_failed")
 
     return updated
+
+
+# ── the payment gateway (wallets and card): start, confirm with the one-time code, check again ─────────────────
+# The buyer drives these three steps; the seller only sees the result. The gateway functions in the database are granted
+# to the backend alone, so every check that the caller is this payment's buyer is made here first.
+
+
+# The three steps answer 404 unless the gateway is switched on (PAYMENTS_MODE).
+def _require_gateway() -> None:
+    if get_settings().payments_mode != "sandbox":
+        raise HTTPException(status_code=404, detail="Not found")
+
+
+# Turns the database's refusal of a gateway call into the HTTP answer the app understands; anything else is a fault.
+def _gateway_refusal(exc: APIError) -> HTTPException:
+    status = {"42501": 403, "P0002": 404, "23514": 409, "22023": 422}.get(exc.code or "")
+    if status is None:
+        raise exc
+    return HTTPException(status_code=status, detail=exc.message)
+
+
+# The payment of this signed-in buyer, made through the gateway (a seller or a stranger gets a 404).
+async def _own_gateway_payment(user: AuthenticatedUser, payment_id: str) -> dict:
+    _require_gateway()
+    payment = await repo.fetch_payment_by_id(user.access_token, payment_id)
+    if payment is None or payment["buyer_id"] != user.id:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    if payment["provider"] != "sandbox":
+        raise HTTPException(status_code=409, detail="This payment is not made through the payment gateway")
+    return payment
+
+
+async def sandbox_start(user: AuthenticatedUser, payment_id: str, request: SandboxStartRequest) -> dict:
+    """First step: the buyer enters the wallet number or the card. The gateway validates it, keeps only the channel, the
+    last four digits and the outcome it will give (BR-14), and the payment moves to processing."""
+    payment = await _own_gateway_payment(user, payment_id)
+    if payment["status"] not in OPEN_PAYMENT_STATUSES:
+        raise HTTPException(status_code=409, detail=f"This payment is already {payment['status']}")
+    try:
+        challenge = sandbox.begin(
+            payment["method"],
+            mobile=request.mobile,
+            card_number=request.card_number,
+            expiry=request.expiry,
+            cvc=request.cvc,
+        )
+    except sandbox.GatewayInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        await repo.start_sandbox_payment(payment_id, user.id, challenge.channel, challenge.last4, challenge.scenario)
+    except APIError as exc:
+        raise _gateway_refusal(exc) from exc
+    return {
+        "payment": await repo.fetch_payment_by_id(user.access_token, payment_id),
+        "sent_to": f"•••• {challenge.last4}",
+        "otp_hint": sandbox.OTP,
+    }
+
+
+# The newest event of a type, unless a newer `sandbox_authorised` came after it (a re-entered number starts over).
+def _current_event(events: list[dict], event_type: str) -> dict | None:
+    for event in events:  # newest first
+        if event["event_type"] == event_type:
+            return event
+        if event["event_type"] == "sandbox_authorised":
+            return None
+    return None
+
+
+# Settles the payment with the gateway's answer and returns the payment as it now stands.
+async def _settle(
+    user: AuthenticatedUser, payment_id: str, outcome: str, reference: str | None, reason: str | None
+) -> dict:
+    try:
+        await repo.settle_sandbox_payment(payment_id, user.id, outcome, reference, reason)
+    except APIError as exc:
+        raise _gateway_refusal(exc) from exc
+    return await repo.fetch_payment_by_id(user.access_token, payment_id) or {}
+
+
+async def sandbox_confirm(user: AuthenticatedUser, payment_id: str, otp: str) -> dict:
+    """Second step: the one-time code. A wrong code changes nothing; the right one lets the gateway answer with the
+    outcome it decided in the first step (paid, declined, or no answer yet)."""
+    payment = await _own_gateway_payment(user, payment_id)
+    if payment["status"] != "processing":
+        raise HTTPException(status_code=409, detail=f"This payment is {payment['status']}, so it cannot be confirmed")
+    events = await repo.fetch_recent_events(user.access_token, payment_id)
+    authorised = next((e for e in events if e["event_type"] == "sandbox_authorised"), None)
+    if authorised is None:
+        raise HTTPException(status_code=409, detail="Start the payment first")
+    if not sandbox.otp_matches(otp):
+        raise HTTPException(status_code=422, detail="Incorrect code")
+    scenario = (authorised.get("payload") or {}).get("scenario")
+    if scenario == "success":
+        return await _settle(user, payment_id, "successful", sandbox.new_reference(), None)
+    if scenario in ("declined", "insufficient_funds"):
+        return await _settle(user, payment_id, "failed", None, scenario)
+    if _current_event(events, "sandbox_pending") is not None:
+        return await sandbox_check(user, payment_id)
+    return await _settle(user, payment_id, "processing", None, None)
+
+
+async def sandbox_check(user: AuthenticatedUser, payment_id: str) -> dict:
+    """Asks the gateway again about a payment that had not been answered. After `PENDING_SECONDS` it answers: paid."""
+    payment = await _own_gateway_payment(user, payment_id)
+    if payment["status"] != "processing":
+        return payment
+    events = await repo.fetch_recent_events(user.access_token, payment_id)
+    pending = _current_event(events, "sandbox_pending")
+    if pending is None:
+        return payment
+    waited = (datetime.now(UTC) - datetime.fromisoformat(pending["created_at"])).total_seconds()
+    if waited < sandbox.PENDING_SECONDS:
+        return payment
+    return await _settle(user, payment_id, "successful", sandbox.new_reference(), None)

@@ -2589,7 +2589,7 @@ export type InitiatePaymentRequest = {
     /**
      * Method
      */
-    method: 'cod' | 'bank_transfer';
+    method: 'cod' | 'jazzcash' | 'easypaisa' | 'card';
     /**
      * Order Id
      */
@@ -4895,6 +4895,53 @@ export type SalesSplitReport = {
      * To
      */
     to: string;
+};
+
+/**
+ * SandboxChallenge
+ */
+export type SandboxChallenge = {
+    /**
+     * Otp Hint
+     */
+    otp_hint: string;
+    payment: Payment;
+    /**
+     * Sent To
+     */
+    sent_to: string;
+};
+
+/**
+ * SandboxConfirmRequest
+ */
+export type SandboxConfirmRequest = {
+    /**
+     * Otp
+     */
+    otp: string;
+};
+
+/**
+ * SandboxStartRequest
+ */
+export type SandboxStartRequest = {
+    /**
+     * Card Number
+     */
+    card_number?: string | null;
+    /**
+     * Cvc
+     */
+    cvc?: string | null;
+    /**
+     * Expiry
+     */
+    expiry?: string | null;
+    /**
+     * Mobile
+     */
+    mobile?: string | null;
 };
 
 /**
@@ -12141,6 +12188,108 @@ export type PaymentsMarkReceivedResponses = {
 };
 
 export type PaymentsMarkReceivedResponse = PaymentsMarkReceivedResponses[keyof PaymentsMarkReceivedResponses];
+
+export type PaymentsSandboxCheckData = {
+    body?: never;
+    path: {
+        /**
+         * Payment Id
+         */
+        payment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/payments/{payment_id}/sandbox/check';
+};
+
+export type PaymentsSandboxCheckErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type PaymentsSandboxCheckError = PaymentsSandboxCheckErrors[keyof PaymentsSandboxCheckErrors];
+
+export type PaymentsSandboxCheckResponses = {
+    /**
+     * Successful Response
+     */
+    200: Payment;
+};
+
+export type PaymentsSandboxCheckResponse = PaymentsSandboxCheckResponses[keyof PaymentsSandboxCheckResponses];
+
+export type PaymentsSandboxConfirmData = {
+    body: SandboxConfirmRequest;
+    path: {
+        /**
+         * Payment Id
+         */
+        payment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/payments/{payment_id}/sandbox/confirm';
+};
+
+export type PaymentsSandboxConfirmErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type PaymentsSandboxConfirmError = PaymentsSandboxConfirmErrors[keyof PaymentsSandboxConfirmErrors];
+
+export type PaymentsSandboxConfirmResponses = {
+    /**
+     * Successful Response
+     */
+    200: Payment;
+};
+
+export type PaymentsSandboxConfirmResponse = PaymentsSandboxConfirmResponses[keyof PaymentsSandboxConfirmResponses];
+
+export type PaymentsSandboxStartData = {
+    body: SandboxStartRequest;
+    path: {
+        /**
+         * Payment Id
+         */
+        payment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/payments/{payment_id}/sandbox/start';
+};
+
+export type PaymentsSandboxStartErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type PaymentsSandboxStartError = PaymentsSandboxStartErrors[keyof PaymentsSandboxStartErrors];
+
+export type PaymentsSandboxStartResponses = {
+    /**
+     * Successful Response
+     */
+    200: SandboxChallenge;
+};
+
+export type PaymentsSandboxStartResponse = PaymentsSandboxStartResponses[keyof PaymentsSandboxStartResponses];
 
 export type PaymentsListPaymentTransactionsData = {
     body?: never;

@@ -19,10 +19,10 @@ beforeEach(() => {
 describe('initiatePayment', () => {
   it('sends only orderId and method — never a client-supplied amount', async () => {
     mockApiFetch.mockResolvedValue({});
-    await initiatePayment('order-1', 'bank_transfer');
+    await initiatePayment('order-1', 'jazzcash');
     expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/payments', {
       method: 'POST',
-      body: { order_id: 'order-1', method: 'bank_transfer' },
+      body: { order_id: 'order-1', method: 'jazzcash' },
       idempotencyKey: expect.stringMatching(/^zl-/),
     });
   });

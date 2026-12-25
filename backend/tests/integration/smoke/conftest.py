@@ -99,6 +99,8 @@ def backend_url():
         # The default 200/minute per caller would throttle the property-based contract test (hundreds of requests as one
         # user) into 429s. The limiter itself is proven separately, on its own server (test_smoke_proxy_headers.py).
         "RATE_LIMIT_DEFAULT": "100000/minute",
+        # The simulated payment gateway (wallets and card) is off by default; the gateway tests need it on.
+        "PAYMENTS_MODE": "sandbox",
         # Email goes through the real Gmail sender only (there is no local mail catcher), so a test run must never send
         # any: the decision routes still run and report `email_delivered: false`. The wording of each email is proven
         # by tests/common/notifications/test_emails.py; delivery by the maintainer's live check (G1).

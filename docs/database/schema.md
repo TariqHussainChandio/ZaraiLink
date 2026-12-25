@@ -1151,7 +1151,7 @@ Indexes:
 | `orders_select_participants` | SELECT | ((buyer_id = ( SELECT auth.uid() AS uid)) OR (seller_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)) | - |
 | `orders_update_participants` | UPDATE | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'disputed'::order_status)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['pending'::order_status, 'confirmed'::order_status, 'processing'::order_status, 'ready'::order_status])))) | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['refunded'::order_status, 'completed'::order_status]))) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'cancelled'::order_status))) |
 
-Triggers: `a_guard_orders_insert`, `a_guard_orders_update`, `apply_order_dispatch`, `audit_admin_write`, `check_stock_on_confirm`, `notify_new_order`, `notify_order_status_changed`, `record_order_history_insert`, `record_order_history_update`, `set_orders_updated_at`.
+Triggers: `a_guard_orders_insert`, `a_guard_orders_update`, `apply_order_dispatch`, `audit_admin_write`, `b_check_sandbox_payment_on_confirm`, `check_stock_on_confirm`, `notify_new_order`, `notify_order_status_changed`, `record_order_history_insert`, `record_order_history_update`, `set_orders_updated_at`, `settle_sandbox_payment_on_order_end`.
 
 ### `payment_transactions`
 
@@ -1207,7 +1207,7 @@ Indexes:
 | `payments_select_order_participants` | SELECT | ((buyer_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)))))) | - |
 | `payments_update_order_seller` | UPDATE | ((EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))))) AND ( SELECT is_account_approved() AS is_account_approved)) | ((EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))))) AND ( SELECT is_account_approved() AS is_account_approved)) |
 
-Triggers: `a_guard_payments_insert`, `a_guard_payments_update`, `notify_payment_status_changed`, `record_payment_event`, `set_payments_updated_at`.
+Triggers: `a_guard_payments_insert`, `a_guard_payments_update`, `b_guard_sandbox_payment_update`, `notify_payment_status_changed`, `record_payment_event`, `set_payments_updated_at`.
 
 ### `profiles`
 
@@ -1423,6 +1423,7 @@ Triggers: `audit_admin_write`.
 | `available_stock(uuid[])` | TABLE(listing_id uuid, available numeric) | definer | search_path=public, pg_temp |
 | `caller_role()` | user_role | definer | search_path=public, pg_temp |
 | `check_inventory_default_location()` | trigger | definer | search_path=pg_catalog, pg_temp |
+| `check_sandbox_payment_on_confirm()` | trigger | definer | search_path=public, pg_temp |
 | `check_stock_on_confirm()` | trigger | definer | search_path=public, pg_temp |
 | `conversation_context_allowed(conversation_context,uuid,uuid)` | boolean | definer | search_path=public, pg_temp |
 | `create_notification(uuid,text,jsonb,boolean)` | void | definer | search_path=public, pg_temp |
@@ -1452,6 +1453,7 @@ Triggers: `audit_admin_write`.
 | `guard_profiles_role()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_reports_admin_update()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_reviews_update()` | trigger | invoker | search_path="" |
+| `guard_sandbox_payment_update()` | trigger | invoker | search_path="" |
 | `handle_new_user()` | trigger | definer | search_path=public, pg_temp |
 | `inventory_apply_movement(uuid,uuid,uuid,inventory_movement_direction,inventory_movement_source,numeric,text,uuid,uuid,uuid,uuid,uuid)` | uuid | definer | search_path=public, pg_temp |
 | `inventory_caller()` | uuid | definer | search_path=public, pg_temp |
@@ -1494,6 +1496,9 @@ Triggers: `audit_admin_write`.
 | `set_default_location(uuid)` | void | definer | search_path=pg_catalog, pg_temp |
 | `set_listings_seller_role()` | trigger | invoker | search_path=public, pg_temp |
 | `set_updated_at()` | trigger | invoker | search_path=public, pg_temp |
+| `settle_sandbox_payment_on_order_end()` | trigger | definer | search_path=public, pg_temp |
+| `settle_sandbox_payment(uuid,uuid,text,text,text)` | void | definer | search_path=public, pg_temp |
+| `start_sandbox_payment(uuid,uuid,text,text,text)` | void | definer | search_path=public, pg_temp |
 | `submit_application()` | account_status | definer | search_path=public, pg_temp |
 | `sync_order_subtotal()` | trigger | definer | search_path=public, pg_temp |
 | `transfer_stock(uuid,uuid,uuid,numeric,text)` | uuid | definer | search_path=public, pg_temp |

@@ -19,7 +19,7 @@ import {
   StickyActionBar,
   useSnackbar,
 } from '../../components';
-import { usePaymentMethodName, useResolvePayment } from '../../payments';
+import { isGatewayPayment, usePaymentMethodName, useResolvePayment } from '../../payments';
 import { ReviewCard } from '../../reviews';
 import { APP_TABS, MESSAGING_ROUTES, ORDERS_ROUTES } from '../../constants/routes';
 import { useOpenConversation } from '../../messaging';
@@ -132,8 +132,16 @@ export function OrderDetailScreen() {
     }
   };
 
-  const step = isSeller && order ? SELLER_STEP[order.status] : undefined;
-  const canPay = isBuyer && !payment && order !== undefined && ['pending', 'confirmed'].includes(order.status);
+  // A payment through the gateway (JazzCash, Easypaisa, card) is settled by the gateway, not by the seller, and the seller
+  // accepts the order only once it is paid ("seller accepts first").
+  const gatewayPayment = payment !== undefined && payment !== null && isGatewayPayment(payment);
+  const awaitingPayment = isSeller && order?.status === 'pending' && gatewayPayment && payment?.status !== 'successful';
+  const step = isSeller && order && !awaitingPayment ? SELLER_STEP[order.status] : undefined;
+  const orderOpen = order !== undefined && ['pending', 'confirmed'].includes(order.status);
+  // The buyer pays when there is no payment yet, or the last one failed or was cancelled (a new one is allowed).
+  const canPay = isBuyer && orderOpen && (!payment || ['failed', 'cancelled'].includes(payment.status));
+  const unfinishedGateway = isBuyer && orderOpen && gatewayPayment && payment?.status === 'pending';
+  const waitingGateway = isBuyer && orderOpen && gatewayPayment && payment?.status === 'processing';
   const canReview = isBuyer && !review && order?.status === 'completed';
   const paymentPending = payment !== undefined && payment !== null && ['pending', 'processing'].includes(payment.status);
 
@@ -145,6 +153,10 @@ export function OrderDetailScreen() {
       busy: statusMutation.isPending,
       onPress: () => (step === 'dispatched' ? setPending('dispatch') : advanceDirect(step)),
     };
+  } else if (order && payment && unfinishedGateway) {
+    primary = { label: t('detail.payNow'), onPress: () => navigation.navigate(ORDERS_ROUTES.PaymentGateway, { paymentId: payment.id }) };
+  } else if (order && payment && waitingGateway) {
+    primary = { label: t('detail.viewPayment'), onPress: () => navigation.navigate(ORDERS_ROUTES.PaymentProcessing, { paymentId: payment.id }) };
   } else if (order && canPay) {
     primary = { label: t('detail.choosePay'), onPress: () => navigation.navigate(ORDERS_ROUTES.PaymentMethod, { orderId: order.id }) };
   } else if (order && canReview) {
@@ -229,6 +241,8 @@ export function OrderDetailScreen() {
                 </Banner>
               ) : null}
 
+              {awaitingPayment ? <Banner tone="info" title={t('detail.awaitingPaymentTitle')}>{t('detail.awaitingPayment', { name: buyerName })}</Banner> : null}
+
               <View style={styles.summary}>
                 <StatusBadge kind="order" status={order.status} />
                 <Text style={styles.next}>{orderNextStep(t, order.status, viewer, { buyer: buyerName, seller: sellerName }, dealer)}</Text>
@@ -267,7 +281,7 @@ export function OrderDetailScreen() {
                     </Text>
                     <StatusBadge kind="payment" status={payment.status} />
                   </View>
-                  {isSeller && paymentPending ? (
+                  {isSeller && paymentPending && !gatewayPayment ? (
                     <View style={styles.paymentActions}>
                       <Button label={t('detail.markReceived')} variant="secondary" onPress={() => setPending('paid')} />
                       <Button label={t('detail.notReceived')} variant="quiet" onPress={() => setPending('notPaid')} />

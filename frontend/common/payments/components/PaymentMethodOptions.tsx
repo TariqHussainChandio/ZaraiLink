@@ -1,9 +1,11 @@
-// Radio list of payment methods (cash on delivery, bank transfer).
+// Radio list of payment methods (cash on delivery, JazzCash, Easypaisa, card).
 import { Check } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ENV } from '../../../config/env';
 import { useTheme, type Theme, useRoleAccent, type Accent } from '../../../theme';
 import { usePaymentsText } from '../i18n/translations';
+import { usePaymentMethodName } from '../methods';
 import type { PaymentMethod } from '../types/payments';
 
 // Props for PaymentMethodOptions.
@@ -16,25 +18,18 @@ export interface PaymentMethodOptionsProps {
   label?: string;
 }
 
-// One payment method choice.
-interface Option {
-  id: PaymentMethod;
-  /** Why it cannot be chosen yet (an i18n key); the option is shown, so the buyer sees it exists and what it needs. */
-  unavailable?: 'options.bankUnavailable';
+// Cash on delivery is always offered. The wallets and the card go through the payment gateway, so they are offered only
+// when the build has it (EXPO_PUBLIC_PAYMENTS_GATEWAY, AGENTS.md rule 6). BR-11: either way the buyer pays the seller
+// directly; ZaraiLink holds nothing.
+function offeredMethods(): PaymentMethod[] {
+  return ENV.paymentsGateway ? ['cod', 'jazzcash', 'easypaisa', 'card'] : ['cod'];
 }
-
-// Sellers have no bank account details in the system yet, so a buyer would have nowhere to send a transfer. The option
-// stays visible but disabled until they do (feature register: bank transfer, Blocked). BR-11: either way the buyer pays
-// the seller directly; ZaraiLink holds nothing.
-const OPTIONS: Option[] = [
-  { id: 'cod' },
-  { id: 'bank_transfer', unavailable: 'options.bankUnavailable' },
-];
 
 /** How the buyer pays, as a radio group: the chosen method carries a check and the radio state, so it is not marked by its
  * border alone. Used at checkout (one group per seller) and when paying for an order that has no payment yet. */
 export function PaymentMethodOptions({ value, onChange, sellerName, label: labelProp }: PaymentMethodOptionsProps) {
   const t = usePaymentsText();
+  const methodName = usePaymentMethodName();
   const label = labelProp ?? t('options.heading');
   const theme = useTheme();
   const accent = useRoleAccent();
@@ -43,27 +38,32 @@ export function PaymentMethodOptions({ value, onChange, sellerName, label: label
   return (
     <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={styles.heading}>{label}</Text>
-      {OPTIONS.map(option => {
-        const disabled = option.unavailable !== undefined;
-        const checked = !disabled && value === option.id;
-        const title = t(`methods.${option.id}`);
-        const detail = option.unavailable ? t(option.unavailable) : sellerName ? t('options.codDetailNamed', { name: sellerName }) : t('options.codDetail');
+      {offeredMethods().map(id => {
+        const checked = value === id;
+        const title = methodName(id);
+        const detail =
+          id === 'cod'
+            ? sellerName
+              ? t('options.codDetailNamed', { name: sellerName })
+              : t('options.codDetail')
+            : id === 'card'
+              ? t('options.cardDetail')
+              : t('options.walletDetail', { name: title });
         return (
           <Pressable
-            key={option.id}
-            style={[styles.option, checked && styles.checked, disabled && styles.disabled]}
-            onPress={() => onChange(option.id)}
-            disabled={disabled}
+            key={id}
+            style={[styles.option, checked && styles.checked]}
+            onPress={() => onChange(id)}
             android_ripple={{ color: theme.colors.ripple }}
             accessibilityRole="radio"
             accessibilityLabel={t('options.optionLabel', { title, detail })}
-            accessibilityState={{ checked, disabled }}
+            accessibilityState={{ checked }}
           >
             <View style={[styles.radio, checked && styles.radioChecked]}>
               {checked ? <Check color={theme.colors.onAccent} size={theme.size.iconSm} strokeWidth={theme.size.iconStrokeBold} /> : null}
             </View>
             <View style={styles.text}>
-              <Text style={[styles.title, disabled && styles.muted]}>{title}</Text>
+              <Text style={styles.title}>{title}</Text>
               <Text style={styles.detail}>{detail}</Text>
             </View>
           </Pressable>
@@ -91,7 +91,6 @@ function makeStyles({ colors, space, size, radius, borders, typography }: Theme,
       overflow: 'hidden',
     },
     checked: { borderWidth: borders.selected, borderColor: accent.mark, backgroundColor: accent.soft },
-    disabled: { borderColor: colors.line, backgroundColor: colors.surfaceSunken },
     radio: {
       width: size.iconMd,
       height: size.iconMd,
@@ -104,7 +103,6 @@ function makeStyles({ colors, space, size, radius, borders, typography }: Theme,
     radioChecked: { backgroundColor: accent.fill, borderColor: accent.fill },
     text: { flex: 1, minWidth: 0 },
     title: { ...typography.bodyStrong, color: colors.ink },
-    muted: { color: colors.inkDisabled },
     detail: { ...typography.caption, color: colors.ink2 },
   });
 }

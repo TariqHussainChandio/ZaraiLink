@@ -6,6 +6,7 @@ import { PaymentResultScreen } from './PaymentResultScreen';
 import { PaymentMethodOptions } from '../components/PaymentMethodOptions';
 import { fetchOrderById } from '../../orders/services/ordersService';
 import { fetchPaymentById, fetchPaymentByOrderId } from '../services/paymentsService';
+import { ENV } from '../../../config/env';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
 
 jest.mock('../../orders/services/ordersService', () => ({
@@ -34,6 +35,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  jest.restoreAllMocks();
   await i18n.changeLanguage('en');
 });
 
@@ -47,12 +49,15 @@ describe('Payments in Urdu (D21)', () => {
     expect(screen.getByRole('button', { name: 'آرڈر پر واپس جائیں' })).toBeTruthy();
   });
 
-  it('names cash on delivery and bank transfer in Urdu', async () => {
+  it('names cash on delivery, the wallets and the card in Urdu', async () => {
+    jest.replaceProperty(ENV, 'paymentsGateway', true);
     await renderWithQuery(<PaymentMethodOptions value="cod" onChange={jest.fn()} sellerName="Green Farms" />);
 
     expect(screen.getByText('آپ کیسے ادائیگی کریں گے؟')).toBeTruthy();
     expect(screen.getByText('کیش آن ڈیلیوری')).toBeTruthy();
     expect(screen.getByText('سامان ملنے پر Green Farms کو نقد رقم دیں۔')).toBeTruthy();
-    expect(screen.getByText('بینک ٹرانسفر')).toBeTruthy();
+    expect(screen.getByText('JazzCash')).toBeTruthy();
+    expect(screen.getByText('ڈیبٹ یا کریڈٹ کارڈ')).toBeTruthy();
+    expect(screen.getByText('اپنے JazzCash موبائل اکاؤنٹ سے ادائیگی کریں۔')).toBeTruthy();
   });
 });

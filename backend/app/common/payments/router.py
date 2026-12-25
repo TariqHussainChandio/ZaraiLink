@@ -6,7 +6,15 @@ from app.auth.dependencies import AuthenticatedUser, require_authenticated_user
 from app.common import idempotency
 from app.common.pagination import Page, paginate
 from app.common.payments import service
-from app.common.payments.schemas import InitiatePaymentRequest, MarkPaymentFailedRequest, Payment, PaymentTransaction
+from app.common.payments.schemas import (
+    InitiatePaymentRequest,
+    MarkPaymentFailedRequest,
+    Payment,
+    PaymentTransaction,
+    SandboxChallenge,
+    SandboxConfirmRequest,
+    SandboxStartRequest,
+)
 
 router = APIRouter(prefix="/api/v1/payments", tags=["payments"])
 
@@ -69,3 +77,25 @@ async def mark_failed(
     user: AuthenticatedUser = Depends(require_authenticated_user),
 ) -> dict:
     return await service.mark_payment_failed(user, payment_id, request.reason)
+
+
+# Gateway step 1: the wallet number or card; the payment moves to processing and a one-time code is "sent".
+@router.post("/{payment_id}/sandbox/start", response_model=SandboxChallenge)
+async def sandbox_start(
+    payment_id: str, request: SandboxStartRequest, user: AuthenticatedUser = Depends(require_authenticated_user)
+) -> dict:
+    return await service.sandbox_start(user, payment_id, request)
+
+
+# Gateway step 2: the one-time code; the payment is paid, declined, or still waiting for the gateway.
+@router.post("/{payment_id}/sandbox/confirm", response_model=Payment)
+async def sandbox_confirm(
+    payment_id: str, request: SandboxConfirmRequest, user: AuthenticatedUser = Depends(require_authenticated_user)
+) -> dict:
+    return await service.sandbox_confirm(user, payment_id, request.otp)
+
+
+# Asks the gateway again about a payment it had not answered.
+@router.post("/{payment_id}/sandbox/check", response_model=Payment)
+async def sandbox_check(payment_id: str, user: AuthenticatedUser = Depends(require_authenticated_user)) -> dict:
+    return await service.sandbox_check(user, payment_id)

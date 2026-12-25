@@ -9,9 +9,12 @@ import { useInitiatePayment } from '../hooks/payments';
 import { usePaymentsText } from '../i18n/translations';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
-import type { PaymentMethod } from '../types/payments';
+import { isGatewayPayment, GATEWAY_METHODS, type Payment, type PaymentMethod } from '../types/payments';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
 import { errorMessage } from '../../../utils/errorMessage';
+
+// A payment in one of these states is finished, so the order may be paid again.
+const RETRYABLE: Payment['status'][] = ['failed', 'cancelled'];
 
 /** Choose how to pay for an order that has no payment yet (checkout normally starts it; this is for an order whose payment
  * could not be started then). Shows the products and delivery lines (BR-09) and says who is paid (BR-11). */
@@ -30,7 +33,11 @@ export function PaymentMethodScreen({ route, navigation }: OrdersScreenProps<'Pa
 
   useEffect(() => {
     // Already has a payment on record: do not let the buyer create a second one, show the existing one's status instead.
-    if (existingPayment) navigation.replace(ORDERS_ROUTES.PaymentProcessing, { paymentId: existingPayment.id });
+    // A payment that failed or was cancelled is over, so the buyer may start a new one (the database allows exactly that).
+    if (existingPayment && !RETRYABLE.includes(existingPayment.status)) {
+      const unfinishedGateway = isGatewayPayment(existingPayment) && existingPayment.status === 'pending';
+      navigation.replace(unfinishedGateway ? ORDERS_ROUTES.PaymentGateway : ORDERS_ROUTES.PaymentProcessing, { paymentId: existingPayment.id });
+    }
   }, [existingPayment, navigation]);
 
   // Starts the payment with the chosen method.
@@ -39,25 +46,27 @@ export function PaymentMethodScreen({ route, navigation }: OrdersScreenProps<'Pa
     setFailure(null);
     try {
       const payment = await initiate.mutateAsync({ orderId, method });
-      navigation.replace(ORDERS_ROUTES.PaymentProcessing, { paymentId: payment.id });
+      // The gateway methods go on to the number or card; cash on delivery waits for the seller.
+      navigation.replace(GATEWAY_METHODS.includes(method) ? ORDERS_ROUTES.PaymentGateway : ORDERS_ROUTES.PaymentProcessing, { paymentId: payment.id });
     } catch (error) {
       setFailure(errorMessage(error));
     }
   };
 
   const seller = context?.sellerName ?? t('method.theSeller');
+  const showOptions = context && (!existingPayment || RETRYABLE.includes(existingPayment.status));
   return (
     <ScreenScaffold
       footer={
-        context && !existingPayment ? (
+        showOptions ? (
           <StickyActionBar>
-            <Button label={t('method.confirmCod')} size="lg" loading={initiate.isPending} onPress={onSubmit} />
+            <Button label={t(method === 'cod' ? 'method.confirmCod' : 'method.continuePay')} size="lg" loading={initiate.isPending} onPress={onSubmit} />
           </StickyActionBar>
         ) : undefined
       }
     >
       <QueryState query={query} failureTitle={t('method.loadFailed')}>
-        {context && !existingPayment ? (
+        {context && showOptions ? (
           <>
             {failure ? (
               <Banner tone="danger" title={t('method.startFailed')}>

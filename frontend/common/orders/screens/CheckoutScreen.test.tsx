@@ -5,6 +5,7 @@ import { CheckoutScreen } from './CheckoutScreen';
 import { checkout } from '../services/ordersService';
 import { initiatePayment } from '../../payments/services/paymentsService';
 import { fetchListingById } from '../../marketplace/services/listingsService';
+import { ENV } from '../../../config/env';
 import { useAuthStore } from '../../../state/authStore';
 import { useCartStore, type CartItem } from '../../../state/cartStore';
 import { MARKETPLACE_ROUTES } from '../../constants/routes';
@@ -46,6 +47,10 @@ function makeNavigation() {
 }
 
 const placed = (id: string, sellerId: string, total: number) => ({ id, seller_id: sellerId, total, status: 'pending' });
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 beforeEach(() => {
   mockCheckout.mockReset();
@@ -113,16 +118,15 @@ describe('CheckoutScreen', () => {
     expect(screen.getByLabelText('Rs 1,700, Total with delivery')).toBeTruthy();
   });
 
-  it('offers Cash on delivery as chosen, and Bank transfer disabled with its reason (MK-05)', async () => {
+  it('offers Cash on delivery as chosen, and no wallet or card without the payment gateway (MK-05)', async () => {
     await renderWithProviders(<CheckoutScreen navigation={makeNavigation()} route={{} as never} />);
     await screen.findByText('Chaudhry Seeds · Sargodha');
 
     expect(screen.getByLabelText('How will you pay Chaudhry Seeds?').props.accessibilityRole).toBe('radiogroup');
     const cash = screen.getByRole('radio', { name: /^Cash on delivery/ });
     expect(cash.props.accessibilityState).toMatchObject({ checked: true });
-    const bank = screen.getByRole('radio', { name: /^Bank transfer/ });
-    expect(bank.props.accessibilityState).toMatchObject({ checked: false, disabled: true });
-    expect(screen.getByText('Not offered by this seller yet')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /^JazzCash/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^Bank transfer/ })).toBeNull();
   });
 
   it("charges today's price, not the one saved in the cart", async () => {
@@ -159,6 +163,21 @@ describe('CheckoutScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continue shopping' }));
     expect(navigation.popToTop).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the gateway, pays a JazzCash order now: starts the payment with that method and lists it as "Tap to pay"', async () => {
+    jest.replaceProperty(ENV, 'paymentsGateway', true);
+    mockCheckout.mockResolvedValue([placed('order-1', 'seller-1', 200)]);
+    mockInitiatePayment.mockResolvedValue({ id: 'payment-9' });
+    await renderWithProviders(<CheckoutScreen navigation={makeNavigation()} route={{} as never} />);
+    await screen.findByText('Chaudhry Seeds · Sargodha');
+
+    await fireEvent.press(screen.getByRole('radio', { name: /^JazzCash/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Place order' }));
+
+    expect(await screen.findByText('Order placed')).toBeTruthy();
+    expect(mockInitiatePayment).toHaveBeenCalledWith('order-1', 'jazzcash');
+    expect(screen.getByText('Rs 200 · JazzCash · Tap to pay')).toBeTruthy();
   });
 
   it('sends no delivery charge as 0 when the box is left empty', async () => {

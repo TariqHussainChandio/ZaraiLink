@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { PaymentProcessingScreen } from './PaymentProcessingScreen';
 import { fetchOrderById } from '../../orders/services/ordersService';
-import { fetchPaymentById, fetchPaymentByOrderId } from '../services/paymentsService';
+import { checkGatewayPayment, fetchPaymentById, fetchPaymentByOrderId } from '../services/paymentsService';
 import { ORDERS_ROUTES } from '../../constants/routes';
 import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigator';
 
@@ -28,6 +28,7 @@ jest.mock('../../orders/services/ordersService', () => ({
 jest.mock('../services/paymentsService', () => ({
   fetchPaymentById: jest.fn(),
   fetchPaymentByOrderId: jest.fn(),
+  checkGatewayPayment: jest.fn(),
 }));
 
 const mockFetchPayment = fetchPaymentById as jest.Mock;
@@ -115,5 +116,25 @@ describe('PaymentProcessingScreen', () => {
     mockFetchPayment.mockResolvedValue(pending);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Cash on delivery')).toBeTruthy();
+  });
+
+  it('waits for the gateway by itself, and "Check again" asks the gateway rather than only reading the payment', async () => {
+    const waiting = { ...pending, method: 'jazzcash', provider: 'sandbox', status: 'processing' };
+    mockFetchPayment.mockResolvedValue(waiting);
+    (checkGatewayPayment as jest.Mock).mockReset().mockResolvedValue({ ...waiting, status: 'successful' });
+    await renderWithQuery(<PaymentProcessingScreen {...makeProps()} />);
+
+    expect(await screen.findByText('We are waiting for JazzCash to confirm your payment. This screen updates by itself.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Check again' }));
+    await waitFor(() => expect(checkGatewayPayment).toHaveBeenCalledWith('payment-1'));
+  });
+
+  it('lets the buyer continue a gateway payment that was never finished', async () => {
+    mockFetchPayment.mockResolvedValue({ ...pending, method: 'card', provider: 'sandbox', status: 'pending' });
+    const props = makeProps();
+    await renderWithQuery(<PaymentProcessingScreen {...props} />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue payment' }));
+    expect(props.navigation.replace).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentGateway, { paymentId: 'payment-1' });
   });
 });

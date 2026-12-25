@@ -36,6 +36,7 @@ export const queryKeys = {
     all: ['payments'] as const,
     byId: (id: string) => ['payments', 'detail', id] as const,
     forOrder: (orderId: string) => ['payments', 'order', orderId] as const,
+    transactions: (id: string) => ['payments', 'transactions', id] as const,
   },
   messaging: {
     all: ['messaging'] as const,

@@ -88,7 +88,8 @@
     "deliveryCharge": "Delivery charge",
     "deliveryHelper": "What you agreed with {{name}}. Leave empty if you collect.",
     "payTo": "You pay {{name}} directly. ZaraiLink does not hold your money.",
-    "howPay": "How will you pay {{name}}?"
+    "howPay": "How will you pay {{name}}?",
+    "payNowMeta": "{{total}} · {{method}} · Tap to pay"
   },
   "detail": {
     "done": {
@@ -155,7 +156,11 @@
     "sellerTap": "Seller. Tap to message.",
     "buyerTap": "Buyer. Tap to message.",
     "messageSeller": "Message {{name}}, the seller",
-    "messageBuyer": "Message {{name}}, the buyer"
+    "messageBuyer": "Message {{name}}, the buyer",
+    "payNow": "Pay now",
+    "viewPayment": "View payment",
+    "awaitingPaymentTitle": "Waiting for payment",
+    "awaitingPayment": "{{name}} has not completed the payment yet. You can accept the order once it is paid."
   },
   "history": {
     "purchases": "Purchases",
@@ -164,8 +169,16 @@
     "completed": "Completed",
     "cancelled": "Cancelled",
     "empty": {
-      "buyer": { "open": "No open orders", "completed": "No completed orders yet", "cancelled": "No cancelled orders" },
-      "seller": { "open": "No open sales", "completed": "No completed sales yet", "cancelled": "No cancelled sales" }
+      "buyer": {
+        "open": "No open orders",
+        "completed": "No completed orders yet",
+        "cancelled": "No cancelled orders"
+      },
+      "seller": {
+        "open": "No open sales",
+        "completed": "No completed sales yet",
+        "cancelled": "No cancelled sales"
+      }
     },
     "loadFailed": "Couldn't load your orders",
     "buyerEmpty": "Orders you place appear here.",

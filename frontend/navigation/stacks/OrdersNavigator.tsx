@@ -6,7 +6,9 @@ import { ORDERS_ROUTES } from '../../common/constants/routes';
 import { useCommonText } from '../../config/commonText';
 import { OrderDetailScreen } from '../../common/orders/screens/OrderDetailScreen';
 import { OrderHistoryScreen } from '../../common/orders/screens/OrderHistoryScreen';
+import { PaymentGatewayScreen } from '../../common/payments/screens/PaymentGatewayScreen';
 import { PaymentMethodScreen } from '../../common/payments/screens/PaymentMethodScreen';
+import { PaymentOtpScreen } from '../../common/payments/screens/PaymentOtpScreen';
 import { PaymentProcessingScreen } from '../../common/payments/screens/PaymentProcessingScreen';
 import { PaymentResultScreen } from '../../common/payments/screens/PaymentResultScreen';
 import { WriteReviewScreen } from '../../common/reviews/screens/WriteReviewScreen';
@@ -19,6 +21,8 @@ export type OrdersStackParamList = {
   [ORDERS_ROUTES.PaymentMethod]: { orderId: string };
   [ORDERS_ROUTES.PaymentProcessing]: { paymentId: string };
   [ORDERS_ROUTES.PaymentResult]: { paymentId: string };
+  [ORDERS_ROUTES.PaymentGateway]: { paymentId: string };
+  [ORDERS_ROUTES.PaymentOtp]: { paymentId: string; sentTo: string; otpHint: string };
   [ORDERS_ROUTES.WriteReview]: { orderId: string; listingId: string | null; sellerId: string };
 };
 
@@ -59,6 +63,16 @@ export function OrdersNavigator() {
         name={ORDERS_ROUTES.PaymentResult}
         component={PaymentResultScreen}
         options={{ title: t('nav.paymentResult'), headerBackVisible: false }}
+      />
+      <Stack.Screen
+        name={ORDERS_ROUTES.PaymentGateway}
+        component={PaymentGatewayScreen}
+        options={{ title: t('nav.payment') }}
+      />
+      <Stack.Screen
+        name={ORDERS_ROUTES.PaymentOtp}
+        component={PaymentOtpScreen}
+        options={{ title: t('nav.payment') }}
       />
       <Stack.Screen
         name={ORDERS_ROUTES.WriteReview}

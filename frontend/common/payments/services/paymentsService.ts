@@ -1,7 +1,7 @@
 // Payment API calls: start, read and settle payments.
 import { apiFetch } from '../../../services/api/client';
 import { idempotencyKeyFor, releaseIdempotencyKey } from '../../../services/api/idempotency';
-import type { Payment, PaymentMethod, PaymentTransaction } from '../types/payments';
+import type { GatewayChallenge, GatewayStartBody, Payment, PaymentMethod, PaymentTransaction } from '../types/payments';
 
 /**
  * No `amount`/`buyerId` params — the backend always prices the payment from the order's own
@@ -46,4 +46,20 @@ export async function markPaymentReceived(paymentId: string): Promise<Payment> {
  */
 export async function markPaymentFailed(paymentId: string, reason: string | null): Promise<Payment> {
   return apiFetch(`/api/v1/payments/${paymentId}/failed`, { method: 'PATCH', body: { reason } });
+}
+
+/** Gateway step 1 (JazzCash, Easypaisa, card): the wallet number or card. The API validates it, keeps only the last four
+ * digits (BR-14) and sends the one-time code. */
+export async function startGatewayPayment(paymentId: string, body: GatewayStartBody): Promise<GatewayChallenge> {
+  return apiFetch(`/api/v1/payments/${paymentId}/sandbox/start`, { method: 'POST', body });
+}
+
+/** Gateway step 2: the one-time code. The payment then reads successful, failed, or still processing. */
+export async function confirmGatewayPayment(paymentId: string, otp: string): Promise<Payment> {
+  return apiFetch(`/api/v1/payments/${paymentId}/sandbox/confirm`, { method: 'POST', body: { otp } });
+}
+
+/** Asks the gateway again about a payment that had not been answered. */
+export async function checkGatewayPayment(paymentId: string): Promise<Payment> {
+  return apiFetch(`/api/v1/payments/${paymentId}/sandbox/check`, { method: 'POST' });
 }

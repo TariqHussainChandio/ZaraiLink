@@ -211,7 +211,10 @@
   },
   "paymentMethod": {
     "bank_transfer": "بینک ٹرانسفر",
-    "cod": "کیش آن ڈیلیوری"
+    "card": "ڈیبٹ یا کریڈٹ کارڈ",
+    "cod": "کیش آن ڈیلیوری",
+    "easypaisa": "Easypaisa",
+    "jazzcash": "JazzCash"
   },
   "phone": {
     "complete": "نمبر پورا ہو گیا ہے",

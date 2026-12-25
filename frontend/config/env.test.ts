@@ -45,6 +45,7 @@ describe('ENV', () => {
       apiBaseUrl: 'http://10.0.2.2:8000',
       appEnv: 'development',
       urduPreview: false,
+      paymentsGateway: false,
     });
   });
 
@@ -53,6 +54,13 @@ describe('ENV', () => {
     expect(loadEnv({ EXPO_PUBLIC_URDU_PREVIEW: '1' }).urduPreview).toBe(true);
     expect(loadEnv({ EXPO_PUBLIC_URDU_PREVIEW: '0' }).urduPreview).toBe(false);
     expect(loadEnv({ EXPO_PUBLIC_URDU_PREVIEW: undefined }).urduPreview).toBe(false);
+  });
+
+  it('offers the payment gateway only when its flag is exactly 1', () => {
+    expect(loadEnv({ EXPO_PUBLIC_PAYMENTS_GATEWAY: '1' }).paymentsGateway).toBe(true);
+    expect(loadEnv({ EXPO_PUBLIC_PAYMENTS_GATEWAY: '0' }).paymentsGateway).toBe(false);
+    expect(loadEnv({ EXPO_PUBLIC_PAYMENTS_GATEWAY: undefined }).paymentsGateway).toBe(false);
+    expect(messageFor({ EXPO_PUBLIC_PAYMENTS_GATEWAY: 'on' })).toContain('EXPO_PUBLIC_PAYMENTS_GATEWAY');
   });
 
   it('refuses a preview flag that is not 0 or 1, and names it in the message', () => {

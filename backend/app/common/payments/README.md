@@ -16,3 +16,16 @@ Other modules call only `service.py` and use only the models in `schemas.py`; th
 ## Layers
 
 `router.py` (HTTP and auth dependencies) → `service.py` (business rules) → `repository.py` (Supabase queries); `schemas.py` holds the request and response models that appear in the OpenAPI document.
+
+## Simulated gateway (JazzCash, Easypaisa, card)
+
+`gateways/sandbox.py` stands in for a payment provider: no merchant account, no outside call, no money moves (BR-11).
+Payments with `provider = 'sandbox'` are settled only by the buyer through `POST /{id}/sandbox/{start,confirm,check}`,
+which call the `service_role`-only database functions `start_sandbox_payment` and `settle_sandbox_payment`. A seller
+cannot mark such a payment, and the database refuses `pending -> confirmed` until it is `successful`. Cancelling or
+rejecting the order marks a successful payment `refunded` (a record, not a transfer). Only the last four digits and a
+`TXN` reference are stored (BR-14). Off unless `PAYMENTS_MODE=sandbox`; routes answer 404 otherwise.
+
+Simulated outcomes: OTP `123456`; wallet number ending `01` declines, `02` times out (stays `processing`, a re-check
+after 8 s settles it); card `4000000000000002` declines, `4000000000009995` is insufficient funds. A real provider
+replaces `gateways/sandbox.py` and adds a signed webhook; the schema does not change.
