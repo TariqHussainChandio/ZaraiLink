@@ -2,6 +2,7 @@
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { logger } from '../../utils/logger';
+import { useCommonText } from '../../config/commonText';
 import { EmptyState } from './EmptyState';
 
 interface ErrorBoundaryProps {
@@ -16,12 +17,13 @@ interface ErrorBoundaryState {
 
 // The fallback screen with a retry button.
 function Fallback({ onRetry }: { onRetry: () => void }) {
+  const t = useCommonText();
   return (
     <View style={styles.container}>
       <EmptyState
-        title="This screen stopped working"
-        description="Your data is safe. Try again, and if it keeps happening, close the app and open it again."
-        actionLabel="Try again"
+        title={t('errorBoundary.title')}
+        description={t('errorBoundary.description')}
+        actionLabel={t('button.tryAgain')}
         onAction={onRetry}
       />
     </View>

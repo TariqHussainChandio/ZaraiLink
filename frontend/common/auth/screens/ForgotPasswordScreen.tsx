@@ -10,6 +10,7 @@ import { AuthScreen } from '../components/AuthScreen';
 import { emailSchema } from '../../validation/email';
 import { mapPasswordFlowErrorMessage } from './mapAuthError';
 import type { AuthScreenProps } from '../../../navigation/stacks/AuthNavigator';
+import { useAuthText } from '../i18n/translations';
 
 // Trimmed first (emailSchema): a space after a pasted address is the commonest reason an email "is not valid".
 const forgotPasswordSchema = z.object({
@@ -20,6 +21,7 @@ type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 // Email form that sends a reset code and opens the code screen.
 export function ForgotPasswordScreen({ navigation }: AuthScreenProps<'ForgotPassword'>) {
+  const t = useAuthText();
   const { mutateAsync: resetPassword } = useResetPassword();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
@@ -40,14 +42,14 @@ export function ForgotPasswordScreen({ navigation }: AuthScreenProps<'ForgotPass
       await resetPassword(email);
       navigation.navigate(AUTH_ROUTES.VerifyOtp, { purpose: 'recovery', email });
     } catch (error) {
-      setSubmitError(mapPasswordFlowErrorMessage(error, 'Could not send the code. Try again.'));
+      setSubmitError(mapPasswordFlowErrorMessage(error, t('forgotPassword.sendCodeFailed')));
     }
   };
 
   return (
     <AuthScreen
-      title="Reset your password"
-      subtitle="Enter your account email. If it has an account, a reset code is sent to it."
+      title={t('forgotPassword.title')}
+      subtitle={t('forgotPassword.subtitle')}
       onBack={navigation.goBack}
     >
       <Controller
@@ -56,7 +58,7 @@ export function ForgotPasswordScreen({ navigation }: AuthScreenProps<'ForgotPass
         render={({ field: { ref, onChange, onBlur, value } }) => (
           <TextField
             ref={ref}
-            label="Email"
+            label={t('common.email')}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
@@ -74,8 +76,8 @@ export function ForgotPasswordScreen({ navigation }: AuthScreenProps<'ForgotPass
 
       {submitError ? <Banner tone="danger" title={submitError} /> : null}
 
-      <Button label="Send code" size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
-      <Button label="Back to sign in" variant="quiet" fullWidth={false} onPress={() => navigation.goBack()} />
+      <Button label={t('forgotPassword.sendCode')} size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
+      <Button label={t('forgotPassword.backToSignIn')} variant="quiet" fullWidth={false} onPress={() => navigation.goBack()} />
     </AuthScreen>
   );
 }

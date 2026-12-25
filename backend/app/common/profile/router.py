@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends
 
 from app.auth.dependencies import AuthenticatedUser, get_current_user_any_status
+from app.common.language import Language, get_language
 from app.common.profile import service
 from app.common.profile.schemas import DeleteAccountRequest, ProfileUpdateRequest
 from app.common.schemas import RequiredDocument
@@ -31,10 +32,13 @@ async def delete_own_account(
 
 
 @router.get("/application/required-documents", response_model=list[RequiredDocument])
-async def list_required_documents(user: AuthenticatedUser = Depends(get_current_user_any_status)) -> list[dict]:
+async def list_required_documents(
+    user: AuthenticatedUser = Depends(get_current_user_any_status),
+    language: Language = Depends(get_language),
+) -> list[dict]:
     """The documents the caller's role is asked for (SRDS §7, §10), as an admin last set them; empty for a role
-    that does not apply."""
-    return await service.fetch_required_documents(user)
+    that does not apply. The label and description are in the request's language (D21)."""
+    return await service.fetch_required_documents(user, language)
 
 
 @router.post("/application/submit", status_code=204)

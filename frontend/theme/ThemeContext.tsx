@@ -1,8 +1,9 @@
 // Theme provider and hooks: picks the light or dark theme and hands it to useTheme().
 import React, { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
+import { useLanguage } from '../hooks/useLanguage';
 import { useThemeStore } from '../state/themeStore';
-import { darkTheme, lightTheme, type Theme } from './themes';
+import { darkTheme, lightTheme, themeForLanguage, type Theme } from './themes';
 
 const ThemeReactContext = createContext<Theme>(lightTheme);
 
@@ -26,7 +27,8 @@ export function useIsDarkMode(): boolean {
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const isDark = useIsDarkMode();
-  const theme = useMemo(() => (isDark ? darkTheme : lightTheme), [isDark]);
+  const { language } = useLanguage();
+  const theme = useMemo(() => themeForLanguage(isDark ? darkTheme : lightTheme, language), [isDark, language]);
 
   return <ThemeReactContext.Provider value={theme}>{children}</ThemeReactContext.Provider>;
 }

@@ -21,12 +21,14 @@ import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { formatRs } from '../../utils/money';
+import { useUnitLabel } from '../../common/reference-data';
 import {
   useAdminOrder,
   useCancelOrderAsAdmin,
   useResolveDispute,
 } from '../hooks/admin';
 import type { DisputeOutcome, OrderStatusHistoryEntry } from '../types/orders';
+import { useAdminText } from '../i18n/translations';
 
 const WHEN = new Intl.DateTimeFormat('en-PK', {
   day: 'numeric',
@@ -40,28 +42,10 @@ const CANCELLABLE = ['pending', 'confirmed', 'processing', 'ready'];
 const MAX_REASON = 500;
 
 // From a dispute the status graph allows exactly these two outcomes (guard_orders_update). BR-11: the platform holds no
-// money, so "refunded" records the decision; the seller pays any refund to the buyer off the platform.
-const DISPUTE_OUTCOMES: {
-  value: DisputeOutcome;
-  label: string;
-  explain: string;
-  done: string;
-}[] = [
-  {
-    value: 'refunded',
-    // Worded like the order's status afterwards ("Settled for buyer", frontend/common/constants/status.ts).
-    label: 'Settle for the buyer',
-    explain:
-      'The buyer is right. The seller refunds the buyer directly; ZaraiLink holds no money.',
-    done: 'Dispute settled for the buyer. The seller refunds them directly.',
-  },
-  {
-    value: 'completed',
-    label: 'Complete the order',
-    explain: 'The seller is right. The order stands as delivered.',
-    done: 'Dispute settled: the order is complete.',
-  },
-];
+// money, so "refunded" records the decision; the seller pays any refund to the buyer off the platform. Each outcome's
+// label, explanation and done message are keys under orderDetail.outcome.<value>; the refund's label is worded like the
+// order's status afterwards ("Settled for buyer", frontend/common/constants/status.ts).
+const DISPUTE_OUTCOMES: DisputeOutcome[] = ['refunded', 'completed'];
 
 type Status = OrderStatusHistoryEntry['to_status'];
 
@@ -86,6 +70,8 @@ export function AdminOrderDetailScreen({
   const { orderId } = route.params;
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
+  const unitLabel = useUnitLabel();
   const query = useAdminOrder(orderId);
   const cancel = useCancelOrderAsAdmin();
   const [cancelling, setCancelling] = useState(false);
@@ -106,10 +92,10 @@ export function AdminOrderDetailScreen({
     return (
       <ScreenState
         query={query}
-        errorTitle="Couldn't load the order"
+        errorTitle={t('orderDetail.failed')}
         empty={{
-          title: 'Order not found',
-          description: 'Go back and open it again.',
+          title: t('orderDetail.notFound'),
+          description: t('orderDetail.notFoundHint'),
         }}
       />
     );
@@ -118,26 +104,25 @@ export function AdminOrderDetailScreen({
   const { order, history, payment } = query.data;
   const canCancel = CANCELLABLE.includes(order.status);
   const isDisputed = order.status === 'disputed';
-  const chosenOutcome =
-    DISPUTE_OUTCOMES.find(option => option.value === outcome) ??
-    DISPUTE_OUTCOMES[0];
+  const outcomeOptions = DISPUTE_OUTCOMES.map(value => ({ value, label: t(`orderDetail.outcome.${value}.label`) }));
+  const outcomeText = (part: 'label' | 'explain' | 'done') => t(`orderDetail.outcome.${outcome}.${part}`);
 
   // Settles the dispute with the chosen outcome and reason (audited, BR-15).
   const confirmResolve = async () => {
     const trimmed = settleReason.trim();
     if (!trimmed) {
-      setSettleReasonError('Say why you settle it this way');
+      setSettleReasonError(t('orderDetail.settleReasonRequired'));
       return;
     }
     if (trimmed.length > MAX_REASON) {
-      setSettleReasonError(`Keep the reason under ${MAX_REASON} characters`);
+      setSettleReasonError(t('orderDetail.reasonTooLong', { count: MAX_REASON }));
       return;
     }
     setResolving(false);
     setFailure(null);
     try {
       await resolve.mutateAsync({ orderId, outcome, reason: trimmed });
-      toast.success(chosenOutcome?.done ?? 'Dispute settled');
+      toast.success(outcomeText('done'));
     } catch (error) {
       setFailure(errorMessage(error));
     }
@@ -147,20 +132,18 @@ export function AdminOrderDetailScreen({
   const confirmCancel = async () => {
     const trimmed = reason.trim();
     if (!trimmed) {
-      setReasonError('Say why the order is cancelled');
+      setReasonError(t('orderDetail.cancelReasonRequired'));
       return;
     }
     if (trimmed.length > MAX_REASON) {
-      setReasonError(`Keep the reason under ${MAX_REASON} characters`);
+      setReasonError(t('orderDetail.reasonTooLong', { count: MAX_REASON }));
       return;
     }
     setCancelling(false);
     setFailure(null);
     try {
       await cancel.mutateAsync({ orderId, reason: trimmed });
-      toast.success(
-        'Order cancelled. The buyer and the seller can read your reason.',
-      );
+      toast.success(t('orderDetail.cancelled'));
     } catch (error) {
       setFailure(errorMessage(error));
     }
@@ -178,7 +161,7 @@ export function AdminOrderDetailScreen({
       </View>
 
       {order.admin_action_reason ? (
-        <Banner tone="warning" title="Admin's reason">
+        <Banner tone="warning" title={t('orderDetail.adminReason')}>
           {order.admin_action_reason}
         </Banner>
       ) : null}
@@ -187,7 +170,7 @@ export function AdminOrderDetailScreen({
       {payment ? (
         <Card>
           <View style={styles.headerRow}>
-            <Text style={styles.sectionTitle}>Payment</Text>
+            <Text style={styles.sectionTitle}>{t('orderDetail.payment')}</Text>
             <StatusBadge kind="payment" status={payment.status} />
           </View>
         </Card>
@@ -198,11 +181,15 @@ export function AdminOrderDetailScreen({
       </Card>
 
       <Card>
-        <Text style={styles.sectionTitle}>Items</Text>
+        <Text style={styles.sectionTitle}>{t('orderDetail.items')}</Text>
         {(order.order_items ?? []).map(item => (
           <View key={item.id} style={styles.itemRow}>
             <Text style={styles.itemLabel} numberOfLines={1}>
-              {`${item.quantity} ${item.listing?.unit ?? ''} × ${item.listing?.title ?? 'Listing removed'}`}
+              {t('orderDetail.itemLine', {
+                quantity: item.quantity,
+                unit: unitLabel(item.listing?.unit),
+                title: item.listing?.title ?? t('orderDetail.listingRemoved'),
+              })}
             </Text>
             <Text style={styles.itemPrice}>
               {formatRs(item.unit_price * item.quantity)}
@@ -217,22 +204,24 @@ export function AdminOrderDetailScreen({
       </Card>
 
       <Card>
-        <Text style={styles.sectionTitle}>Buyer</Text>
-        <Text style={styles.body}>{order.buyer?.full_name || 'Unknown'}</Text>
-        <Text style={[styles.sectionTitle, styles.spaced]}>Seller</Text>
-        <Text style={styles.body}>{order.seller?.full_name || 'Unknown'}</Text>
+        <Text style={styles.sectionTitle}>{t('orderDetail.buyer')}</Text>
+        <Text style={styles.body}>{order.buyer?.full_name || t('orderDetail.unknown')}</Text>
+        <Text style={[styles.sectionTitle, styles.spaced]}>{t('orderDetail.seller')}</Text>
+        <Text style={styles.body}>{order.seller?.full_name || t('orderDetail.unknown')}</Text>
       </Card>
 
       {history.length > 0 ? (
         <Card>
-          <Text style={styles.sectionTitle}>Status history</Text>
+          <Text style={styles.sectionTitle}>{t('orderDetail.history')}</Text>
           {history.map(entry => (
             <View key={entry.id} style={styles.itemRow}>
               <Text style={styles.historyLabel}>
                 {entry.from_status
-                  ? `${statusMeta('order', entry.from_status).label} → `
-                  : ''}
-                {statusMeta('order', entry.to_status).label}
+                  ? t('orderDetail.historyStep', {
+                      from: statusMeta('order', entry.from_status).label,
+                      to: statusMeta('order', entry.to_status).label,
+                    })
+                  : statusMeta('order', entry.to_status).label}
               </Text>
               <Text style={styles.meta}>
                 {WHEN.format(new Date(entry.created_at))}
@@ -244,7 +233,7 @@ export function AdminOrderDetailScreen({
 
       {canCancel ? (
         <Button
-          label="Cancel order"
+          label={t('orderDetail.cancelOrder')}
           icon={Ban}
           variant="danger"
           loading={cancel.isPending}
@@ -258,7 +247,7 @@ export function AdminOrderDetailScreen({
 
       {isDisputed ? (
         <Button
-          label="Settle dispute"
+          label={t('orderDetail.settleDispute')}
           icon={Gavel}
           loading={resolve.isPending}
           onPress={() => {
@@ -273,18 +262,18 @@ export function AdminOrderDetailScreen({
       <Sheet
         visible={resolving}
         onClose={() => setResolving(false)}
-        title="Settle this dispute"
+        title={t('orderDetail.settleTitle')}
       >
         <View style={styles.sheet}>
           <ChipRow
-            options={DISPUTE_OUTCOMES}
+            options={outcomeOptions}
             value={outcome}
             onChange={setOutcome}
           />
-          <Text style={styles.body}>{chosenOutcome?.explain}</Text>
+          <Text style={styles.body}>{outcomeText('explain')}</Text>
           <TextField
-            label="Reason"
-            helper="The buyer and the seller read this on the order."
+            label={t('orderDetail.reason')}
+            helper={t('orderDetail.reasonHelper')}
             value={settleReason}
             onChangeText={text => {
               setSettleReason(text);
@@ -295,12 +284,12 @@ export function AdminOrderDetailScreen({
             multiline
           />
           <Button
-            label={chosenOutcome?.label ?? 'Settle'}
+            label={outcomeText('label')}
             icon={Gavel}
             onPress={confirmResolve}
           />
           <Button
-            label="Not now"
+            label={t('orderDetail.notNow')}
             variant="secondary"
             onPress={() => setResolving(false)}
           />
@@ -310,12 +299,12 @@ export function AdminOrderDetailScreen({
       <Sheet
         visible={cancelling}
         onClose={() => setCancelling(false)}
-        title="Cancel this order"
+        title={t('orderDetail.cancelTitle')}
       >
         <View style={styles.sheet}>
           <TextField
-            label="Reason"
-            helper="The buyer and the seller read this on the order."
+            label={t('orderDetail.reason')}
+            helper={t('orderDetail.reasonHelper')}
             value={reason}
             onChangeText={text => {
               setReason(text);
@@ -326,13 +315,13 @@ export function AdminOrderDetailScreen({
             multiline
           />
           <Button
-            label="Cancel order"
+            label={t('orderDetail.cancelOrder')}
             icon={Ban}
             variant="danger"
             onPress={confirmCancel}
           />
           <Button
-            label="Keep the order"
+            label={t('orderDetail.keepOrder')}
             variant="secondary"
             onPress={() => setCancelling(false)}
           />

@@ -163,10 +163,10 @@ describe('Marketplace flow: browse -> listing -> cart -> checkout', () => {
     expect(await screen.findByText('Green Farms')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Go to checkout' }));
 
-    // Checkout: the way to pay is chosen here, cash chosen and bank transfer unavailable.
+    // Checkout: the way to pay is chosen here, cash chosen (the wallets and card are offered only with the gateway).
     expect(await screen.findByText('2 kg × Premium Wheat Seeds')).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Cash on delivery/ }).props.accessibilityState).toMatchObject({ checked: true });
-    expect(screen.getByRole('radio', { name: /^Bank transfer/ }).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.queryByRole('radio', { name: /^JazzCash/ })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Place order' }));
 
     expect(await screen.findByText('Order placed')).toBeTruthy();

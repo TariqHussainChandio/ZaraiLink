@@ -11,6 +11,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary, OfflineFrame, SnackbarProvider, ToastProvider } from './frontend/common/components';
 import { connectQueryManagers, persistOptions, queryClient } from './frontend/hooks/queryClient';
+import { registerProfileLanguageSaver } from './frontend/common/profile';
+import { connectLanguageToProfile, useApplyLanguage } from './frontend/hooks/useLanguage';
 import { linking } from './frontend/navigation/linking';
 import { RootNavigator } from './frontend/navigation/stacks/RootNavigator';
 import { configureGeneratedClient } from './frontend/services/api/client';
@@ -67,11 +69,17 @@ function AppShell() {
 
 // Root component: starts auth and store listeners, then mounts every app-wide provider.
 function App() {
+  // D21: the chosen language drives the text and the layout direction (one restart when the direction changes).
+  useApplyLanguage();
   useEffect(() => {
     const unsubscribe = useAuthStore.getState().initialize();
     const disconnectQueryManagers = connectQueryManagers();
     // The cart is saved on the device; it follows its owner so the next account on the phone starts empty.
     const disconnectCart = connectCartToAuth();
+    // D21: the language follows the person (profiles.preferred_language), and a pick made here is saved to it. The saver
+    // is registered first, so a language picked before sign-in reaches the profile when the profile arrives.
+    const unregisterLanguageSaver = registerProfileLanguageSaver();
+    const disconnectLanguage = connectLanguageToProfile();
     const disconnectFilters = connectMarketplaceToAuth();
     // A guest's "Go to checkout" survives the sign-in that follows, and is forgotten for an account that cannot buy.
     const disconnectCheckoutIntent = connectCheckoutIntentToAuth();
@@ -79,6 +87,8 @@ function App() {
       unsubscribe();
       disconnectQueryManagers();
       disconnectCart();
+      disconnectLanguage();
+      unregisterLanguageSaver();
       disconnectFilters();
       disconnectCheckoutIntent();
     };

@@ -19,6 +19,8 @@ import { RoleScopeProvider, useTheme, type Theme } from '../../theme';
 import { useDiseaseCase } from '../hooks/disease';
 import { confidenceLevel, type ConfidenceLevel, type DiseaseCaseWithPrediction } from '../types/disease';
 import { navigateToConsultExpert } from './expertHandoff';
+import { cropLabel } from '../../common/constants/crops';
+import { useAiText } from '../i18n/translations';
 
 // What the processing screen passes in: the case id and whether the crop matched.
 interface RouteParams {
@@ -29,11 +31,11 @@ interface RouteParams {
 }
 
 // Confidence in words first, the number second: a percentage alone means little in the field, and it is never a
-// success-green badge beside a disease (FA-06).
+// success-green badge beside a disease (FA-06). Text keys in the "ai" namespace, read at render time.
 const CONFIDENCE_WORDS: Record<ConfidenceLevel, { badge: string; sentence: string }> = {
-  high: { badge: 'Very likely', sentence: 'The scan is very sure' },
-  medium: { badge: 'Likely', sentence: 'The scan is fairly sure' },
-  low: { badge: 'Not sure', sentence: 'The scan is not sure' },
+  high: { badge: 'confidence.highBadge', sentence: 'confidence.highSentence' },
+  medium: { badge: 'confidence.mediumBadge', sentence: 'confidence.mediumSentence' },
+  low: { badge: 'confidence.lowBadge', sentence: 'confidence.lowSentence' },
 };
 
 // The style sheet type, passed down to the child components.
@@ -44,6 +46,7 @@ type Styles = ReturnType<typeof makeStyles>;
 // marketplace tap-through can assume a farmer's nav tree.
 // Loads the case and shows the result, a loading skeleton, or an error.
 export function DiseaseResultScreen() {
+  const t = useAiText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { diseaseCaseId, cropMatches, chosenCropName } = useRoute().params as RouteParams;
@@ -62,13 +65,13 @@ export function DiseaseResultScreen() {
     <RoleScopeProvider scope="ai">
       <ScreenState
         query={diseaseCaseQuery}
-        errorTitle="Couldn't load this result"
+        errorTitle={t('result.loadFailed')}
         // A case is one record, never a list: only a missing record counts as empty.
         isEmpty={() => false}
         empty={{
-          title: "Couldn't load this result",
-          description: 'Check your connection and try again.',
-          actionLabel: 'Try again',
+          title: t('result.loadFailed'),
+          description: t('result.loadFailedBody'),
+          actionLabel: t('result.tryAgain'),
           onAction: () => {
             diseaseCaseQuery.refetch();
           },
@@ -90,8 +93,9 @@ export function DiseaseResultScreen() {
 
 /** The loading shape of the result: the photo, the disease name and a few report lines. */
 function ResultSkeleton({ styles }: { styles: Styles }) {
+  const t = useAiText();
   return (
-    <View style={styles.skeleton} accessible accessibilityLabel="Loading your result">
+    <View style={styles.skeleton} accessible accessibilityLabel={t('result.loading')}>
       <Skeleton style={styles.photo} />
       <Skeleton style={styles.skeletonTitle} />
       <Skeleton style={styles.skeletonLine} />
@@ -113,6 +117,7 @@ function ResultContent({
   chosenCropName: string | null;
   styles: Styles;
 }) {
+  const t = useAiText();
   const theme = useTheme();
   const navigation = useNavigation<any>();
   const tabs = useAppTabNavigation();
@@ -128,7 +133,8 @@ function ResultContent({
   const askExpert = () =>
     navigateToConsultExpert(tabs, {
       cropId: diseaseCase.crop_id,
-      cropName: diseaseCase.crop?.name ?? chosenCropName,
+      // The server keeps the crop's English name; the hand-off subject is written in the language shown (D21).
+      cropName: diseaseCase.crop ? cropLabel(diseaseCase.crop.name) : chosenCropName,
       imageUrl,
       predictedDisease: mismatch ? undefined : report?.predicted_disease,
       diseaseCaseId: diseaseCase.id,
@@ -136,7 +142,7 @@ function ResultContent({
 
   const footer = (
     <StickyActionBar>
-      <Button label="Ask an expert" size="lg" onPress={askExpert} />
+      <Button label={t('result.askExpert')} size="lg" onPress={askExpert} />
     </StickyActionBar>
   );
 
@@ -145,13 +151,17 @@ function ResultContent({
       {mismatch ? (
         <Banner
           tone="advisory"
-          title={chosenCropName ? `This does not look like ${chosenCropName.toLowerCase()}` : 'This does not look like the crop you chose'}
+          title={
+            chosenCropName
+              ? t('result.mismatchTitleCrop', { crop: chosenCropName.toLowerCase() })
+              : t('result.mismatchTitle')
+          }
         >
-          The scan reads this photo as a different plant, so it cannot give advice. An expert can look at your photo.
+          {t('result.mismatchBody')}
         </Banner>
       ) : report ? (
         // BR-13: every result carries the advisory disclaimer, worded by the knowledge base, never by the app.
-        <Banner tone="advisory" title="A suggestion, not a diagnosis">
+        <Banner tone="advisory" title={t('result.suggestionTitle')}>
           {report.disclaimer}
         </Banner>
       ) : null}
@@ -162,13 +172,13 @@ function ResultContent({
           style={styles.photo}
           accessible
           accessibilityRole="image"
-          accessibilityLabel="Your leaf photo"
+          accessibilityLabel={t('result.photoLabel')}
           accessibilityIgnoresInvertColors
         />
       ) : (
-        <View style={[styles.photo, styles.photoMissing]} accessible accessibilityLabel="The photo is no longer available">
+        <View style={[styles.photo, styles.photoMissing]} accessible accessibilityLabel={t('result.photoMissing')}>
           <ImageOff size={theme.size.iconMd} color={theme.colors.ink2} />
-          <Text style={styles.meta}>The photo is no longer available</Text>
+          <Text style={styles.meta}>{t('result.photoMissing')}</Text>
         </View>
       )}
 
@@ -176,23 +186,23 @@ function ResultContent({
         <>
           <View style={styles.stack}>
             <Text style={styles.name} accessibilityRole="header">
-              {report.is_healthy ? 'Healthy leaf' : report.disease}
+              {report.is_healthy ? t('result.healthyLeaf') : report.disease}
             </Text>
             <Text style={styles.meta}>{report.crop}</Text>
             {/* Read as words first: "Not sure" means more to a listener than a bare percentage. */}
             <View
               style={styles.inline}
               accessible
-              accessibilityLabel={`${CONFIDENCE_WORDS[level].badge}, ${percent} percent match`}
+              accessibilityLabel={t('result.confidenceSpoken', { badge: t(CONFIDENCE_WORDS[level].badge), percent })}
             >
-              <Badge label={CONFIDENCE_WORDS[level].badge} tone={isLow ? 'warning' : 'info'} icon={CircleAlert} />
-              <Text style={styles.meta}>{`${CONFIDENCE_WORDS[level].sentence}: ${percent}% match`}</Text>
+              <Badge label={t(CONFIDENCE_WORDS[level].badge)} tone={isLow ? 'warning' : 'info'} icon={CircleAlert} />
+              <Text style={styles.meta}>{t('result.confidenceLine', { sentence: t(CONFIDENCE_WORDS[level].sentence), percent })}</Text>
             </View>
             <View
               style={styles.track}
               accessible
               accessibilityRole="progressbar"
-              accessibilityLabel={`${percent} percent match`}
+              accessibilityLabel={t('result.percentSpoken', { percent })}
               accessibilityValue={{ min: 0, max: 100, now: percent }}
             >
               <View style={[styles.fill, { width: `${percent}%` }]} />
@@ -204,14 +214,13 @@ function ResultContent({
               <StatusBadge kind="knowledge" status={report.review_status} size="sm" />
               {/* The badge already says "Pending agronomist review"; the line beside it says what that means for the
                   farmer, so the status is not read twice (A8). */}
-              <Text style={styles.meta}>Draft advice, not yet checked</Text>
+              <Text style={styles.meta}>{t('result.draftAdvice')}</Text>
             </View>
           ) : null}
 
           {isLow ? (
-            <Banner tone="warning" title="Low confidence: ask an expert to check">
-              The app is not sure about this photo. Take another photo in daylight, one leaf filling the frame, or ask an
-              expert. Use the notes below only as a first idea.
+            <Banner tone="warning" title={t('result.lowTitle')}>
+              {t('result.lowBody')}
             </Banner>
           ) : null}
 
@@ -219,24 +228,23 @@ function ResultContent({
             <>
               {/* BR-13: a healthy class is still the AI's estimate from one photo, never an all-clear; the expert
                   action stays visible for it too. */}
-              <Banner tone="info" title="The AI found no sign of disease">
-                This is an estimate from one photo, not a diagnosis. If the plant still looks unwell, ask an expert to
-                check.
+              <Banner tone="info" title={t('result.healthyTitle')}>
+                {t('result.healthyBody')}
               </Banner>
-              <ReportList title="Preventive care" items={report.precautions} styles={styles} />
+              <ReportList title={t('result.preventiveCare')} items={report.precautions} styles={styles} />
             </>
           ) : (
             <>
-              <ReportList title="Symptoms" items={report.symptoms} styles={styles} />
-              <ReportList title="What to do now" items={report.treatment} styles={styles} />
-              <ReportList title="Precautions" items={report.precautions} styles={styles} />
+              <ReportList title={t('result.symptoms')} items={report.symptoms} styles={styles} />
+              <ReportList title={t('result.treatment')} items={report.treatment} styles={styles} />
+              <ReportList title={t('result.precautions')} items={report.precautions} styles={styles} />
             </>
           )}
 
           {report.advisory ? (
             <View style={styles.section}>
               <Text style={styles.heading} accessibilityRole="header">
-                Advisory
+                {t('result.advisory')}
               </Text>
               <Text style={styles.body}>{report.advisory}</Text>
             </View>
@@ -247,12 +255,12 @@ function ResultContent({
       {!report && !mismatch ? (
         <Text style={styles.body}>
           {diseaseCase.status === 'failed'
-            ? 'This photo could not be analysed. An expert can still look at it.'
-            : 'No prediction is available for this case.'}
+            ? t('result.failed')
+            : t('result.noPrediction')}
         </Text>
       ) : null}
 
-      <Button label="Scan another plant" variant="quiet" onPress={() => navigation.navigate(HOME_ROUTES.DiseaseAdvisory)} />
+      <Button label={t('result.scanAnother')} variant="quiet" onPress={() => navigation.navigate(HOME_ROUTES.DiseaseAdvisory)} />
     </ScreenScaffold>
   );
 }

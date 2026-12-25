@@ -3,6 +3,7 @@ import type { PickedPhoto } from '../../utils/photoPicker';
 import { extensionFromMimeType } from '../../utils/mimeExtension';
 import { supabase } from '../../services/supabase/client';
 import { apiFetch } from '../../services/api/client';
+import { aiText } from '../i18n/translations';
 import type { DiseaseCase, DiseaseCaseWithPrediction, DiseasePredictResult, SupportedCrop } from '../types/disease';
 
 /**
@@ -12,7 +13,7 @@ import type { DiseaseCase, DiseaseCaseWithPrediction, DiseasePredictResult, Supp
  * path is what `createDiseaseCase` sends on; there is nothing else to do with it client-side.
  */
 export async function uploadDiseaseImage(userId: string, image: PickedPhoto): Promise<string> {
-  if (!image.uri) throw new Error('No image selected');
+  if (!image.uri) throw new Error(aiText('upload.noImage'));
 
   const extension = extensionFromMimeType(image.mimeType);
   const path = `${userId}/${Date.now()}-${Math.round(Math.random() * 1e6)}.${extension}`;

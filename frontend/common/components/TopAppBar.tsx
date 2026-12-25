@@ -1,10 +1,12 @@
 // The app bar at the top of screens, and its icon buttons with badges.
-import { ArrowLeft, Warehouse, type LucideIcon } from 'lucide-react-native';
+import { Warehouse, type LucideIcon } from 'lucide-react-native';
 import React, { createContext, useContext, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useInsets } from '../../hooks/useInsets';
 import { useStatusBarStyle } from '../../hooks/useStatusBarStyle';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
+import { BackIcon } from './directionalIcons';
 
 export interface AppBarAction {
   icon: LucideIcon;
@@ -38,24 +40,24 @@ export interface TopAppBarProps {
   centered?: boolean;
 }
 
-// Spoken text for an unread count.
-const unread = (count: number) => `${count} unread`;
-
 /** The colour of icon buttons drawn on a coloured bar. The app bar is olive (D20), so the actions the navigators hand it
  * (the bell, the cart, the profile button) take the bar's `onAppBar` from here instead of each passing a colour. */
 const BarTint = createContext<{ icon: string; ripple: string } | null>(null);
 
 /** A 48 dp icon button with a spoken label, and the amber count badge when `count` is set. `color` is for the rare dark
  * ground (the photo viewer); everywhere else the icon is `ink`. */
-export function IconButton({ icon: Icon, label, onPress, count, countLabel = unread, color }: AppBarAction & { color?: string }) {
+export function IconButton({ icon: Icon, label, onPress, count, countLabel, color }: AppBarAction & { color?: string }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const tint = useContext(BarTint);
+  const t = useCommonText();
+  // Spoken text for the count: unread by default.
+  const spokenCount = (n: number) => (countLabel ? countLabel(n) : t('appBar.unread', { count: n }));
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={count ? `${label}, ${countLabel(count)}` : label}
+      accessibilityLabel={count ? `${label}, ${spokenCount(count)}` : label}
       // A round disc of ripple, as wide as the target: it spills past the icon but not past the 48 dp square.
       android_ripple={{ color: tint?.ripple ?? theme.colors.ripple, borderless: true, radius: theme.size.touchMin / 2 }}
       style={styles.iconButton}
@@ -77,6 +79,7 @@ export function TopAppBar({ title, subtitle, onBack, actions = [], right, left, 
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const insets = useInsets();
+  const t = useCommonText();
   const large = variant === 'large' && !centered;
   const inventory = variant === 'inventory';
   // Icon and ripple colours for buttons on this bar.
@@ -92,7 +95,7 @@ export function TopAppBar({ title, subtitle, onBack, actions = [], right, left, 
       <BarTint.Provider value={tint}>
         <View style={[inventory ? styles.inventoryBar : styles.bar, { paddingTop: insets.top }]}>
           <View style={styles.row}>
-            {onBack ? <IconButton icon={ArrowLeft} label="Back" onPress={onBack} /> : (left ?? <View style={styles.inset} />)}
+            {onBack ? <IconButton icon={BackIcon} label={t('appBar.back')} onPress={onBack} /> : (left ?? <View style={styles.inset} />)}
             {inventory ? (
               <View style={styles.system} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                 <Warehouse color={theme.colors.onAccent} size={theme.size.iconMd} />
@@ -105,13 +108,13 @@ export function TopAppBar({ title, subtitle, onBack, actions = [], right, left, 
                   numberOfLines={1}
                   accessibilityRole="header"
                 >
-                  {title}
+                  {theme.fitText(title)}
                 </Text>
               )}
               {/* A home or Account bar (D20) names the person, with their role on the line beneath. */}
               {!large && subtitle ? (
                 <Text style={inventory ? styles.inventorySubtitle : styles.subtitle} numberOfLines={1}>
-                  {subtitle}
+                  {theme.fitText(subtitle)}
                 </Text>
               ) : null}
             </View>
@@ -123,9 +126,9 @@ export function TopAppBar({ title, subtitle, onBack, actions = [], right, left, 
           {large ? (
             <View style={styles.largeTitle}>
               <Text style={styles.headline} accessibilityRole="header">
-                {title}
+                {theme.fitText(title)}
               </Text>
-              {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+              {subtitle ? <Text style={styles.subtitle}>{theme.fitText(subtitle)}</Text> : null}
             </View>
           ) : null}
         </View>

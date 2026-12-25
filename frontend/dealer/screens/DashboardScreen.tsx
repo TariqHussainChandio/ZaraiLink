@@ -17,9 +17,10 @@ import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { formatRs } from '../../utils/money';
 import { useNameTitle } from '../../hooks/useNameTitle';
+import { useDealerText } from '../i18n/translations';
 
-// A count with its word, such as "1 order" or "3 orders".
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-PK')} ${n === 1 ? one : many}`;
+// A count as the dealer reads it, Western digits with separators ("1,250"), in English and in Urdu (D21).
+const count = (n: number) => n.toLocaleString('en-PK');
 
 /**
  * The dealer's home is their marketplace shop (D20), and only that: the shop's figures and best sellers, and the way to
@@ -30,6 +31,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en
 export function DealerDashboardScreen() {
   // D20: the app bar names whose account this is.
   useNameTitle();
+  const t = useDealerText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
@@ -78,50 +80,60 @@ export function DealerDashboardScreen() {
   return (
     <ScreenScaffold onRefresh={refresh} refreshing={sales.isRefetching || stats.isRefetching}>
       {waiting ? (
-        <Banner tone="offline" title="Waiting for connection">
-          Your figures load by themselves as soon as you are back online.
+        <Banner tone="offline" title={t('dashboard.waitingTitle')}>
+          {t('dashboard.waitingBody')}
         </Banner>
       ) : null}
       {sales.isError ? (
-        <Banner tone="danger" title="Couldn't load your orders" actionLabel="Try again" onAction={() => refetchSales()}>
+        <Banner tone="danger" title={t('dashboard.ordersError')} actionLabel={t('dashboard.tryAgain')} onAction={() => refetchSales()}>
           {errorMessage(sales.error)}
         </Banner>
       ) : null}
       {stats.isError ? (
-        <Banner tone="danger" title="Couldn't load your shop figures" actionLabel="Try again" onAction={() => refetchStats()}>
+        <Banner tone="danger" title={t('dashboard.statsError')} actionLabel={t('dashboard.tryAgain')} onAction={() => refetchStats()}>
           {errorMessage(stats.error)}
         </Banner>
       ) : null}
       {applicationLoaded && !business ? (
-        <Banner tone="info" title="Add your business details" actionLabel="Add details" onAction={() => navigation.navigate(HOME_ROUTES.BusinessDetails)}>
-          Your business name, type, registration number and address.
+        <Banner
+          tone="info"
+          title={t('dashboard.addDetailsTitle')}
+          actionLabel={t('dashboard.addDetails')}
+          onAction={() => navigation.navigate(HOME_ROUTES.BusinessDetails)}
+        >
+          {t('dashboard.addDetailsBody')}
         </Banner>
       ) : null}
 
       {/* The shop at a glance: every figure opens what it counts. */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          Your shop
+          {t('dashboard.yourShop')}
         </Text>
         <View style={styles.tiles}>
-          <StatTile label="Total sales" value={figures ? formatRs(figures.totalSales) : null} note="Completed orders" onPress={analytics} />
-          <StatTile label="Orders" value={figures ? figures.totalOrders : null} note="Received, any status" onPress={allOrders} />
+          <StatTile
+            label={t('dashboard.totalSales')}
+            value={figures ? formatRs(figures.totalSales) : null}
+            note={t('dashboard.completedOrdersNote')}
+            onPress={analytics}
+          />
+          <StatTile label={t('dashboard.orders')} value={figures ? figures.totalOrders : null} note={t('dashboard.ordersNote')} onPress={allOrders} />
         </View>
         <View style={styles.tiles}>
-          <StatTile label="To confirm" value={figures ? figures.pendingOrders : null} note="New orders" onPress={allOrders} />
-          <StatTile label="To dispatch" value={figures ? figures.readyToDispatch : null} note="Orders ready" onPress={allOrders} />
+          <StatTile label={t('dashboard.toConfirm')} value={figures ? figures.pendingOrders : null} note={t('dashboard.newOrdersNote')} onPress={allOrders} />
+          <StatTile label={t('dashboard.toDispatch')} value={figures ? figures.readyToDispatch : null} note={t('dashboard.readyNote')} onPress={allOrders} />
         </View>
         <View style={styles.tiles}>
           <StatTile
-            label="Listings"
+            label={t('dashboard.listings')}
             value={figures ? figures.activeListings : null}
-            note="For sale now"
+            note={t('dashboard.listingsNote')}
             onPress={() => navigation.navigate(HOME_ROUTES.MyListings)}
           />
           <StatTile
-            label="This month"
+            label={t('dashboard.thisMonth')}
             value={monthSales ? formatRs(monthSales.total) : null}
-            note={monthSales ? plural(monthSales.count, 'completed order', 'completed orders') : undefined}
+            note={monthSales ? t('dashboard.completedOrders', { count: monthSales.count, n: count(monthSales.count) }) : undefined}
             onPress={analytics}
           />
         </View>
@@ -130,14 +142,14 @@ export function DealerDashboardScreen() {
       {bestSellers.length > 0 ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle} accessibilityRole="header">
-            Best sellers
+            {t('dashboard.bestSellers')}
           </Text>
           <ListGroup>
             {bestSellers.map(item => (
               <ListRow
                 key={item.listingId}
                 title={item.title}
-                meta={`${plural(item.unitsSold, 'unit', 'units')} sold · ${formatRs(item.revenue)}`}
+                meta={t('dashboard.unitsSold', { count: item.unitsSold, n: count(item.unitsSold), revenue: formatRs(item.revenue) })}
                 leading={<ListRowIcon icon={TrendingUp} />}
                 onPress={analytics}
               />
@@ -147,15 +159,19 @@ export function DealerDashboardScreen() {
       ) : null}
 
       <Button
-        label="New listing"
+        label={t('dashboard.newListing')}
         icon={Plus}
         size="lg"
         onPress={() => navigateInTab(tabs, APP_TABS.Marketplace, MARKETPLACE_ROUTES.CreateListing)}
       />
       <ListGroup>
-        <ListRow title="My listings" leading={<ListRowIcon icon={Tag} />} onPress={() => navigation.navigate(HOME_ROUTES.MyListings)} />
-        <ListRow title="Shop analytics" leading={<ListRowIcon icon={ChartColumn} />} onPress={analytics} />
-        <ListRow title="Business details" leading={<ListRowIcon icon={Store} />} onPress={() => navigation.navigate(HOME_ROUTES.BusinessDetails)} />
+        <ListRow title={t('dashboard.myListings')} leading={<ListRowIcon icon={Tag} />} onPress={() => navigation.navigate(HOME_ROUTES.MyListings)} />
+        <ListRow title={t('dashboard.shopAnalytics')} leading={<ListRowIcon icon={ChartColumn} />} onPress={analytics} />
+        <ListRow
+          title={t('dashboard.businessDetails')}
+          leading={<ListRowIcon icon={Store} />}
+          onPress={() => navigation.navigate(HOME_ROUTES.BusinessDetails)}
+        />
       </ListGroup>
     </ScreenScaffold>
   );

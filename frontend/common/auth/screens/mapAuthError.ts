@@ -1,8 +1,9 @@
 // Turns Supabase auth errors into plain messages the user can act on.
 import { AuthError } from '@supabase/supabase-js';
 import { ERROR_CODE_MESSAGES, errorMessage } from '../../../utils/errorMessage';
+import { authText } from '../i18n/translations';
 
-const RATE_LIMITED = 'Too many attempts. Wait a moment before trying again.';
+// Each message is read when the error is mapped, so it comes in the language the app shows then (D21).
 
 /** A request that never reached Supabase has no error code, so every mapper below would fall back to "Failed to sign in".
  * That says nothing about the cause or the fix; a lost connection is named instead. */
@@ -32,27 +33,27 @@ export function mapPasswordFlowErrorMessage(error: unknown, fallbackMessage: str
 
   switch (code) {
     case 'invalid_credentials':
-      return 'Incorrect email or password.';
+      return authText('errors.wrongPassword');
     case 'email_not_confirmed':
     case 'phone_not_confirmed':
-      return 'Confirm your email first. Enter the code that was emailed to you.';
+      return authText('errors.confirmEmailFirst');
     case 'user_already_exists':
     case 'email_exists':
     case 'phone_exists':
-      return 'An account with these details already exists. Try signing in.';
+      return authText('errors.accountExists');
     case 'weak_password':
-      return 'That password is too weak. Use at least 8 characters, with letters and numbers.';
+      return authText('errors.weakPassword');
     case 'same_password':
-      return 'Choose a password different from your current one.';
+      return authText('errors.samePassword');
     // A3a: a password change confirmed with the emailed code (secure_password_change).
     case 'reauthentication_not_valid':
-      return 'That code is wrong or has expired. Send a new one and try again.';
+      return authText('errors.reauthCodeWrong');
     case 'reauthentication_needed':
-      return 'Confirm it is you with the code we email you.';
+      return authText('errors.reauthNeeded');
     case 'over_email_send_rate_limit':
     case 'over_sms_send_rate_limit':
     case 'over_request_rate_limit':
-      return RATE_LIMITED;
+      return authText('errors.rateLimited');
     default:
       return fallbackMessage;
   }
@@ -68,9 +69,9 @@ export function mapMfaErrorMessage(error: unknown, fallbackMessage: string): str
     case 'mfa_verification_failed':
     case 'mfa_challenge_expired':
     case 'mfa_verification_rejected':
-      return "That code isn't right. Check your app and try again.";
+      return authText('errors.mfaCodeWrong');
     case 'over_request_rate_limit':
-      return RATE_LIMITED;
+      return authText('errors.rateLimited');
     default:
       return fallbackMessage;
   }
@@ -87,13 +88,13 @@ export function mapAuthErrorMessage(error: unknown, fallbackMessage: string): st
 
   switch (code) {
     case 'otp_expired':
-      return 'This code has expired. Ask for a new one.';
+      return authText('errors.otpExpired');
     case 'invalid_credentials':
-      return 'That code is not right. Check it, or ask for a new one.';
+      return authText('errors.otpWrong');
     case 'over_email_send_rate_limit':
     case 'over_sms_send_rate_limit':
     case 'over_request_rate_limit':
-      return RATE_LIMITED;
+      return authText('errors.rateLimited');
     default:
       return fallbackMessage;
   }

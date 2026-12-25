@@ -1,15 +1,16 @@
 // Builds the chat screen rows: day separators, sent messages and messages still sending.
 import { formatDay } from '../../../utils/dates';
+import type { MessagingText } from '../i18n/translations';
 import type { Message, OutgoingMessage } from '../types/messaging';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** What a day separator says: "Today", "Yesterday", otherwise "8 Nov" ("8 Nov 2025" for another year). The days are
  * compared the way a person sees them on the wall, in the phone's own zone. */
-export function dayLabel(value: string, now: Date = new Date()): string {
+export function dayLabel(value: string, t: MessagingText, now: Date = new Date()): string {
   const label = formatDay(value, { now });
-  if (label === formatDay(now, { now })) return 'Today';
-  if (label === formatDay(new Date(now.getTime() - DAY_MS), { now })) return 'Yesterday';
+  if (label === formatDay(now, { now })) return t('days.today');
+  if (label === formatDay(new Date(now.getTime() - DAY_MS), { now })) return t('days.yesterday');
   return label;
 }
 
@@ -40,7 +41,13 @@ export function isDelivered(item: OutgoingMessage, messages: Message[], userId: 
 
 /** The rows of the chat, oldest first: a day separator wherever the day changes, then each message, then the ones still
  * being sent. A pending photo is drawn from the file on the phone, so its "attachment" is that file's own uri. */
-export function buildChatRows(messages: Message[], outgoing: OutgoingMessage[], userId: string | undefined, now: Date = new Date()): ChatRow[] {
+export function buildChatRows(
+  messages: Message[],
+  outgoing: OutgoingMessage[],
+  userId: string | undefined,
+  t: MessagingText,
+  now: Date = new Date(),
+): ChatRow[] {
   const pending = outgoing
     .filter(item => !userId || !isDelivered(item, messages, userId))
     .map(
@@ -65,7 +72,7 @@ export function buildChatRows(messages: Message[], outgoing: OutgoingMessage[], 
   const rows: ChatRow[] = [];
   let lastLabel: string | null = null;
   for (const row of [...sent, ...pending]) {
-    const label = dayLabel(row.message.created_at, now);
+    const label = dayLabel(row.message.created_at, t, now);
     if (label !== lastLabel) {
       rows.push({ kind: 'day', key: `day-${rows.length}-${label}`, label });
       lastLabel = label;

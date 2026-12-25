@@ -28,7 +28,7 @@ export function Price({ amount, unit, size = 'lg' }: PriceProps) {
         <Text style={{ fontSize: Math.round(figure.fontSize * theme.components.price.currencyScale) }}>Rs </Text>
         {formatAmount(amount)}
       </Text>
-      <Text style={styles.unit}>{unit}</Text>
+      <Text style={styles.unit}>{theme.fitText(unit)}</Text>
     </View>
   );
 }

@@ -42,6 +42,7 @@ const profile = (overrides: Partial<Profile> = {}): Profile => ({
   village: null,
   street: null,
   is_suspended: false,
+  preferred_language: 'en',
   account_status: 'approved',
   account_status_reason: null,
   account_status_changed_at: null,

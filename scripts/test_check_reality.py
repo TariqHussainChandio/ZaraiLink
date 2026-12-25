@@ -7,6 +7,7 @@ and runs the real gate against it. The project tree is never touched, so these r
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -809,3 +810,198 @@ def test_a_baseline_entry_for_a_missing_file_fails(repo):
     result = gate(repo)
     assert result.returncode == 1
     assert "[baseline] lint-disable: frontend/a.ts no longer exists" in result.stderr
+
+
+# ------------------------------------------------------------------ Urdu text (plan C, phase C4)
+
+
+def locales(repo: Path, folder: str, en: dict, ur: dict | None, *, shared: str | None = None) -> None:
+    """A namespace's pair: `<folder>/i18n/{en,ur}.json`, or `<folder>/<shared>.{en,ur}.json` for the shared one."""
+    for lang, data in (("en", en), ("ur", ur)):
+        if data is not None:
+            rel = f"{folder}/{shared}.{lang}.json" if shared else f"{folder}/i18n/{lang}.json"
+            write(repo, rel, json.dumps(data, ensure_ascii=False, indent=2))
+
+
+EN_TEXT = {
+    "cart": {"title": "Cart", "items_one": "{{count}} item", "items_other": "{{count}} items"},
+    "greeting": "Hello {{name}}",
+}
+UR_TEXT = {
+    "cart": {"title": "ٹوکری", "items_one": "{{count}} چیز", "items_other": "{{count}} چیزیں"},
+    "greeting": "السلام علیکم {{ name }}",
+}
+
+
+def test_matching_urdu_text_passes(repo):
+    write(repo, "frontend/a.ts", "export const a = 1;\n")
+    locales(repo, "frontend/common/orders", EN_TEXT, UR_TEXT)
+    locales(repo, "frontend/config/locales", EN_TEXT, UR_TEXT, shared="common")
+    result = gate(repo)
+    assert result.returncode == 0, result.stderr
+    assert "urdu-text" in result.stdout
+
+
+URDU_FAULTS = [
+    # A key the translators forgot, nested or a plural form: i18next would show the English silently.
+    (lambda ur: ur["cart"].pop("title"), "missing key 'cart.title'"),
+    (lambda ur: ur["cart"].pop("items_one"), "missing key 'cart.items_one'"),
+    # A key English does not have: a typo, or text renamed in en.json only.
+    (lambda ur: ur.update(farewell="خدا حافظ"), "key 'farewell' is not in en.json"),
+    (lambda ur: ur["cart"].update(title=""), "'cart.title' has no Urdu text"),
+    (lambda ur: ur["cart"].update(title="   "), "'cart.title' has no Urdu text"),
+    (lambda ur: ur["cart"].update(title=["ٹوکری"]), "'cart.title' has no Urdu text"),
+    # A renamed or dropped placeholder shows the raw {{...}} or loses the value.
+    (
+        lambda ur: ur.update(greeting="السلام علیکم {{naam}}"),
+        "'greeting' placeholders ['naam'] differ from en ['name']",
+    ),
+    (lambda ur: ur.update(greeting="السلام علیکم"), "'greeting' placeholders [] differ from en ['name']"),
+]
+
+
+@pytest.mark.parametrize(("break_it", "message"), URDU_FAULTS)
+def test_a_gap_in_the_urdu_text_fails(repo, break_it, message):
+    write(repo, "frontend/a.ts", "export const a = 1;\n")
+    ur = json.loads(json.dumps(UR_TEXT))
+    break_it(ur)
+    locales(repo, "frontend/farmer", EN_TEXT, ur)
+    result = gate(repo)
+    assert result.returncode == 1
+    assert "[urdu-text]" in result.stderr
+    assert message in result.stderr
+    assert "frontend/farmer/i18n/ur.json" in result.stderr
+
+
+def test_the_shared_namespace_is_checked_too(repo):
+    write(repo, "frontend/a.ts", "export const a = 1;\n")
+    ur = json.loads(json.dumps(UR_TEXT))
+    del ur["greeting"]
+    locales(repo, "frontend/config/locales", EN_TEXT, ur, shared="common")
+    result = gate(repo)
+    assert result.returncode == 1
+    assert "frontend/config/locales/common.ur.json:1: missing key 'greeting'" in result.stderr
+
+
+def test_a_namespace_without_its_urdu_file_fails(repo):
+    write(repo, "frontend/a.ts", "export const a = 1;\n")
+    locales(repo, "frontend/inventory", EN_TEXT, None)
+    result = gate(repo)
+    assert result.returncode == 1
+    assert "frontend/inventory/i18n: no ur file next to it" in result.stderr
+
+
+def test_unreadable_urdu_json_fails(repo):
+    write(repo, "frontend/a.ts", "export const a = 1;\n")
+    locales(repo, "frontend/buyer", EN_TEXT, UR_TEXT)
+    write(repo, "frontend/buyer/i18n/ur.json", '{"cart": {"title": "ٹوکری",}}')
+    result = gate(repo)
+    assert result.returncode == 1
+    assert "frontend/buyer/i18n/ur.json:1: not valid JSON" in result.stderr
+
+
+def test_urdu_text_has_no_baseline_to_hide_behind(repo):
+    write(repo, "frontend/a.ts", "export const a = 1;\n")
+    locales(repo, "frontend/expert", EN_TEXT, {"cart": UR_TEXT["cart"]})
+    result = gate(repo, "--init")
+    assert result.returncode == 1
+    assert not (repo / "scripts" / "reality-baseline.json").exists()
+
+
+def test_pre_commit_mode_checks_the_urdu_text_when_a_translation_file_is_staged(repo):
+    write(repo, "frontend/a.ts", "export const a = 1;\n")
+    locales(repo, "frontend/dealer", EN_TEXT, {"cart": UR_TEXT["cart"]})
+    assert gate(repo, "--files", "frontend/a.ts").returncode == 0
+    result = gate(repo, "--files", "frontend/dealer/i18n/ur.json")
+    assert result.returncode == 1
+    assert "missing key 'greeting'" in result.stderr
+
+
+# ------------------------------------------------------------------ hard-coded English in JSX (plan C, phase C4)
+
+REAL_ROOT = SCRIPT.parent.parent
+I18N_CONFIG = SCRIPT.with_name("eslint-i18n.config.js")
+ESLINT_READY = (REAL_ROOT / "node_modules" / "eslint-plugin-i18next").is_dir() and I18N_CONFIG.is_file()
+needs_eslint = pytest.mark.skipif(not ESLINT_READY, reason="node_modules with eslint-plugin-i18next is not installed")
+
+
+@pytest.fixture
+def js_repo(repo: Path):
+    """The throwaway repository with the project's node_modules linked in, so the gate runs the real ESLint."""
+    shutil.copy(I18N_CONFIG, repo / "scripts" / I18N_CONFIG.name)
+    link = repo / "node_modules"
+    if sys.platform == "win32":
+        import _winapi  # a directory junction needs no administrator rights, unlike a symlink
+
+        _winapi.CreateJunction(str(REAL_ROOT / "node_modules"), str(link))
+    else:
+        link.symlink_to(REAL_ROOT / "node_modules", target_is_directory=True)
+    write(repo, "package.json", '{"name": "gate-test", "private": true}\n')
+    yield repo
+    # Remove only the link, never the project's node_modules behind it.
+    if sys.platform == "win32":
+        os.rmdir(link)
+    else:
+        link.unlink()
+
+
+def jsx(text: str) -> str:
+    # A PascalCase name: the plugin takes an all-caps variable (`const A`) for a constant and skips its text.
+    return f"import {{ Text }} from 'react-native';\nexport const Banner = () => <Text>{text}</Text>;\n"
+
+
+TRANSLATED = "const t = (k: string) => k;\n" + jsx("{t('cart.title')}")
+
+
+@needs_eslint
+def test_a_new_english_literal_in_a_screen_fails_the_ratchet(js_repo):
+    write(js_repo, "frontend/common/orders/screens/CartScreen.tsx", TRANSLATED)
+    write(js_repo, "frontend/common/components/Brand.tsx", jsx("ZaraiLink"))
+    assert gate(js_repo, "--init", "--tools", "i18n-literals").returncode == 0
+    recorded = baseline(js_repo)["tools"]["i18n-literals"]
+    assert recorded == {"i18next/no-literal-string:frontend/common/components/Brand.tsx": 1}
+    assert gate(js_repo, "--tools", "i18n-literals").returncode == 0
+
+    write(js_repo, "frontend/common/orders/screens/CartScreen.tsx", jsx("Your cart is empty"))
+    result = gate(js_repo, "--tools", "i18n-literals")
+    assert result.returncode == 1
+    key = "i18next/no-literal-string:frontend/common/orders/screens/CartScreen.tsx"
+    assert f"'{key}': 1 now, 0 allowed" in result.stderr
+
+
+@needs_eslint
+def test_a_disable_comment_cannot_hide_a_literal(js_repo):
+    write(js_repo, "frontend/farmer/screens/A.tsx", TRANSLATED)
+    assert gate(js_repo, "--init", "--tools", "i18n-literals").returncode == 0
+    write(
+        js_repo,
+        "frontend/farmer/screens/A.tsx",
+        "// eslint-disable-next-line i18next/no-literal-string\n" + jsx("Sell your crop"),
+    )
+    result = gate(js_repo, "--tools", "i18n-literals")
+    assert result.returncode == 1
+    assert "frontend/farmer/screens/A.tsx" in result.stderr
+
+
+@needs_eslint
+def test_admin_screens_and_tests_are_outside_the_literal_ratchet(js_repo):
+    write(js_repo, "frontend/common/orders/screens/CartScreen.tsx", TRANSLATED)
+    write(js_repo, "frontend/admin/screens/A.tsx", jsx("Approve dealer"))  # frozen and untranslated by decision
+    write(js_repo, "frontend/farmer/screens/A.test.tsx", jsx("Approve dealer"))
+    write(js_repo, "frontend/farmer/__tests__/B.tsx", jsx("Approve dealer"))
+    assert gate(js_repo, "--init", "--tools", "i18n-literals").returncode == 0
+    assert baseline(js_repo)["tools"]["i18n-literals"] == {}
+
+
+@needs_eslint
+def test_a_new_tool_records_its_debt_only_when_asked(js_repo):
+    write(js_repo, "frontend/farmer/screens/A.tsx", TRANSLATED)
+    assert gate(js_repo, "--init").returncode == 0  # a baseline from before the tool existed
+    write(js_repo, "frontend/farmer/screens/B.tsx", jsx("Rs "))
+    assert gate(js_repo, "--update-baseline", "--tools", "i18n-literals").returncode == 1
+    assert gate(js_repo, "--update-baseline", "--adopt-new-rules", "--tools", "i18n-literals").returncode == 0
+    recorded = baseline(js_repo)["tools"]["i18n-literals"]
+    assert recorded == {"i18next/no-literal-string:frontend/farmer/screens/B.tsx": 1}
+    # Once the tool has a baseline, adopting again forgives nothing.
+    write(js_repo, "frontend/farmer/screens/C.tsx", jsx("Sold out"))
+    assert gate(js_repo, "--update-baseline", "--adopt-new-rules", "--tools", "i18n-literals").returncode == 1

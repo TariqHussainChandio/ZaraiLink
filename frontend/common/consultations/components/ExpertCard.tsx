@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Avatar, Card } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ExpertWithProfile } from '../../../expert';
 import { SPECIALIZATION_LABELS } from '../../constants/labels';
 
@@ -10,8 +11,9 @@ import { SPECIALIZATION_LABELS } from '../../constants/labels';
 export function ExpertCard({ expert, onPress }: { expert: ExpertWithProfile; onPress: () => void }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const specializations = expert.expert_specializations.map(s => SPECIALIZATION_LABELS[s.specialization]);
-  const name = expert.profile?.full_name || 'Expert';
+  const name = expert.profile?.full_name || t('shared.expert');
   const label = [name, expert.degree, specializations.join(', ')].filter(Boolean).join('. ');
 
   return (
@@ -20,7 +22,7 @@ export function ExpertCard({ expert, onPress }: { expert: ExpertWithProfile; onP
       activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="Opens the expert's profile"
+      accessibilityHint={t('expertCard.hint')}
     >
       <Card style={styles.card}>
         <View style={styles.row}>

@@ -1,6 +1,8 @@
 import React from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
+import { i18n } from '../../../config/i18n';
+import { statusMeta } from '../../constants/status';
 import { NotificationListScreen } from './NotificationListScreen';
 import { fetchNotifications, markAllRead, markRead } from '../services/notificationsService';
 import { useAuthStore } from '../../../state/authStore';
@@ -195,5 +197,33 @@ describe('NotificationListScreen', () => {
     await screen.findByText('Order status updated: Confirmed');
 
     expect(screen.queryByText('Mark all as read')).toBeNull();
+  });
+});
+
+// D21: the screen in Urdu, with the notification's words written from its type and payload.
+describe('NotificationListScreen in Urdu', () => {
+  beforeEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('ur');
+    });
+  });
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+  });
+
+  it('shows the day heading, the action and the notification in Urdu', async () => {
+    mockFetchNotifications.mockResolvedValue([notification({ payload: { order_id: 'order-1', status: 'dispatched' } })]);
+    await renderWithQuery(<NotificationListScreen />);
+    expect(await screen.findByText(`آرڈر کی صورتحال بدل گئی: ${statusMeta('order', 'dispatched').label}`)).toBeTruthy();
+    expect(screen.getByText('آج')).toBeTruthy();
+    expect(screen.getByText('سب کو پڑھا ہوا کریں')).toBeTruthy();
+  });
+
+  it('shows the empty state in Urdu', async () => {
+    mockFetchNotifications.mockResolvedValue([]);
+    await renderWithQuery(<NotificationListScreen />);
+    expect(await screen.findByText('ابھی کوئی اطلاع نہیں')).toBeTruthy();
   });
 });

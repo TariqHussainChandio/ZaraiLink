@@ -1,8 +1,8 @@
 """Marketplace request and response shapes."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator, StringConstraints
 
 from app.common.schemas import Location
 
@@ -12,16 +12,33 @@ ListingStatus = Literal["active", "inactive", "sold"]
 Availability = Literal["in_stock", "low_stock", "out_of_stock", "unknown"]
 
 
-# Body for creating a category.
+def _blank_is_none(value: object) -> object:
+    """An empty or all-space Urdu name means "no Urdu name": the admin cleared the field, and the reads then fall back
+    to English (D21). The database would refuse the blank text itself (categories_name_ur_check)."""
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+# The Urdu category name (D21), the same bounds as the database check
+# `char_length(btrim(name_ur)) between 1 and 120` (20261126080000_urdu_localization.sql): trimmed, at most 120
+# characters, and blank stored as null.
+UrduName = Annotated[
+    Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None,
+    BeforeValidator(_blank_is_none),
+]
+
+
+# Body for creating a category. The admin writes the English and the Urdu name side by side (D21 amendment).
 class CategoryInput(BaseModel):
     name: str
+    name_ur: UrduName = None
     slug: str
     icon: str | None = None
 
 
-# Body for editing a category; every field is optional.
+# Body for editing a category; every field is optional. `name_ur: null` (or blank) clears the Urdu name.
 class CategoryUpdateInput(BaseModel):
     name: str | None = None
+    name_ur: UrduName = None
     slug: str | None = None
     icon: str | None = None
 
@@ -86,6 +103,14 @@ class Category(BaseModel):
     slug: str
     icon: str | None = None
     created_at: str
+
+
+class AdminCategory(Category):
+    """A category as the admin's edit form reads it (D21 amendment): both names untranslated, side by side, so the
+    Rename field is never filled from a translated read. Admin routes only; public reads keep `Category`, with no
+    `name_ur`."""
+
+    name_ur: str | None = None
 
 
 # A short category reference shown with a listing.

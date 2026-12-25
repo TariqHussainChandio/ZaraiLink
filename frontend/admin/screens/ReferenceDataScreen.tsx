@@ -1,61 +1,54 @@
-// Admin: manage reference lists (currencies and units).
+// Admin: manage reference lists (currencies and units), each name in English and in Urdu (D21).
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Banner, Button, ChipRow, ListGroup, ListRow, QueryState, ScreenScaffold, Sheet, StickyActionBar, TextField } from '../../common/components';
 import { useDeleteRefDataRow, useRefDataRows, useSaveRefDataRow, type RefDataTable } from '../../common/reference-data';
 import { errorMessage } from '../../utils/errorMessage';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
+import { UrduTextField } from '../components/UrduTextField';
+import { useAdminText } from '../i18n/translations';
 
 type Row = Record<string, unknown> & { id: string };
 
 interface FieldConfig {
   key: string;
-  label: string;
-  placeholder: string;
+  /** Set for the Urdu column of a bilingual row (D21): optional, typed right to left, sent as null when empty. */
+  urdu?: boolean;
 }
 
 interface TableConfig {
-  /** The list's name, plural: "Currencies". */
-  plural: string;
-  /** One entry, lower case, for sentences: "currency". */
-  singular: string;
   fields: FieldConfig[];
   renderLabel: (row: Row) => string;
   renderSubtitle?: (row: Row) => string;
 }
 
-// Written out in full: "Currencies".slice(0, -1) read "Currencie" (AD-15).
+// The API's limit on an Urdu name (reference-data UrduName, backend/app/common/reference_data/schemas.py).
+const MAX_URDU = 120;
+
+// A field's label and placeholder are keys under referenceData.<table>.field.<key>; each table's sentences have their own
+// keys too, since "a currency" and "a unit" are not built from one word in Urdu (AD-15: never sliced from a plural).
 const TABLES: Record<RefDataTable, TableConfig> = {
   currencies: {
-    plural: 'Currencies',
-    singular: 'currency',
-    fields: [
-      { key: 'code', label: 'Code', placeholder: 'PKR' },
-      { key: 'symbol', label: 'Symbol', placeholder: 'Rs' },
-      { key: 'name', label: 'Name', placeholder: 'Pakistani rupee' },
-    ],
+    // D21: the currency's Urdu name, raw from the admin row read (CurrencyRow.name_ur), beside the English one. The
+    // symbol has no Urdu form: "Rs" reads the same in both languages (plan-localization §4).
+    fields: [{ key: 'code' }, { key: 'symbol' }, { key: 'name' }, { key: 'name_ur', urdu: true }],
     renderLabel: r => `${String(r.code)} — ${String(r.name)}`,
+    renderSubtitle: r => (typeof r.name_ur === 'string' ? r.name_ur : ''),
   },
   units: {
-    plural: 'Units',
-    singular: 'unit',
-    fields: [
-      { key: 'code', label: 'Code', placeholder: 'kg' },
-      { key: 'label', label: 'Name', placeholder: 'Kilogram' },
-      { key: 'applies_to', label: 'Used for', placeholder: 'weight' },
-    ],
+    // D21: the unit's Urdu name, raw from the admin row read (UnitRow.label_ur), beside the English one.
+    fields: [{ key: 'code' }, { key: 'label' }, { key: 'label_ur', urdu: true }, { key: 'applies_to' }],
     renderLabel: r => String(r.label),
-    renderSubtitle: r => String(r.applies_to ?? ''),
+    renderSubtitle: r => [r.label_ur, r.applies_to].filter(value => typeof value === 'string' && value).join(' · '),
   },
 };
 
-const TABLE_OPTIONS: { value: RefDataTable; label: string }[] = [
-  { value: 'currencies', label: TABLES.currencies.plural },
-  { value: 'units', label: TABLES.units.plural },
-];
+const TABLE_NAMES: RefDataTable[] = ['currencies', 'units'];
 
-/** The lists the app offers as choices: currencies and units (SRDS §8). Every change is audited by the API (BR-15). */
+/** The lists the app offers as choices: currencies and units (SRDS §8). Every change is audited by the API (BR-15), the
+ * Urdu names too. */
 export function ReferenceDataScreen() {
+  const t = useAdminText();
   const [table, setTable] = useState<RefDataTable>('currencies');
   const query = useRefDataRows(table);
   const { refetch } = query;
@@ -63,6 +56,10 @@ export function ReferenceDataScreen() {
   const saveRow = useSaveRefDataRow(table);
   const removeRow = useDeleteRefDataRow(table);
   const config = TABLES[table];
+  const tableOptions = TABLE_NAMES.map(value => ({ value, label: t(`referenceData.${value}.plural`) }));
+  // One sentence of the current table: `say('add')` is "Add a unit".
+  const say = (key: string, options: Record<string, unknown> = {}) => t(`referenceData.${table}.${key}`, options);
+  const fieldText = (field: FieldConfig, part: 'label' | 'placeholder') => say(`field.${field.key}.${part}`);
   const [selected, setSelected] = useState<Row | null>(null);
   const [editing, setEditing] = useState<Row | 'new' | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -77,7 +74,7 @@ export function ReferenceDataScreen() {
     }, [refetch]),
   );
 
-  // Opens the editor for a new row or an existing one.
+  // Opens the editor for a new row or an existing one, filled from the raw row (the Urdu name untranslated).
   const openEditor = (row: Row | 'new') => {
     const initial: Record<string, string> = {};
     for (const field of config.fields) initial[field.key] = row === 'new' ? '' : String(row[field.key] ?? '');
@@ -88,18 +85,23 @@ export function ReferenceDataScreen() {
     setEditing(row);
   };
 
-  // Saves the row being edited.
+  // Saves the row being edited. Every English field is needed; the Urdu one is not (empty falls back to English).
   const save = async () => {
     const missing: Record<string, string> = {};
     for (const field of config.fields) {
-      if (!form[field.key]?.trim()) missing[field.key] = `Enter the ${field.label.toLowerCase()}`;
+      if (!field.urdu && !form[field.key]?.trim()) missing[field.key] = say(`field.${field.key}.required`);
     }
     setErrors(missing);
     if (Object.keys(missing).length > 0) return;
     setFailure(null);
     setSaving(true);
     try {
-      const payload: Record<string, unknown> = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]));
+      const payload: Record<string, unknown> = Object.fromEntries(
+        config.fields.map(field => {
+          const value = (form[field.key] ?? '').trim();
+          return [field.key, field.urdu && !value ? null : value];
+        }),
+      );
       await saveRow.mutateAsync({ id: editing && editing !== 'new' ? editing.id : undefined, row: payload });
       setEditing(null);
     } catch (error) {
@@ -114,12 +116,12 @@ export function ReferenceDataScreen() {
     const label = config.renderLabel(row);
     setSelected(null);
     setAction({
-      title: `Delete ${label}?`,
-      message: `"${label}" is removed from the ${config.singular} list. This cannot be undone.`,
-      confirmLabel: `Delete ${config.singular}`,
+      title: t('referenceData.deleteTitle', { label }),
+      message: say('deleteMessage', { label }),
+      confirmLabel: say('delete'),
       destructive: true,
       run: () => removeRow.mutateAsync(row.id),
-      done: `${label} deleted`,
+      done: t('referenceData.deleted', { label }),
     });
   };
 
@@ -130,16 +132,16 @@ export function ReferenceDataScreen() {
         refreshing={query.isRefetching}
         footer={
           <StickyActionBar>
-            <Button label={`Add a ${config.singular}`} size="lg" onPress={() => openEditor('new')} />
+            <Button label={say('addA')} size="lg" onPress={() => openEditor('new')} />
           </StickyActionBar>
         }
       >
-        <ChipRow options={TABLE_OPTIONS} value={table} onChange={setTable} />
+        <ChipRow options={tableOptions} value={table} onChange={setTable} />
         <QueryState
           query={query}
-          failureTitle={`Couldn't load ${config.plural.toLowerCase()}`}
+          failureTitle={say('failed')}
           isEmpty={rows.length === 0}
-          empty={{ title: `No ${config.plural.toLowerCase()} yet`, description: `Add the first ${config.singular}.` }}
+          empty={{ title: say('emptyTitle'), description: say('emptyHint') }}
         >
           <ListGroup>
             {rows.map(row => (
@@ -149,33 +151,38 @@ export function ReferenceDataScreen() {
         </QueryState>
       </ScreenScaffold>
 
-      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected ? config.renderLabel(selected) : config.plural}>
+      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected ? config.renderLabel(selected) : say('plural')}>
         <ListGroup>
-          <ListRow title={`Edit ${config.singular}`} onPress={() => selected && openEditor(selected)} />
-          <ListRow title={`Delete ${config.singular}`} onPress={() => selected && askDelete(selected)} />
+          <ListRow title={say('edit')} onPress={() => selected && openEditor(selected)} />
+          <ListRow title={say('delete')} onPress={() => selected && askDelete(selected)} />
         </ListGroup>
       </Sheet>
 
       <Sheet
         visible={editing !== null}
         onClose={() => !saving && setEditing(null)}
-        title={editing === 'new' ? `New ${config.singular}` : `Edit ${config.singular}`}
-        footer={<Button label={editing === 'new' ? `Add ${config.singular}` : `Save ${config.singular}`} size="lg" loading={saving} onPress={save} />}
+        title={editing === 'new' ? say('new') : say('edit')}
+        footer={<Button label={editing === 'new' ? say('add') : say('save')} size="lg" loading={saving} onPress={save} />}
       >
-        {config.fields.map(field => (
-          <TextField
-            key={field.key}
-            label={field.label}
-            placeholder={field.placeholder}
-            value={form[field.key] ?? ''}
-            onChangeText={text => setForm(prev => ({ ...prev, [field.key]: text }))}
-            error={errors[field.key]}
-            editable={!saving}
-            autoCapitalize="none"
-          />
-        ))}
+        {config.fields.map(field => {
+          const Input = field.urdu ? UrduTextField : TextField;
+          return (
+            <Input
+              key={field.key}
+              label={fieldText(field, 'label')}
+              placeholder={fieldText(field, 'placeholder')}
+              helper={field.urdu ? t('referenceData.urduHelper') : undefined}
+              value={form[field.key] ?? ''}
+              onChangeText={text => setForm(prev => ({ ...prev, [field.key]: text }))}
+              error={errors[field.key]}
+              editable={!saving}
+              autoCapitalize="none"
+              maxLength={field.urdu ? MAX_URDU : undefined}
+            />
+          );
+        })}
         {failure ? (
-          <Banner tone="danger" title={`Couldn't save the ${config.singular}`}>
+          <Banner tone="danger" title={say('saveFailed')}>
             {failure}
           </Banner>
         ) : null}

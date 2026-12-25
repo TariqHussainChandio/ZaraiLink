@@ -1,0 +1,79 @@
+{
+  "separator": ", ",
+  "chatInput": {
+    "sendFailed": "Couldn't send. Your message is still here, so you can try again.",
+    "photoToSend": "Photo {{index}} of {{total}} to send",
+    "removePhoto": "Remove photo {{index}}",
+    "addPhoto": "Add photo",
+    "placeholder": "Write a message",
+    "messageLabel": "Message",
+    "send": "Send",
+    "sendLabel": "Send message"
+  },
+  "conversationItem": {
+    "context": {
+      "listing": "Listing inquiry",
+      "order": "Order",
+      "consultation": "Consultation"
+    },
+    "noMessages": "No messages yet",
+    "photos_one": "Photo",
+    "photos_other": "{{count}} photos",
+    "youSaid": "You: {{what}}",
+    "unknownName": "Unknown",
+    "unread": "unread",
+    "rowLabel": "{{details}}: {{preview}}",
+    "opensChat": "Opens the chat"
+  },
+  "bubble": {
+    "sending": "Sending…",
+    "notSent": "Not sent · Tap to retry",
+    "you": "You",
+    "they": "They",
+    "head": "{{who}}, {{time}}",
+    "headWithBody": "{{who}}, {{time}}: {{body}}",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "stateNotSent": "not sent, double tap to retry",
+    "stateSending": "sending",
+    "stateRead": "read",
+    "stateSent": "sent",
+    "openPhotos": "Open photos"
+  },
+  "days": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "announce": {
+    "photos_one": "a photo",
+    "photos_other": "{{count}} photos",
+    "one": "New message from {{name}}: {{content}}",
+    "many": "{{count}} new messages from {{name}}. Latest: {{content}}"
+  },
+  "chatScreen": {
+    "otherPerson": "the other person",
+    "photoFromYou": "Photo {{index}} of {{total}} from you",
+    "photoFrom": "Photo {{index}} of {{total}} from {{name}}",
+    "emptyTitle": "No messages yet",
+    "emptyDescription": "Write the first message to {{name}}.",
+    "failure": "Couldn't load messages"
+  },
+  "conversationList": {
+    "emptyTitle": "No conversations yet",
+    "failure": "Couldn't load your conversations",
+    "empty": {
+      "trader": {
+        "description": "Message a buyer from an order, or a seller from a listing.",
+        "action": "View orders"
+      },
+      "buyer": {
+        "description": "Message a seller from a listing or an order to start chatting.",
+        "action": "Browse the market"
+      },
+      "expert": {
+        "description": "Replies about a case are in the case itself. Messages from other people appear here.",
+        "action": "Open cases"
+      }
+    }
+  }
+}

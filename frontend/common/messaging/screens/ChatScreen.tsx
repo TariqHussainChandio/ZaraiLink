@@ -10,6 +10,7 @@ import { useAnnounceIncomingMessages } from '../hooks/announceIncoming';
 import { useAttachmentUrls, useConversationMessages } from '../hooks/messaging';
 import { useChatOutbox } from '../hooks/outbox';
 import { buildChatRows, type ChatRow } from '../hooks/chatRows';
+import { useMessagingText } from '../i18n/translations';
 import { useComposerInsets } from '../../../hooks/useComposerInsets';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
@@ -23,13 +24,14 @@ interface OpenPhotos {
 // Shows the conversation, keeps it live, and sends new messages through the outbox.
 export function ChatScreen({ route }: MessagingScreenProps<'Chat'>) {
   const theme = useTheme();
+  const t = useMessagingText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { conversationId, otherUserName } = route.params;
   const userId = useAuthStore(state => state.user?.id);
   const messagesQuery = useConversationMessages(conversationId, userId);
   const messages = useMemo(() => messagesQuery.data ?? [], [messagesQuery.data]);
   const { outgoing, send, retry } = useChatOutbox(conversationId, userId);
-  const rows = useMemo(() => buildChatRows(messages, outgoing, userId), [messages, outgoing, userId]);
+  const rows = useMemo(() => buildChatRows(messages, outgoing, userId, t), [messages, outgoing, userId, t]);
   const attachmentPaths = useMemo(() => messages.flatMap(m => m.attachments), [messages]);
   const { data: signedUrls = {} } = useAttachmentUrls(attachmentPaths);
   // A photo still waiting to be sent is drawn from the file on the phone.
@@ -41,14 +43,17 @@ export function ChatScreen({ route }: MessagingScreenProps<'Chat'>) {
   const composer = useComposerInsets();
   const [viewer, setViewer] = useState<OpenPhotos | null>(null);
 
-  const speaker = otherUserName || 'the other person';
+  const speaker = otherUserName || t('chatScreen.otherPerson');
   // The list has no live region, so a message from the other person is announced as it arrives (A8, F6).
   useAnnounceIncomingMessages(messagesQuery.data, userId, speaker);
   // Opens the photo viewer for a message's photos.
   const openPhotos = (paths: string[], index: number, own: boolean) => {
     const photos = paths.flatMap((path, i) => {
       const uri = attachmentUrls[path];
-      return uri ? [{ uri, label: `Photo ${i + 1} of ${paths.length} from ${own ? 'you' : speaker}` }] : [];
+      const label = own
+        ? t('chatScreen.photoFromYou', { index: i + 1, total: paths.length })
+        : t('chatScreen.photoFrom', { index: i + 1, total: paths.length, name: speaker });
+      return uri ? [{ uri, label }] : [];
     });
     if (photos.length > 0) setViewer({ photos, index: Math.min(index, photos.length - 1) });
   };
@@ -83,8 +88,8 @@ export function ChatScreen({ route }: MessagingScreenProps<'Chat'>) {
       <QueryState
         query={messagesQuery}
         isEmpty={rows.length === 0}
-        empty={{ title: 'No messages yet', description: `Write the first message to ${speaker}.` }}
-        failureTitle="Couldn't load messages"
+        empty={{ title: t('chatScreen.emptyTitle'), description: t('chatScreen.emptyDescription', { name: speaker }) }}
+        failureTitle={t('chatScreen.failure')}
       >
         <View style={styles.fill}>
         <FlashList

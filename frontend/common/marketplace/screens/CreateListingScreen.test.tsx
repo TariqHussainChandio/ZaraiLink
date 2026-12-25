@@ -54,7 +54,7 @@ function makeNavigation() {
 
 async function pickKilogram() {
   await fireEvent.press(await screen.findByRole('button', { name: /Sold by/ }));
-  await fireEvent.press(await screen.findByText('Kilogram (kg)', {}, { timeout: 3000 }));
+  await fireEvent.press(await screen.findByText('Kilogram', {}, { timeout: 3000 }));
 }
 
 async function fillRequiredFields() {

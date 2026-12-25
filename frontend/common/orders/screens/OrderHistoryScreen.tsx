@@ -8,6 +8,7 @@ import { ChipRow, type ChipOption, QueryState, ScreenScaffold } from '../../comp
 import { OrderCard } from '../components/OrderCard';
 import { APP_TABS, MARKETPLACE_ROUTES, ORDERS_ROUTES } from '../../constants/routes';
 import { useOrders } from '../hooks/orders';
+import { useOrdersText } from '../i18n/translations';
 import type { OrderStatus } from '../types/orders';
 import { useAuthStore } from '../../../state/authStore';
 import { navigateInTab } from '../../../navigation/navigateInTab';
@@ -19,16 +20,8 @@ import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigat
 type Segment = 'buyer' | 'seller';
 type Bucket = 'open' | 'completed' | 'cancelled';
 
-const SEGMENTS: ChipOption<Segment>[] = [
-  { value: 'buyer', label: 'Purchases' },
-  { value: 'seller', label: 'Sales' },
-];
-
-const BUCKETS: ChipOption<Bucket>[] = [
-  { value: 'open', label: 'Open' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
+const SEGMENTS: Segment[] = ['buyer', 'seller'];
+const BUCKETS: Bucket[] = ['open', 'completed', 'cancelled'];
 
 // Which list an order belongs in. Open is everything still moving, and a dispute is still unsettled; Cancelled is every
 // way an order ended without goods changing hands.
@@ -47,15 +40,17 @@ const BUCKET_OF: Record<OrderStatus, Bucket> = {
   payment_failed: 'cancelled',
 };
 
-const EMPTY_TITLE: Record<Segment, Record<Bucket, string>> = {
-  buyer: { open: 'No open orders', completed: 'No completed orders yet', cancelled: 'No cancelled orders' },
-  seller: { open: 'No open sales', completed: 'No completed sales yet', cancelled: 'No cancelled sales' },
-};
-
 // Lists the user's orders and opens one when tapped.
 export function OrderHistoryScreen({ navigation }: OrdersScreenProps<'OrderHistory'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useOrdersText();
+  // The chip labels, in the current language.
+  const segments = useMemo<ChipOption<Segment>[]>(
+    () => SEGMENTS.map(value => ({ value, label: t(value === 'buyer' ? 'history.purchases' : 'history.sales') })),
+    [t],
+  );
+  const buckets = useMemo<ChipOption<Bucket>[]>(() => BUCKETS.map(value => ({ value, label: t(`history.${value}`) })), [t]);
   const userId = useAuthStore(state => state.user?.id);
   const role = useAuthStore(state => state.role);
   const tabs = useAppTabNavigation();
@@ -77,20 +72,19 @@ export function OrderHistoryScreen({ navigation }: OrdersScreenProps<'OrderHisto
 
   return (
     <ScreenScaffold scroll={false} contentStyle={styles.column}>
-      {sells ? <ChipRow options={SEGMENTS} value={segment} onChange={setSegment} /> : null}
-      <ChipRow options={BUCKETS} value={bucket} onChange={setBucket} />
+      {sells ? <ChipRow options={segments} value={segment} onChange={setSegment} /> : null}
+      <ChipRow options={buckets} value={bucket} onChange={setBucket} />
       <View style={styles.results}>
         <QueryState
           query={query}
-          failureTitle="Couldn't load your orders"
+          failureTitle={t('history.loadFailed')}
           isEmpty={orders.length === 0}
           empty={{
-            title: EMPTY_TITLE[segment][bucket],
-            description:
-              segment === 'buyer' ? 'Orders you place appear here.' : 'Orders from buyers appear here as soon as they are placed.',
+            title: t(`history.empty.${segment}.${bucket}`),
+            description: segment === 'buyer' ? t('history.buyerEmpty') : t('history.sellerEmpty'),
             icon: ClipboardList,
             ...(segment === 'buyer' && bucket === 'open'
-              ? { actionLabel: 'Browse the market', onAction: () => navigateInTab(tabs, APP_TABS.Marketplace, MARKETPLACE_ROUTES.Browse) }
+              ? { actionLabel: t('shared.browse'), onAction: () => navigateInTab(tabs, APP_TABS.Marketplace, MARKETPLACE_ROUTES.Browse) }
               : {}),
           }}
         >
@@ -102,7 +96,7 @@ export function OrderHistoryScreen({ navigation }: OrdersScreenProps<'OrderHisto
             renderItem={({ item }) => (
               <OrderCard
                 order={item}
-                counterpartyName={(segment === 'buyer' ? item.seller?.full_name : item.buyer?.full_name) || 'Not named'}
+                counterpartyName={(segment === 'buyer' ? item.seller?.full_name : item.buyer?.full_name) || t('history.notNamed')}
                 onPress={() => navigation.navigate(ORDERS_ROUTES.OrderDetail, { orderId: item.id })}
               />
             )}

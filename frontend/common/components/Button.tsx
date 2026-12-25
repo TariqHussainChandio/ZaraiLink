@@ -74,7 +74,7 @@ export function Button({
         ) : Icon ? (
           <Icon color={labelColor} size={theme.size.iconButton} />
         ) : null}
-        <Text style={[size === 'sm' ? styles.labelSm : styles.label, { color: labelColor }]}>{label}</Text>
+        <Text style={[size === 'sm' ? styles.labelSm : styles.label, { color: labelColor }]}>{theme.fitText(label)}</Text>
       </View>
     </Pressable>
   );

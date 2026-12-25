@@ -1,6 +1,7 @@
 // Lets a user pick an application document from the camera, gallery or files.
 import * as DocumentPicker from 'expo-document-picker';
 import { Alert } from 'react-native';
+import { commonText } from '../config/commonText';
 import { pickFromLibrary, takePhoto } from './photoPicker';
 
 /** A file chosen for an application (A3b): a photo of a paper document, or a PDF or image already on the phone. */
@@ -43,12 +44,12 @@ export function pickApplicationDocument(): Promise<PickedDocument | null> {
     // Android shows at most three buttons (React Native keeps the first three), so there is no Cancel button: the
     // alert is cancelable instead, by tapping outside it or Back (A3b verification, L4).
     Alert.alert(
-      'Add a document',
+      commonText('picker.addDocument'),
       undefined,
       [
-        { text: 'Take photo', onPress: () => fromPhotos(takePhoto()).then(resolve, reject) },
-        { text: 'Choose photo', onPress: () => fromPhotos(pickFromLibrary()).then(resolve, reject) },
-        { text: 'Choose file (PDF or image)', onPress: () => chooseFile().then(resolve, reject) },
+        { text: commonText('picker.takePhoto'), onPress: () => fromPhotos(takePhoto()).then(resolve, reject) },
+        { text: commonText('picker.choosePhoto'), onPress: () => fromPhotos(pickFromLibrary()).then(resolve, reject) },
+        { text: commonText('picker.chooseFile'), onPress: () => chooseFile().then(resolve, reject) },
       ],
       { cancelable: true, onDismiss: () => resolve(null) },
     );

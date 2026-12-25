@@ -5,11 +5,13 @@ import { Banner, Button, ScreenScaffold, StatusBadge } from '../../components';
 import { useInsets } from '../../../hooks/useInsets';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
+import { useAuthText } from '../i18n/translations';
 
 /** What a suspended person sees instead of the app (SRDS §8). Suspended is a neutral status, not an alarm: the account is
  * set aside by an administrator, and the only thing to do here is read why and sign out. */
 export function SuspendedScreen() {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const insets = useInsets();
   const signOut = useAuthStore(state => state.signOut);
@@ -19,20 +21,20 @@ export function SuspendedScreen() {
     <ScreenScaffold contentStyle={{ paddingTop: insets.top }}>
       <View style={styles.heading}>
         <Text style={styles.title} accessibilityRole="header">
-          Your account is suspended
+          {t('suspended.title')}
         </Text>
         <View style={styles.badge}>
           <StatusBadge kind="application" status="suspended" />
         </View>
-        <Text style={styles.description}>An administrator suspended this account, so the app is closed to you for now.</Text>
+        <Text style={styles.description}>{t('suspended.description')}</Text>
       </View>
-      {reason ? <Banner tone="info" title="Reason from the administrator">{reason}</Banner> : null}
+      {reason ? <Banner tone="info" title={t('common.reasonFromAdmin')}>{reason}</Banner> : null}
       {/* There is no support address or phone number in the app yet: it is the maintainer's to supply. Until then the
           screen says so instead of sending a person to a contact that does not exist. */}
       <Text style={styles.description}>
-        If you think this is a mistake, contact the ZaraiLink team. Support contact details are not in the app yet.
+        {t('suspended.contact')}
       </Text>
-      <Button label="Sign out" variant="secondary" size="lg" onPress={signOut} />
+      <Button label={t('common.signOut')} variant="secondary" size="lg" onPress={signOut} />
     </ScreenScaffold>
   );
 }

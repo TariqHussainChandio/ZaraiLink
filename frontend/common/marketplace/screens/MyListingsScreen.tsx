@@ -9,7 +9,9 @@ import { navigateInTab } from '../../../navigation/navigateInTab';
 import { useAppTabNavigation } from '../../../navigation/stacks/useAppTabNavigation';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
+import { useMarketplaceText } from '../i18n/translations';
 import { formatAmount, formatRs } from '../../../utils/money';
+import { useUnitLabel } from '../../reference-data';
 
 /** Shared by the farmer's "My listings" and the dealer's "Products": both are the same need, the seller's own listings,
  * reached from different home screens. A row opens the listing inside the Market tab, under that tab's own first
@@ -17,6 +19,8 @@ import { formatAmount, formatRs } from '../../../utils/money';
 export function MyListingsScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useMarketplaceText();
+  const unitLabel = useUnitLabel();
   const userId = useAuthStore(state => state.user?.id);
   const tabs = useAppTabNavigation();
   const query = useMyListings(userId);
@@ -28,19 +32,19 @@ export function MyListingsScreen() {
     <ScreenScaffold onRefresh={() => query.refetch()} refreshing={query.isRefetching}>
       <QueryState
         query={query}
-        failureTitle="Couldn't load your listings"
+        failureTitle={t('mine.loadFailed')}
         isEmpty={listings.length === 0}
-        empty={{ title: 'No listings yet', description: 'List what you sell and buyers will find it in the market.', icon: Package, actionLabel: 'New listing', onAction: newListing }}
+        empty={{ title: t('mine.empty'), description: t('mine.emptyDescription'), icon: Package, actionLabel: t('shared.newListing'), onAction: newListing }}
       >
         <View style={styles.add}>
-          <Button label="New listing" variant="secondary" size="sm" fullWidth={false} onPress={newListing} />
+          <Button label={t('shared.newListing')} variant="secondary" size="sm" fullWidth={false} onPress={newListing} />
         </View>
         <ListGroup>
           {listings.map(item => (
             <ListRow
               key={item.id}
               title={item.title}
-              meta={`${formatRs(item.price)} per ${item.unit} · ${formatAmount(item.quantity)} ${item.unit} available`}
+              meta={t('mine.meta', { price: formatRs(item.price), unit: unitLabel(item.unit), quantity: formatAmount(item.quantity) })}
               status={<StatusBadge kind="listing" status={item.status} />}
               leading={
                 item.images[0] ? (

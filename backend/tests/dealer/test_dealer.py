@@ -1,11 +1,12 @@
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
 
-from app.auth.dependencies import AuthenticatedUser, get_current_user
+from app.auth.dependencies import AuthenticatedUser, get_current_user, get_current_user_any_status
 from app.dealer import service
 from app.main import app
 
@@ -116,3 +117,150 @@ def test_inventory_listings_route_matched_before_generic_id_route():
         app.dependency_overrides.pop(get_current_user, None)
     assert response.status_code == 200
     mock_fetch.assert_called_once()
+
+
+# --- required-document labels follow the request language (D21, Plan C C2) ------------------------------------------
+#
+# Only the Supabase client is faked (the outer edge); the dealer router, the dealer service, the shared
+# application_documents helper and `get_language` all run for real. The same embed runs against the database in
+# test_smoke_profile.py.
+
+URDU_CNIC = "شناختی کارڈ کی نقل"
+
+
+def _document(document_id: str, label: str, label_ur: str | None) -> dict:
+    return {
+        "id": document_id,
+        "required_document_id": f"req-{document_id}",
+        "file_name": f"{document_id}.pdf",
+        "mime_type": "application/pdf",
+        "size_bytes": 1024,
+        "created_at": "2026-11-28T00:00:00+00:00",
+        "required_document": {"id": f"req-{document_id}", "code": document_id, "label": label, "label_ur": label_ur},
+    }
+
+
+def _documents() -> list[dict]:
+    # The second has no Urdu label yet: an Urdu request falls back to its English label, never an empty one.
+    return [_document("cnic", "CNIC copy", URDU_CNIC), _document("ntn", "NTN certificate", None)]
+
+
+def _supabase_returning(rows: list[dict]) -> MagicMock:
+    query = MagicMock()
+    for method in ("select", "eq", "order", "limit", "insert"):
+        getattr(query, method).return_value = query
+    query.execute = AsyncMock(return_value=SimpleNamespace(data=rows))
+    supabase = MagicMock()
+    supabase.table.return_value = query
+    return supabase
+
+
+LANGUAGE_CASES = [
+    ({"Accept-Language": "ur"}, [URDU_CNIC, "NTN certificate"]),
+    ({"Accept-Language": "ur-PK, en;q=0.5"}, [URDU_CNIC, "NTN certificate"]),
+    ({"Accept-Language": "en"}, ["CNIC copy", "NTN certificate"]),
+    ({}, ["CNIC copy", "NTN certificate"]),
+]
+LANGUAGE_IDS = ["urdu", "urdu-region", "english", "no-header"]
+
+
+@pytest.mark.parametrize(("headers", "labels"), LANGUAGE_CASES, ids=LANGUAGE_IDS)
+def test_my_documents_are_labelled_in_the_request_language(headers, labels):
+    supabase = _supabase_returning(_documents())
+    app.dependency_overrides[get_current_user_any_status] = lambda: DEALER
+    try:
+        with patch("app.common.application_documents.get_user_scoped_client", AsyncMock(return_value=supabase)):
+            response = client.get("/api/v1/dealer/application/documents", headers=headers)
+    finally:
+        app.dependency_overrides.pop(get_current_user_any_status, None)
+    assert response.status_code == 200, response.text
+    refs = [d["required_document"] for d in response.json()]
+    assert [r["label"] for r in refs] == labels
+    # The shape is unchanged: the Urdu text replaces the English in `label`, and no `label_ur` leaks out.
+    assert all(set(r) == {"id", "code", "label"} for r in refs)
+    supabase.table.assert_called_with("dealer_documents")
+
+
+@pytest.mark.parametrize(
+    ("headers", "label"),
+    [({"Accept-Language": "ur"}, URDU_CNIC), ({"Accept-Language": "en"}, "CNIC copy"), ({}, "CNIC copy")],
+    ids=["urdu", "english", "no-header"],
+)
+def test_a_registered_document_is_labelled_in_the_request_language(headers, label):
+    supabase = _supabase_returning([_documents()[0]])
+    app.dependency_overrides[get_current_user_any_status] = lambda: DEALER
+    try:
+        with patch("app.common.application_documents.get_user_scoped_client", AsyncMock(return_value=supabase)):
+            response = client.post(
+                "/api/v1/dealer/application/documents",
+                json={"storage_path": f"{DEALER.id}/cnic.pdf", "file_name": "cnic.pdf", "required_document_id": None},
+                headers=headers,
+            )
+    finally:
+        app.dependency_overrides.pop(get_current_user_any_status, None)
+    assert response.status_code == 201, response.text
+    ref = response.json()["required_document"]
+    assert ref == {"id": "req-cnic", "code": "cnic", "label": label}
+
+
+def test_an_urdu_document_label_with_no_urdu_text_falls_back_to_english():
+    rows = [_document("cnic", "CNIC copy", "   ")]
+    supabase = _supabase_returning(rows)
+    app.dependency_overrides[get_current_user_any_status] = lambda: DEALER
+    try:
+        with patch("app.common.application_documents.get_user_scoped_client", AsyncMock(return_value=supabase)):
+            response = client.get("/api/v1/dealer/application/documents", headers={"Accept-Language": "ur"})
+    finally:
+        app.dependency_overrides.pop(get_current_user_any_status, None)
+    assert response.json()[0]["required_document"]["label"] == "CNIC copy"
+
+
+def _application() -> dict:
+    return {
+        "id": DEALER.id,
+        "full_name": "Dealer One",
+        "phone": None,
+        "account_status": "pending",
+        "account_status_reason": None,
+        "application_submitted_at": "2026-11-28T00:00:00+00:00",
+        "created_at": "2026-11-28T00:00:00+00:00",
+        "dealer_profile": None,
+        "dealer_documents": _documents(),
+    }
+
+
+def test_the_admin_read_embeds_the_urdu_label_column():
+    from app.dealer.repository import APPLICATION_FOR_ADMIN_SELECT
+
+    assert "required_document:required_documents(id,code,label,label_ur)" in APPLICATION_FOR_ADMIN_SELECT
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("language", "labels"),
+    [("ur", [URDU_CNIC, "NTN certificate"]), ("en", ["CNIC copy", "NTN certificate"])],
+    ids=["urdu", "english"],
+)
+async def test_the_admin_dealer_reads_label_documents_in_the_request_language(language, labels):
+    # The admin module reaches dealer applications only through these service functions; they localize the embedded
+    # documents and keep the DealerApplicationForAdmin shape.
+    from app.dealer.schemas import DealerApplicationForAdmin
+
+    with (
+        patch("app.dealer.service.repo.fetch_application_for_admin", AsyncMock(return_value=_application())),
+        patch("app.dealer.service.repo.fetch_applications_for_admin", AsyncMock(return_value=[_application()])),
+    ):
+        one = await service.fetch_application_for_admin(DEALER, DEALER.id, language)
+        many = await service.fetch_applications_for_admin(DEALER, "pending", language)
+    for application in (one, many[0]):
+        refs = [d["required_document"] for d in application["dealer_documents"]]
+        assert [r["label"] for r in refs] == labels
+        assert all(set(r) == {"id", "code", "label"} for r in refs)
+        DealerApplicationForAdmin.model_validate(application)
+
+
+@pytest.mark.asyncio
+async def test_the_admin_dealer_read_defaults_to_english():
+    with patch("app.dealer.service.repo.fetch_application_for_admin", AsyncMock(return_value=_application())):
+        application = await service.fetch_application_for_admin(DEALER, DEALER.id)
+    assert application["dealer_documents"][0]["required_document"]["label"] == "CNIC copy"

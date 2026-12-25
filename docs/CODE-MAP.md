@@ -61,6 +61,17 @@ Some reads (sign-in, realtime chat and notifications) go straight to Supabase th
 | Dealer Inventory System | `inventory/screens/` (Dashboard, Products, Stock, Operation, Purchases, Suppliers, Locations, Alerts, Reports, Reconciliation, SyncLog) | `inventory/` (one file per area: `products.py`, `stock.py`, `movements.py`, `purchasing.py`, `alerts.py`, `reports.py`, `sync.py`) | `inventory_products`, `inventory_stock`, `inventory_movements`, `inventory_locations`, `inventory_suppliers`, `inventory_purchases`, `inventory_purchase_items`, `inventory_alert_settings`, `inventory_sync_log` |
 | Admin console | `admin/screens/` (Approvals, Users, Listings, Orders, Reviews, Reports, Consultations, AI activity, Reference data, Audit log) | `admin/` | `audit_logs`, `reports`, and the tables above |
 
+## Languages (Urdu, D21)
+
+| Part | Where |
+|---|---|
+| App text | Each module's `frontend/<module>/i18n/{en,ur}.json` (same keys in both), registered by its `translations.ts` with `registerTranslations()` from `frontend/config/i18n.ts` and read with `use<Module>Text()`. Shared text: `frontend/config/locales/common.{en,ur}.json` through `frontend/config/commonText.ts` (`useCommonText()`, `commonText()`, `lazyText()`). The admin's text is the `admin` namespace (`frontend/admin/i18n/`) |
+| Language choice | `frontend/state/languageStore.ts` (kept on the phone; first launch follows the phone) and `frontend/hooks/useLanguage.ts` (`useLanguage()`; `useApplyLanguage()` at the root sets right-to-left and restarts once). The Urdu type style (Noto Nastaliq Urdu) is chosen by `ThemeProvider` |
+| API language | The app sends `Accept-Language` (`frontend/services/api/client.ts`); `backend/app/common/language.py` reads it (`get_language`) and `pick` / `pick_optional` / `pick_list` return the Urdu value, or the English when it is empty |
+| Database | Nullable `*_ur` columns (`name_ur`, `label_ur`, `description_ur`, and on `disease_knowledge` the Urdu crop, disease and advice with `review_status_ur`, BR-13) and `profiles.preferred_language` (`en` / `ur`, chooses the email language): `supabase/migrations/20261126080000_urdu_localization.sql`, `20261126090000_urdu_disease_advice.sql` |
+| Admin editing | The admin's forms for categories, units, required documents and disease knowledge show English and Urdu side by side, the Urdu in `UrduTextField` (right-to-left, Nastaliq); `POST /api/v1/admin/disease-knowledge/{class_label}/review-urdu` signs off the Urdu advice review (BR-13), and `GET /api/v1/marketplace/admin/categories` returns both names unpicked for editing |
+| Preview flag | `EXPO_PUBLIC_URDU_PREVIEW=1` (read in `frontend/config/env.ts` as `urduPreview`) shows the Language choice; without it the app stays English |
+
 ## Where the business rules live
 
 | Rule | Meaning | Enforced in |

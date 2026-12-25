@@ -1,0 +1,927 @@
+{
+  "menu": {
+    "button": "Menu",
+    "label": "Admin menu",
+    "close": "Close the menu",
+    "signOut": "Sign out",
+    "waiting_one": "{{name}}, {{count}} waiting",
+    "waiting_other": "{{name}}, {{count}} waiting",
+    "groups": {
+      "overview": "Overview",
+      "approvals": "Approvals",
+      "people": "People and marketplace",
+      "setup": "Platform setup",
+      "audit": "Audit",
+      "account": "Account"
+    },
+    "items": {
+      "overview": "Overview",
+      "analytics": "Analytics",
+      "notifications": "Notifications",
+      "applications": "Applications",
+      "requiredDocuments": "Required documents",
+      "users": "Users",
+      "listings": "Listings",
+      "orders": "Orders",
+      "disputedOrders": "Disputed orders",
+      "reports": "Reports",
+      "reviews": "Reviews",
+      "consultations": "Consultations",
+      "categories": "Categories",
+      "referenceData": "Reference data",
+      "diseaseKnowledge": "Disease knowledge",
+      "aiActivity": "AI activity",
+      "auditLog": "Audit log",
+      "account": "Account",
+      "changePassword": "Change password"
+    }
+  },
+  "loadMore": "Load more {{noun}}",
+  "actionSheet": {
+    "undo": "Undo",
+    "undone": "Undone"
+  },
+  "documentViewer": {
+    "opening": "Opening documents",
+    "failedTitle": "Couldn't open the documents",
+    "failedBody": "The link may have expired, or the connection dropped.",
+    "newLink": "Get a new link"
+  },
+  "reportTarget": {
+    "price": "{{price}} per {{unit}}",
+    "seller": "Seller: {{name}}",
+    "unknown": "Unknown",
+    "now": "Now: {{status}}",
+    "review": "Review",
+    "noComment": "No comment, only a rating.",
+    "rated": "Rated {{rating}} out of 5",
+    "message": "Message",
+    "expert": "Expert",
+    "expertAccount": "An expert account",
+    "user": "A user account",
+    "account": "Account {{id}}",
+    "item": "Reported item",
+    "gone": "This content is no longer available",
+    "goneDetail": "It may have been removed already.",
+    "hiddenReason": "Reported: {{reason}}"
+  },
+  "audit": {
+    "system": "The system",
+    "item": {
+      "profiles": "Account",
+      "auth_users": "Admin sign-in",
+      "listings": "Listing",
+      "reports": "Report",
+      "order": "Order",
+      "orders": "Order",
+      "reviews": "Review",
+      "messages": "Message",
+      "categories": "Category",
+      "required_documents": "Required document",
+      "units": "Unit",
+      "currencies": "Currency",
+      "consultations": "Consultation",
+      "disease_knowledge": "Disease advice"
+    },
+    "field": {
+      "role": "Role",
+      "account_status": "Application",
+      "is_suspended": "Account",
+      "status": "Status",
+      "name": "Name",
+      "label": "Name",
+      "email": "Email",
+      "description": "Description",
+      "is_required": "Needed",
+      "active": "In use",
+      "code": "Code",
+      "symbol": "Symbol",
+      "applies_to": "Used for",
+      "hidden_at": "Review",
+      "name_ur": "Urdu name",
+      "label_ur": "Urdu name",
+      "description_ur": "Urdu description",
+      "review_status": "Review",
+      "review_status_ur": "Urdu review",
+      "crop": "Crop",
+      "disease": "Disease",
+      "symptoms": "Symptoms",
+      "treatment": "Treatment",
+      "precautions": "Precautions",
+      "advisory": "Advice",
+      "crop_ur": "Crop (Urdu)",
+      "disease_ur": "Disease (Urdu)",
+      "symptoms_ur": "Symptoms (Urdu)",
+      "treatment_ur": "Treatment (Urdu)",
+      "precautions_ur": "Precautions (Urdu)",
+      "advisory_ur": "Advice (Urdu)"
+    },
+    "value": {
+      "hidden": "Hidden",
+      "shown": "Shown",
+      "none": "None",
+      "suspended": "Suspended",
+      "active": "Active",
+      "yes": "Yes",
+      "no": "No",
+      "required": "Required",
+      "optional": "Optional"
+    },
+    "sentence": {
+      "dealerApplication_approved": "{{who}} approved a dealer application",
+      "dealerApplication_rejected": "{{who}} rejected a dealer application",
+      "expertApplication_approved": "{{who}} approved an expert application",
+      "expertApplication_rejected": "{{who}} rejected an expert application",
+      "user_suspended": "{{who}} suspended an account",
+      "user_reactivated": "{{who}} lifted the suspension on an account",
+      "user_role_changed": "{{who}} changed an account's role",
+      "report_resolved": "{{who}} resolved a report",
+      "report_dismissed": "{{who}} dismissed a report",
+      "report_updated": "{{who}} updated a report",
+      "listingHidden": "{{who}} hid a listing",
+      "listingRestored": "{{who}} restored a listing",
+      "listingChanged": "{{who}} changed a listing",
+      "reviewRestored": "{{who}} restored a review",
+      "reviewHidden": "{{who}} hid a review",
+      "reviewModerated": "{{who}} moderated a review",
+      "orderCancelled": "{{who}} cancelled an order",
+      "orderDisputeSettled": "{{who}} settled an order dispute",
+      "orderActedOn": "{{who}} acted on an order",
+      "consultationClosed": "{{who}} closed a consultation",
+      "consultationCancelled": "{{who}} cancelled a consultation",
+      "consultationModerated": "{{who}} moderated a consultation",
+      "message_redacted": "{{who}} removed a message",
+      "categoryAdded": "{{who}} added a category",
+      "categoryAddedNamed": "{{who}} added the category \"{{name}}\"",
+      "categoryDeleted": "{{who}} deleted a category",
+      "categoryRenamed": "{{who}} renamed a category to \"{{name}}\"",
+      "categoryChanged": "{{who}} changed a category",
+      "referenceData_create": "{{who}} added an entry to the {{list}} list",
+      "referenceData_delete": "{{who}} deleted an entry from the {{list}} list",
+      "referenceData_update": "{{who}} changed an entry in the {{list}} list",
+      "requiredDocumentAdded": "{{who}} added a required document",
+      "requiredDocumentAddedNamed": "{{who}} added the required document \"{{name}}\"",
+      "requiredDocumentChanged": "{{who}} changed a required document",
+      "requiredDocumentChangedNamed": "{{who}} changed the required document \"{{name}}\"",
+      "diseaseAdviceChanged": "{{who}} changed the disease advice",
+      "diseaseAdviceReviewed": "{{who}} reviewed the disease advice",
+      "diseaseAdviceUrduReviewed": "{{who}} reviewed the Urdu disease advice",
+      "admin_email_changed": "{{who}} changed their sign-in email",
+      "account_self_deleted": "{{who}} deleted their own account",
+      "other": "{{who}} {{label}}"
+    }
+  },
+  "dashboard": {
+    "needsYou": "Needs you",
+    "notAvailable": "{{title}}: not available",
+    "failed": "Couldn't load the platform figures",
+    "platform": "Platform",
+    "users": "Users",
+    "listings": "Listings",
+    "orders": "Orders",
+    "usersByRole": "Users by role",
+    "needs": {
+      "applications": {
+        "title": "Applications waiting",
+        "some": "{{title}}: {{n}} waiting",
+        "none": "{{title}}: none waiting"
+      },
+      "reports": {
+        "title": "Open reports",
+        "some": "{{title}}: {{n}} open",
+        "none": "{{title}}: none open"
+      },
+      "disputes": {
+        "title": "Disputed orders",
+        "some": "{{title}}: {{n}} disputed",
+        "none": "{{title}}: none disputed"
+      },
+      "consultations": {
+        "title": "Consultations left open",
+        "some": "{{title}}: {{n}} left open",
+        "none": "{{title}}: none left open"
+      }
+    }
+  },
+  "approvals": {
+    "roles": {
+      "dealer": "Dealers",
+      "expert": "Experts"
+    },
+    "sent": "Sent {{day}}",
+    "notSent": "Not sent yet",
+    "unnamedDealer": "Unnamed dealer",
+    "unnamedExpert": "Unnamed expert",
+    "requiredDocuments": "Required documents",
+    "failed": "Couldn't load applications",
+    "emptyPending": "No application is waiting",
+    "emptyPendingHint": "New applications show up here as people send them.",
+    "empty": {
+      "approved": "No approved applications",
+      "rejected": "No applications were turned down"
+    }
+  },
+  "analytics": {
+    "newUsers": "New users each month",
+    "ordersMonthly": "Orders each month",
+    "failed": "Couldn't load analytics",
+    "users": "Users",
+    "listings": "Listings",
+    "listedNow": "Listed now",
+    "newUsersCaption": "Sign-ups per month, for up to the last six months with activity.",
+    "noSignups": "No signups yet",
+    "orders": "Orders",
+    "payments": "Payments",
+    "expertsWaiting": "Experts waiting for approval",
+    "ordersCaption": "Orders per month, for up to the last six months with activity.",
+    "noOrders": "No orders yet",
+    "paymentsByStatus": "Payments by status",
+    "reportsByStatus": "Reports by status",
+    "footnote": "{{rate}} of consultations resolved · {{experts}} approved experts"
+  },
+  "aiActivity": {
+    "failed": "Couldn't load AI activity",
+    "window": "Last {{days}} days, since {{since}}.",
+    "scans": "Scans",
+    "failedScans": "Failed",
+    "lowConfidence": "Low confidence",
+    "lowConfidenceNote": "{{low}} of {{predicted}} predictions",
+    "referrals": "Expert referrals",
+    "byDay": "By day",
+    "empty": "No scans in this window",
+    "day": {
+      "scans": "{{n}} scans",
+      "failed": "{{n}} failed",
+      "lowConfidence": "{{n}} low confidence",
+      "referrals": "{{n}} referrals"
+    }
+  },
+  "application": {
+    "rejectionReasons": {
+      "unclear": "A document is unclear",
+      "missing": "A document is missing",
+      "mismatch": "The details do not match the documents"
+    },
+    "fileKind": {
+      "photo": "Photo",
+      "pdf": "PDF",
+      "file": "File"
+    },
+    "fileFacts": "{{kind}} · {{size}}",
+    "businessDetails": "Business details",
+    "professionalDetails": "Professional details",
+    "field": {
+      "businessName": "Business name",
+      "businessType": "Business type",
+      "registrationNumber": "Registration number",
+      "address": "Address",
+      "location": "Location",
+      "qualifications": "Qualifications",
+      "degree": "Degree",
+      "experience": "Experience",
+      "yearsExperience": "Years of experience",
+      "institution": "Institution",
+      "about": "About"
+    },
+    "thisApplicant": "this applicant",
+    "otherDocument": "Other document",
+    "dealer": {
+      "word": "Dealer",
+      "approve": "Approve dealer",
+      "approved": "Dealer approved",
+      "approveMessage": "{{name}} is emailed and can sell on ZaraiLink once they sign in again."
+    },
+    "expert": {
+      "word": "Expert",
+      "approve": "Approve expert",
+      "approved": "Expert approved",
+      "approveMessage": "{{name}} is emailed and can take consultations once they sign in again."
+    },
+    "rejected": "Application rejected",
+    "approveTitle": "Approve {{name}}?",
+    "approvedDone": "{{name}} approved",
+    "rejectTitle": "Reject {{name}}'s application?",
+    "rejectMessage": "{{name}} is emailed with your reason and can correct the application and send it again.",
+    "rejectConfirm": "Reject application",
+    "reason": "Reason",
+    "reasonHelper_one": "At least {{count}} character. {{name}} reads this in the app and in the email.",
+    "reasonHelper_other": "At least {{count}} characters. {{name}} reads this in the app and in the email.",
+    "rejectedDone": "{{name}}'s application rejected",
+    "reject": "Reject…",
+    "failed": "Couldn't load this application",
+    "unnamed": "Unnamed applicant",
+    "sent": "sent {{day}}",
+    "sentWaitingToday": "sent {{day}}, waiting since today",
+    "sentWaiting_one": "sent {{day}}, waiting {{count}} day",
+    "sentWaiting_other": "sent {{day}}, waiting {{count}} days",
+    "notSent": "not sent yet",
+    "notApproved": "Not approved",
+    "notApprovedBefore": "Not approved before",
+    "emailed": "{{name}} was emailed.",
+    "emailFailed": "The email to {{name}} could not be sent. They will see the decision in the app.",
+    "documents": "Documents",
+    "noDocuments": "No documents attached.",
+    "opening": "Opening…",
+    "opensPhoto": "{{name}}, {{facts}}, opens the photo",
+    "opensPdf": "{{name}}, {{facts}}, opens the PDF",
+    "specializations": "Specializations"
+  },
+  "categories": {
+    "nameTooShort": "Give the category a name of at least 2 letters",
+    "nameNeedsLetters": "Use letters or numbers in the name",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "\"{{name}}\" is removed from the category list. This cannot be undone.",
+    "deleteConfirm": "Delete {{name}}",
+    "deleted": "{{name}} deleted",
+    "add": "Add a category",
+    "failed": "Couldn't load categories",
+    "emptyTitle": "No categories yet",
+    "emptyHint": "Add the first marketplace category.",
+    "noUrdu": "No Urdu name yet",
+    "category": "Category",
+    "rename": "Rename category",
+    "newTitle": "New category",
+    "addConfirm": "Add category",
+    "save": "Save category",
+    "nameEn": "Name",
+    "namePlaceholder": "Seeds",
+    "nameUr": "Name in Urdu",
+    "nameUrPlaceholder": "بیج",
+    "nameUrHelper": "Shown to people using the app in Urdu. Left empty, they see the English name.",
+    "saveFailed": "Couldn't save the category"
+  },
+  "auditLog": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "everyEvent": "Every event",
+    "searchLabel": "Person or item",
+    "searchPlaceholder": "Search what you have loaded",
+    "event": "Event",
+    "failed": "Couldn't load the audit log",
+    "emptyTitle": "Nothing logged yet",
+    "emptyHint": "Every admin action is recorded here.",
+    "noMatchTitle": "Nothing matches",
+    "noMatchHint": "Try another event or a different name.",
+    "quoted": "\"{{reason}}\"",
+    "olderEntries": "older entries",
+    "whatHappened": "What happened",
+    "changed": "Changed",
+    "changeFromTo": "{{label}}: {{from}} → {{to}}",
+    "changeTo": "{{label}}: {{to}}",
+    "reasonGiven": "Reason given"
+  },
+  "consultations": {
+    "all": "All",
+    "olderThan_one": "Older than {{count}} day",
+    "olderThan_other": "Older than {{count}} days",
+    "failed": "Couldn't load the consultations",
+    "emptyTitle": "No consultations here",
+    "emptyStale_one": "Nothing has been waiting for more than {{count}} day.",
+    "emptyStale_other": "Nothing has been waiting for more than {{count}} days.",
+    "emptyHint": "Try a different filter.",
+    "rowMeta": "{{farmer}} → {{expert}} · {{opened}}",
+    "unknownFarmer": "Unknown farmer",
+    "noExpert": "No expert yet"
+  },
+  "consultationDetail": {
+    "failed": "Couldn't load the consultation",
+    "notFound": "Consultation not found",
+    "notFoundHint": "Go back and open it again.",
+    "reasonRequired": "Say why, for the farmer and the expert",
+    "close": {
+      "title": "Close this consultation",
+      "button": "Close consultation",
+      "done": "Consultation closed"
+    },
+    "cancel": {
+      "title": "Cancel this consultation",
+      "button": "Cancel consultation",
+      "done": "Consultation cancelled"
+    },
+    "farmer": "Farmer: {{name}}",
+    "unknown": "Unknown",
+    "expert": "Expert: {{name}}",
+    "notAssigned": "Not assigned",
+    "crop": "Crop: {{name}}",
+    "opened": "Opened {{when}}",
+    "lastChange": "Last change {{when}}",
+    "adminReason": "Admin's reason",
+    "problem": "Problem",
+    "aiReport": "AI report",
+    "healthy": "{{crop}}: healthy",
+    "disease": "{{crop}}: {{disease}}",
+    "confident": "Confident result",
+    "lowConfidence": "Low-confidence result",
+    "closeButton": "Close",
+    "cancelButton": "Cancel",
+    "reason": "Reason",
+    "reasonHelper": "The farmer and the expert read this on the consultation."
+  },
+  "knowledge": {
+    "all": "All",
+    "pending": "Pending",
+    "reviewed": "Reviewed",
+    "emptyPending": "No entry is waiting for review",
+    "emptyReviewed": "No entry has been reviewed yet",
+    "empty": "No knowledge entries",
+    "intro": "The AI report shows this text to farmers as advice; an agronomist reviews each language of each entry.",
+    "failed": "Couldn't load the knowledge base",
+    "rowTitle": "{{crop}} — {{disease}}",
+    "rowMeta": "{{label}} · Urdu: {{status}}"
+  },
+  "knowledgeEdit": {
+    "required": {
+      "crop": "Name the crop",
+      "disease": "Name the disease",
+      "advisory": "Write the advice farmers read"
+    },
+    "tooLong": "Keep it under {{count}} characters",
+    "tooManyLines": "Use at most {{count}} lines",
+    "lineTooLong": "Keep each line under {{count}} characters",
+    "failed": "Couldn't load the entry",
+    "notFound": "Entry not found",
+    "notFoundHint": "Go back and open it again.",
+    "saved": "Saved",
+    "savedBothReopened": "Saved. Both languages are back to pending review.",
+    "savedReopened": {
+      "en": "Saved. The entry is back to pending review.",
+      "ur": "Saved. The Urdu advice is back to pending review."
+    },
+    "markedReviewed": {
+      "en": "Marked reviewed",
+      "ur": "Urdu advice marked reviewed"
+    },
+    "section": {
+      "en": "English",
+      "ur": "Urdu"
+    },
+    "reviewedOn": "Reviewed {{day}}",
+    "reopenNote": {
+      "en": "Saving a change sends this entry back to pending review.",
+      "ur": "Saving a change to the Urdu sends the Urdu advice back to pending review."
+    },
+    "noUrduAdvice": "No Urdu advice yet: farmers using the app in Urdu read the English. Write the Urdu advisory to review it.",
+    "field": {
+      "en": {
+        "crop": "Crop",
+        "disease": "Disease",
+        "symptoms": "Symptoms",
+        "treatment": "Treatment",
+        "precautions": "Precautions",
+        "advisory": "Advice for farmers"
+      },
+      "ur": {
+        "crop": "Crop in Urdu",
+        "disease": "Disease in Urdu",
+        "symptoms": "Symptoms in Urdu",
+        "treatment": "Treatment in Urdu",
+        "precautions": "Precautions in Urdu",
+        "advisory": "Advice for farmers in Urdu"
+      }
+    },
+    "onePerLine": "One item per line",
+    "markReviewed": {
+      "en": "Mark reviewed",
+      "ur": "Mark Urdu reviewed"
+    },
+    "saveFirst": "Save your changes before marking the entry reviewed.",
+    "healthyClass": "Healthy class",
+    "diseaseClass": "Disease class",
+    "save": "Save",
+    "confirmBody": {
+      "en": "Confirm a qualified agronomist reviewed this entry.",
+      "ur": "Confirm a qualified agronomist reviewed the Urdu advice of this entry."
+    },
+    "confirmReview": "Confirm review",
+    "cancel": "Cancel"
+  },
+  "listings": {
+    "all": "All",
+    "hideTitle": "Hide \"{{title}}\"?",
+    "hideMessage": "Buyers will no longer find \"{{title}}\" in the marketplace. {{seller}} keeps the listing and you can restore it.",
+    "theSeller": "The seller",
+    "hide": "Hide listing",
+    "hidden": "Listing hidden",
+    "restoreTitle": "Restore \"{{title}}\"?",
+    "restoreMessage": "\"{{title}}\" shows in the marketplace again.",
+    "restore": "Restore listing",
+    "restored": "Listing restored",
+    "find": "Find a listing",
+    "findPlaceholder": "Title or seller",
+    "failed": "Couldn't load listings",
+    "noMatchTitle": "No listing matches",
+    "noMatchHint": "Try a different title, seller or status.",
+    "emptyTitle": "No listings yet",
+    "emptyHint": "Listings show up here once sellers start publishing.",
+    "unknownSeller": "Unknown seller",
+    "price": "{{price}}/{{unit}}",
+    "noun": "listings",
+    "listing": "Listing",
+    "hideMeta": "Buyers stop seeing it",
+    "restoreMeta": "Buyers see it again"
+  },
+  "moderation": {
+    "users": {
+      "title": "Users",
+      "meta": "Suspend accounts and change roles"
+    },
+    "listings": {
+      "title": "Listings",
+      "meta": "Hide or restore marketplace listings"
+    },
+    "reports": {
+      "title": "Reports",
+      "meta": "What buyers and sellers have reported",
+      "waiting": "{{title}}, {{n}} open. {{meta}}"
+    },
+    "orders": {
+      "title": "Orders",
+      "meta": "Every order on the platform",
+      "waiting": "{{title}}, {{n}} disputed. {{meta}}"
+    },
+    "consultations": {
+      "title": "Consultations",
+      "meta": "Close or cancel a consultation left open",
+      "waiting": "{{title}}, {{n}} left open. {{meta}}"
+    },
+    "reviews": {
+      "title": "Reviews",
+      "meta": "Hide or restore buyer reviews"
+    },
+    "categories": {
+      "title": "Categories",
+      "meta": "Marketplace categories"
+    },
+    "referenceData": {
+      "title": "Reference data",
+      "meta": "Units and currencies"
+    }
+  },
+  "orders": {
+    "all": "All",
+    "find": "Find an order",
+    "findPlaceholder": "Buyer, seller or item",
+    "failed": "Couldn't load orders",
+    "noMatchTitle": "No order matches",
+    "noMatchHint": "Try a different name, item or status.",
+    "emptyTitle": "No orders yet",
+    "emptyHint": "Platform orders show up here once they are placed.",
+    "parties": "{{buyer}} → {{seller}}",
+    "unknownBuyer": "Unknown buyer",
+    "unknownSeller": "Unknown seller",
+    "noun": "orders"
+  },
+  "orderDetail": {
+    "outcome": {
+      "refunded": {
+        "label": "Settle for the buyer",
+        "explain": "The buyer is right. The seller refunds the buyer directly; ZaraiLink holds no money.",
+        "done": "Dispute settled for the buyer. The seller refunds them directly."
+      },
+      "completed": {
+        "label": "Complete the order",
+        "explain": "The seller is right. The order stands as delivered.",
+        "done": "Dispute settled: the order is complete."
+      }
+    },
+    "failed": "Couldn't load the order",
+    "notFound": "Order not found",
+    "notFoundHint": "Go back and open it again.",
+    "settleReasonRequired": "Say why you settle it this way",
+    "reasonTooLong": "Keep the reason under {{count}} characters",
+    "cancelReasonRequired": "Say why the order is cancelled",
+    "cancelled": "Order cancelled. The buyer and the seller can read your reason.",
+    "adminReason": "Admin's reason",
+    "payment": "Payment",
+    "items": "Items",
+    "itemLine": "{{quantity}} {{unit}} × {{title}}",
+    "listingRemoved": "Listing removed",
+    "buyer": "Buyer",
+    "seller": "Seller",
+    "unknown": "Unknown",
+    "history": "Status history",
+    "historyStep": "{{from}} → {{to}}",
+    "cancelOrder": "Cancel order",
+    "settleDispute": "Settle dispute",
+    "settleTitle": "Settle this dispute",
+    "reason": "Reason",
+    "reasonHelper": "The buyer and the seller read this on the order.",
+    "notNow": "Not now",
+    "cancelTitle": "Cancel this order",
+    "keepOrder": "Keep the order"
+  },
+  "referenceData": {
+    "deleteTitle": "Delete {{label}}?",
+    "deleted": "{{label}} deleted",
+    "urduHelper": "Shown to people using the app in Urdu. Left empty, they see the English name.",
+    "currencies": {
+      "plural": "Currencies",
+      "addA": "Add a currency",
+      "new": "New currency",
+      "edit": "Edit currency",
+      "delete": "Delete currency",
+      "add": "Add currency",
+      "save": "Save currency",
+      "failed": "Couldn't load currencies",
+      "emptyTitle": "No currencies yet",
+      "emptyHint": "Add the first currency.",
+      "deleteMessage": "\"{{label}}\" is removed from the currency list. This cannot be undone.",
+      "saveFailed": "Couldn't save the currency",
+      "field": {
+        "code": {
+          "label": "Code",
+          "placeholder": "PKR",
+          "required": "Enter the code"
+        },
+        "symbol": {
+          "label": "Symbol",
+          "placeholder": "Rs",
+          "required": "Enter the symbol"
+        },
+        "name": {
+          "label": "Name",
+          "placeholder": "Pakistani rupee",
+          "required": "Enter the name"
+        },
+        "name_ur": {
+          "label": "Name in Urdu",
+          "placeholder": "پاکستانی روپیہ"
+        }
+      }
+    },
+    "units": {
+      "plural": "Units",
+      "addA": "Add a unit",
+      "new": "New unit",
+      "edit": "Edit unit",
+      "delete": "Delete unit",
+      "add": "Add unit",
+      "save": "Save unit",
+      "failed": "Couldn't load units",
+      "emptyTitle": "No units yet",
+      "emptyHint": "Add the first unit.",
+      "deleteMessage": "\"{{label}}\" is removed from the unit list. This cannot be undone.",
+      "saveFailed": "Couldn't save the unit",
+      "field": {
+        "code": {
+          "label": "Code",
+          "placeholder": "kg",
+          "required": "Enter the code"
+        },
+        "label": {
+          "label": "Name",
+          "placeholder": "Kilogram",
+          "required": "Enter the name"
+        },
+        "label_ur": {
+          "label": "Name in Urdu",
+          "placeholder": "کلوگرام"
+        },
+        "applies_to": {
+          "label": "Used for",
+          "placeholder": "weight",
+          "required": "Enter what it is used for"
+        }
+      }
+    }
+  },
+  "requiredDocuments": {
+    "roles": {
+      "dealer": "Dealers",
+      "expert": "Experts"
+    },
+    "required": "Required",
+    "optional": "Optional",
+    "retiredBadge": "Retired",
+    "nameRequired": "Name the document",
+    "nameUrTooShort": "Use at least 2 letters, or leave it empty",
+    "retireTitle": "Retire {{name}}?",
+    "retireMessage": "Applicants are no longer asked for \"{{name}}\". Documents already sent stay on their applications.",
+    "retire": "Retire {{name}}",
+    "retired": "{{name}} retired",
+    "reviveTitle": "Ask for {{name}} again?",
+    "reviveMessage": "Applicants are asked for \"{{name}}\" again, from the next application.",
+    "revive": "Ask for {{name}} again",
+    "revived": "{{name}} is asked for again",
+    "it": "it",
+    "add": "Add a document",
+    "intro": "Applicants must attach every active required document before they can submit. Changes apply to applications sent from now on.",
+    "failed": "Couldn't load the document list",
+    "emptyTitle": "No documents yet",
+    "emptyHint": "Add the first document applicants should send.",
+    "noUrdu": "No Urdu name yet",
+    "document": "Document",
+    "edit": "Edit document",
+    "save": "Save document",
+    "name": "Name",
+    "description": "What to send",
+    "nameUr": "Name in Urdu",
+    "descriptionUr": "What to send, in Urdu",
+    "urduHelper": "Shown to applicants using the app in Urdu. Left empty, they see the English.",
+    "saveFailed": "Couldn't save the document"
+  },
+  "reports": {
+    "all": "All",
+    "thisItem": "this item",
+    "why": "Why",
+    "whyHelper": "Kept in the audit log with this report.",
+    "remedy": {
+      "listing": {
+        "label": "Hide listing",
+        "title": "Hide \"{{name}}\"?",
+        "message": "Hide \"{{name}}\" from the marketplace and close this report? The seller keeps the listing.",
+        "reasons": {
+          "a": "Breaks the marketplace rules",
+          "b": "Misleading or fake",
+          "c": "Not an agricultural product"
+        },
+        "done": "Listing hidden and report closed"
+      },
+      "user": {
+        "label": "Suspend user",
+        "title": "Suspend this user?",
+        "message": "Suspend this account and close this report? They cannot use ZaraiLink until you lift the suspension.",
+        "reasons": {
+          "a": "Repeated rule breaking",
+          "b": "Fraud or fake listings",
+          "c": "Abusive behaviour"
+        },
+        "done": "User suspended and report closed"
+      },
+      "expert": {
+        "label": "Suspend expert",
+        "title": "Suspend {{name}}?",
+        "message": "Suspend {{name}} and close this report? They cannot take consultations until you lift the suspension.",
+        "reasons": {
+          "a": "Poor or harmful advice",
+          "b": "Abusive behaviour",
+          "c": "Repeated rule breaking"
+        },
+        "done": "Expert suspended and report closed"
+      },
+      "review": {
+        "label": "Hide review",
+        "title": "Hide this review?",
+        "message": "Hide this review from everyone and close this report? You can restore it later under Reviews.",
+        "reasons": {
+          "a": "Abusive language",
+          "b": "Not about the product or service",
+          "c": "Spam or advertising"
+        },
+        "done": "Review hidden and report closed"
+      },
+      "message": {
+        "label": "Remove message",
+        "title": "Remove this message?",
+        "message": "Remove the text of this message for both people and close this report? This cannot be undone.",
+        "reasons": {
+          "a": "Abusive language",
+          "b": "Harassment",
+          "c": "Spam or scam"
+        },
+        "done": "Message removed and report closed"
+      }
+    },
+    "dismissReasons": {
+      "rules": "Does not break the rules",
+      "unconfirmed": "Could not confirm it",
+      "handled": "Already dealt with"
+    },
+    "dismissTitle": "Dismiss this report?",
+    "dismissMessage": "Nothing is removed. The report is closed.",
+    "dismiss": "Dismiss report",
+    "dismissed": "Report dismissed",
+    "failed": "Couldn't load reports",
+    "emptyOpen": "No reports waiting",
+    "emptyOpenHint": "New reports from buyers and sellers show up here.",
+    "empty": {
+      "all": "No reports yet",
+      "resolved": "No resolved reports",
+      "dismissed": "No dismissed reports",
+      "investigating": "No reports under investigation"
+    },
+    "rowMeta": "Reported by {{name}} · {{when}}",
+    "unknown": "Unknown",
+    "noun": "reports",
+    "report": "Report",
+    "sheetTitle": {
+      "product": "Listing report",
+      "listing": "Listing report",
+      "user": "User report",
+      "review": "Review report",
+      "message": "Message report",
+      "expert": "Expert report"
+    },
+    "targetFailed": "Couldn't load the reported item",
+    "retry": "Try again",
+    "reportedBecause": "Reported because",
+    "by": "By {{name}}, {{when}}",
+    "kind": {
+      "product": "Listing",
+      "listing": "Listing",
+      "user": "User",
+      "review": "Review",
+      "message": "Message",
+      "expert": "Expert"
+    }
+  },
+  "reviews": {
+    "hidden": "Review hidden",
+    "restored": "Review restored",
+    "reasonRequired": "Say why the review is hidden",
+    "failed": "Couldn't load the reviews",
+    "emptyTitle": "No reviews yet",
+    "emptyHint": "Buyer reviews will show up here.",
+    "hiddenBadge": "Hidden",
+    "noComment": "No comment",
+    "meta": "{{name}} · {{when}}",
+    "unknownBuyer": "Unknown buyer",
+    "hiddenReason": "Hidden: {{reason}}",
+    "restore": "Restore",
+    "hide": "Hide",
+    "hideTitle": "Hide this review",
+    "reason": "Reason",
+    "reasonHelper": "Kept with the review; buyers no longer see it.",
+    "hideConfirm": "Hide review"
+  },
+  "users": {
+    "roleFilter": {
+      "all": "Everyone",
+      "farmer": "Farmers",
+      "buyer": "Buyers",
+      "dealer": "Dealers",
+      "expert": "Experts",
+      "admin": "Admin"
+    },
+    "anyStatus": "Any status",
+    "roleName": {
+      "farmer": "farmer",
+      "buyer": "buyer",
+      "dealer": "dealer",
+      "expert": "expert"
+    },
+    "roleNoun": {
+      "farmer": "a farmer",
+      "buyer": "a buyer",
+      "dealer": "a dealer",
+      "expert": "an expert"
+    },
+    "becomesReviewed": "{{name}} becomes {{role}} but goes back to Under review. They cannot sell or use inventory until you approve a new application.",
+    "becomes": "{{name}} becomes {{role}}.",
+    "loses": {
+      "dealer": "They lose their dealer approval, and with it selling and inventory access. Changing back does not restore it.",
+      "expert": "They lose their expert approval, and with it their place among verified experts. Changing back does not restore it."
+    },
+    "liftTitle": "Lift the suspension on {{name}}?",
+    "liftMessage": "{{name}} can sign in and use ZaraiLink again.",
+    "lift": "Lift suspension for {{name}}",
+    "lifted": "{{name}} can use ZaraiLink again",
+    "suspendTitle": "Suspend {{name}}?",
+    "suspendMessage": "{{name}} is signed out and cannot use ZaraiLink until you lift the suspension. Their listings and orders are not changed.",
+    "suspend": "Suspend {{name}}",
+    "suspended": "{{name}} suspended",
+    "changeTitle": "Change {{name}} to {{role}}?",
+    "change": "Change {{name}} to {{role}}",
+    "changed": "{{name}} is now {{role}}",
+    "changeTo": "Change to {{role}}",
+    "find": "Find a person",
+    "findPlaceholder": "Name or phone number",
+    "failed": "Couldn't load users",
+    "noMatchTitle": "No one matches",
+    "noMatchHint": "Try a different name, role or status.",
+    "emptyTitle": "No users yet",
+    "emptyHint": "People appear here once they sign up.",
+    "a11ySuspended": "suspended",
+    "a11yYou": "you",
+    "a11ySeparator": ", ",
+    "noun": "users",
+    "actionsFor": "Actions for {{name}}",
+    "unnamed": "User {{id}}",
+    "you": "You",
+    "joined": "Joined {{day}}"
+  },
+  "titles": {
+    "overview": "Overview",
+    "analytics": "Analytics",
+    "notifications": "Notifications",
+    "aiActivity": "AI activity",
+    "diseaseKnowledge": "Disease knowledge",
+    "editEntry": "Edit entry",
+    "approvals": "Approvals",
+    "application": "Application",
+    "requiredDocuments": "Required documents",
+    "moderation": "Moderation",
+    "users": "Users",
+    "listings": "Listings",
+    "reports": "Reports",
+    "orders": "Orders",
+    "order": "Order",
+    "consultations": "Consultations",
+    "consultation": "Consultation",
+    "reviews": "Reviews",
+    "categories": "Categories",
+    "referenceData": "Reference data",
+    "audit": "Audit",
+    "account": "Account"
+  }
+}

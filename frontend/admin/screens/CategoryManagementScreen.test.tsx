@@ -2,13 +2,13 @@ import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderWithQuery } from '../../testUtils/renderWithProviders';
 import { CategoryManagementScreen } from './CategoryManagementScreen';
+import { deleteCategory } from '../../common/marketplace/services/listingsService';
 import {
-  createCategory,
-  deleteCategory,
-  fetchCategories,
-  updateCategory,
-} from '../../common/marketplace/services/listingsService';
-import type { Category } from '../../common/marketplace/types/marketplace';
+  createAdminCategory,
+  fetchAdminCategoriesPage,
+  updateAdminCategory,
+} from '../services/adminService';
+import type { AdminCategory } from '../types/categories';
 
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual('@react-navigation/native');
@@ -24,20 +24,30 @@ jest.mock('@react-navigation/native', () => {
 });
 
 jest.mock('../../common/marketplace/services/listingsService', () => ({
-  fetchCategories: jest.fn(),
-  createCategory: jest.fn(),
-  updateCategory: jest.fn(),
   deleteCategory: jest.fn(),
 }));
+jest.mock('../services/adminService', () => ({
+  ...jest.requireActual('../services/adminService'),
+  fetchAdminCategoriesPage: jest.fn(),
+  createAdminCategory: jest.fn(),
+  updateAdminCategory: jest.fn(),
+}));
 
-const mockFetchCategories = fetchCategories as jest.Mock;
-const mockCreateCategory = createCategory as jest.Mock;
-const mockUpdateCategory = updateCategory as jest.Mock;
+// The screen reads the raw admin list (D21) a page at a time; one page holds them all here.
+const mockFetchPage = fetchAdminCategoriesPage as jest.Mock;
+const mockFetchCategories = {
+  mockResolvedValue: (rows: AdminCategory[]) => mockFetchPage.mockResolvedValue({ data: rows, next: null }),
+  mockResolvedValueOnce: (rows: AdminCategory[]) => mockFetchPage.mockResolvedValueOnce({ data: rows, next: null }),
+  mockRejectedValueOnce: (error: Error) => mockFetchPage.mockRejectedValueOnce(error),
+};
+const mockCreateCategory = createAdminCategory as jest.Mock;
+const mockUpdateCategory = updateAdminCategory as jest.Mock;
 const mockDeleteCategory = deleteCategory as jest.Mock;
 
-const category = (overrides: Partial<Category> = {}): Category => ({
+const category = (overrides: Partial<AdminCategory> = {}): AdminCategory => ({
   id: 'cat-1',
   name: 'Seeds',
+  name_ur: 'بیج',
   slug: 'seeds',
   icon: 'sprout',
   created_at: '2026-01-01T00:00:00Z',
@@ -45,7 +55,7 @@ const category = (overrides: Partial<Category> = {}): Category => ({
 });
 
 beforeEach(() => {
-  mockFetchCategories.mockReset();
+  mockFetchPage.mockReset();
   mockCreateCategory.mockReset();
   mockUpdateCategory.mockReset();
   mockDeleteCategory.mockReset();
@@ -89,7 +99,7 @@ describe('CategoryManagementScreen', () => {
     mockFetchCategories.mockResolvedValue([category({ id: 'cat-2', name: 'Farm Tools & Sprayers', slug: 'farm-tools-sprayers' })]);
     await fireEvent.press(screen.getByRole('button', { name: 'Add category' }));
 
-    expect(mockCreateCategory).toHaveBeenCalledWith({ name: 'Farm Tools & Sprayers', slug: 'farm-tools-sprayers', icon: null });
+    expect(mockCreateCategory).toHaveBeenCalledWith({ name: 'Farm Tools & Sprayers', name_ur: null, slug: 'farm-tools-sprayers', icon: null });
     expect(await screen.findByText('Farm Tools & Sprayers')).toBeTruthy();
   });
 
@@ -133,7 +143,36 @@ describe('CategoryManagementScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Seeds and saplings');
     await fireEvent.press(screen.getByRole('button', { name: 'Save category' }));
 
-    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds and saplings', slug: 'seeds', icon: 'sprout' });
+    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds and saplings', name_ur: 'بیج', slug: 'seeds', icon: 'sprout' });
+  });
+
+  it('edits the Urdu name beside the English one and sends both (D21)', async () => {
+    mockFetchCategories.mockResolvedValue([category({ name_ur: null })]);
+    mockUpdateCategory.mockResolvedValue(category());
+    await renderWithQuery(<CategoryManagementScreen />);
+
+    expect(await screen.findByText('No Urdu name yet')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Seeds'));
+    await fireEvent.press(await screen.findByText('Rename category'));
+    expect(screen.getByLabelText('Name in Urdu').props.value).toBe('');
+    await fireEvent.changeText(screen.getByLabelText('Name in Urdu'), '  بیج  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save category' }));
+
+    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: 'بیج', slug: 'seeds', icon: 'sprout' });
+  });
+
+  it('clears an Urdu name by sending null, so the marketplace falls back to the English', async () => {
+    mockFetchCategories.mockResolvedValue([category()]);
+    mockUpdateCategory.mockResolvedValue(category({ name_ur: null }));
+    await renderWithQuery(<CategoryManagementScreen />);
+
+    await fireEvent.press(await screen.findByText('Seeds'));
+    await fireEvent.press(await screen.findByText('Rename category'));
+    expect(screen.getByLabelText('Name in Urdu').props.value).toBe('بیج');
+    await fireEvent.changeText(screen.getByLabelText('Name in Urdu'), ' ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save category' }));
+
+    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: null, slug: 'seeds', icon: 'sprout' });
   });
 
   it('deletes a category only after a confirmation that names it', async () => {

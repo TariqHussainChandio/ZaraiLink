@@ -187,7 +187,7 @@ async def test_the_ai_report_is_read_with_the_callers_token():
         ) as fetch,
     ):
         result = await service.fetch_by_id(EXPERT, "c-1")
-    fetch.assert_awaited_once_with(EXPERT.access_token, "case-1")
+    fetch.assert_awaited_once_with(EXPERT.access_token, "case-1", "en")
     assert result["ai_report"]["case_id"] == "case-1"
     assert result["ai_report"]["image_url"] == "https://signed"
     assert result["ai_report"]["report"]["class_label"] == "Tomato___Early_blight"
@@ -243,3 +243,142 @@ def test_the_detail_route_returns_200_with_a_null_report_when_the_ai_fails(as_us
         response = client.get("/api/v1/consultations/c-1")
     assert response.status_code == 200, response.text
     assert response.json()["ai_report"] is None
+
+
+# --- the attached AI report follows the request language (D21)
+
+KNOWLEDGE_ROW = {
+    "class_label": "Tomato___Early_blight",
+    "crop": "Tomato",
+    "crop_ur": "ٹماٹر",
+    "disease": "Early blight",
+    "disease_ur": "اگیتا جھلساؤ",
+    "is_healthy": False,
+    "symptoms": ["Brown rings on old leaves"],
+    "symptoms_ur": ["پرانے پتوں پر بھورے دائرے"],
+    "treatment": ["Remove affected leaves"],
+    "treatment_ur": ["متاثرہ پتے ہٹا دیں"],
+    "precautions": ["Rotate crops"],
+    "precautions_ur": ["فصلوں کو باری باری لگائیں"],
+    "advisory": "Remove affected leaves.",
+    "advisory_ur": "متاثرہ پتے ہٹا دیں۔",
+    "review_status": "reviewed",
+    "review_status_ur": "reviewed",
+}
+
+CASE_ROW = {
+    "id": "case-1",
+    "user_id": FARMER.id,
+    "crop_id": None,
+    "storage_path": "farmer-1/leaf.jpg",
+    "created_at": "2026-10-11T09:00:00+00:00",
+    "prediction": [
+        {
+            "id": "p-1",
+            "predicted_disease": "Tomato — Early blight",
+            "confidence_score": 0.91,
+            "description": None,
+            "model_version": "v1",
+            "created_at": "2026-10-11T09:00:00+00:00",
+        }
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("header", "crop", "disease", "symptoms", "disclaimer_start"),
+    [
+        ("ur", "ٹماٹر", "اگیتا جھلساؤ", ["پرانے پتوں پر بھورے دائرے"], "یہ مصنوعی ذہانت کا مشورہ ہے"),
+        ("en", "Tomato", "Early blight", ["Brown rings on old leaves"], "This is an AI suggestion"),
+    ],
+    ids=["urdu", "english"],
+)
+def test_the_detail_route_returns_the_ai_report_in_the_request_language(
+    as_user, header, crop, disease, symptoms, disclaimer_start
+):
+    """Only the database and storage edge is patched: the real AI service builds the report from the knowledge row,
+    so the test proves the route passes Accept-Language through to the report (D21), with the same response shape."""
+    as_user(EXPERT)
+    with (
+        patch(
+            "app.common.consultations.service.repo.get_by_id",
+            new=AsyncMock(
+                return_value={
+                    **_consultation("case-1"),
+                    "subject": "Spots on tomato leaves",
+                    "crop_id": None,
+                    "problem_description": None,
+                    "farm_id": None,
+                    "images": [],
+                    "priority": "medium",
+                    "created_at": "2026-10-11T09:00:00+00:00",
+                    "updated_at": "2026-10-11T09:00:00+00:00",
+                }
+            ),
+        ),
+        patch(
+            "app.ai.service.disease_repository.get_case_with_prediction_as_user",
+            new=AsyncMock(return_value={**CASE_ROW, "prediction": list(CASE_ROW["prediction"])}),
+        ),
+        patch("app.ai.service.disease_repository.list_knowledge_as_user", new=AsyncMock(return_value=[KNOWLEDGE_ROW])),
+        patch("app.ai.service.disease_repository.create_signed_url", new=AsyncMock(return_value="https://signed")),
+    ):
+        response = client.get("/api/v1/consultations/c-1", headers={"Accept-Language": header})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    # The consultation's own text is what the farmer typed and never changes with the language.
+    assert body["subject"] == "Spots on tomato leaves"
+    report = body["ai_report"]["report"]
+    assert report["class_label"] == "Tomato___Early_blight"
+    assert report["crop"] == crop
+    assert report["disease"] == disease
+    assert report["symptoms"] == symptoms
+    assert report["disclaimer"].startswith(disclaimer_start)
+    assert report["review_status"] == "reviewed"
+
+
+ADMIN = AuthenticatedUser(id="admin-1", email="a@x.com", role="admin", access_token="tok-a")
+
+
+@pytest.mark.parametrize(
+    ("header", "crop", "disease", "disclaimer_start"),
+    [
+        ("ur", "ٹماٹر", "اگیتا جھلساؤ", "یہ مصنوعی ذہانت کا مشورہ ہے"),
+        ("en", "Tomato", "Early blight", "This is an AI suggestion"),
+    ],
+    ids=["urdu", "english"],
+)
+def test_the_admin_consultation_read_follows_the_request_language(as_user, header, crop, disease, disclaimer_start):
+    """The admin console is localized too (D21): the admin's detail read answers in the request language."""
+    as_user(ADMIN)
+    with (
+        patch(
+            "app.common.consultations.service.repo.get_by_id",
+            new=AsyncMock(
+                return_value={
+                    **_consultation("case-1"),
+                    "subject": "Spots on tomato leaves",
+                    "crop_id": None,
+                    "problem_description": None,
+                    "farm_id": None,
+                    "images": [],
+                    "priority": "medium",
+                    "created_at": "2026-10-11T09:00:00+00:00",
+                    "updated_at": "2026-10-11T09:00:00+00:00",
+                }
+            ),
+        ),
+        patch(
+            "app.ai.service.disease_repository.get_case_with_prediction_as_user",
+            new=AsyncMock(return_value={**CASE_ROW, "prediction": list(CASE_ROW["prediction"])}),
+        ),
+        patch("app.ai.service.disease_repository.list_knowledge_as_user", new=AsyncMock(return_value=[KNOWLEDGE_ROW])),
+        patch("app.ai.service.disease_repository.create_signed_url", new=AsyncMock(return_value="https://signed")),
+    ):
+        response = client.get("/api/v1/admin/consultations/c-1", headers={"Accept-Language": header})
+    assert response.status_code == 200, response.text
+    report = response.json()["ai_report"]["report"]
+    assert report["class_label"] == "Tomato___Early_blight"
+    assert report["crop"] == crop
+    assert report["disease"] == disease
+    assert report["disclaimer"].startswith(disclaimer_start)

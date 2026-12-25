@@ -11,16 +11,14 @@ import { useConsultations } from '../hooks/consultations';
 import { isActiveStatus } from '../utils/requests';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 
 /** Which half of the list is shown; a dashboard figure opens the half it counts (`show` route param, D20). */
 export type ConsultationListShow = 'active' | 'resolved';
 // The two tabs: active or past consultations.
 type Show = ConsultationListShow;
 
-const SHOW_OPTIONS: { value: Show; label: string }[] = [
-  { value: 'active', label: 'Active' },
-  { value: 'resolved', label: 'Resolved' },
-];
+const SHOW_VALUES: Show[] = ['active', 'resolved'];
 
 // Registered in two different navigators (the requester-side ConsultationsNavigator and
 // ExpertNavigator's own consultations stack) with the same route names but different param
@@ -30,6 +28,9 @@ const SHOW_OPTIONS: { value: Show; label: string }[] = [
 export function ConsultationListScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
+  // The Active / Resolved chips, in the current language.
+  const showOptions = useMemo(() => SHOW_VALUES.map(value => ({ value, label: t(`list.${value}`) })), [t]);
   const userId = useAuthStore(state => state.user?.id);
   const role = useAuthStore(state => state.role);
   const navigation = useNavigation<any>();
@@ -61,25 +62,20 @@ export function ConsultationListScreen() {
   const nothingAtAll = consultations.length === 0;
   const empty = nothingAtAll
     ? {
-        title: isExpert ? 'No consultation requests yet' : 'No consultations yet',
-        description: isExpert
-          ? 'Requests from farmers and buyers will show up here.'
-          : 'Browse verified experts to ask one for help.',
-        actionLabel: isExpert ? undefined : 'Find an expert',
+        title: isExpert ? t('list.expertNone') : t('list.none'),
+        description: isExpert ? t('list.expertNoneDescription') : t('list.noneDescription'),
+        actionLabel: isExpert ? undefined : t('list.findExpert'),
         onAction: isExpert ? undefined : () => navigation.navigate(CONSULTATIONS_ROUTES.ExpertList),
       }
     : {
-        title: show === 'active' ? 'Nothing active right now' : 'Nothing resolved yet',
-        description:
-          show === 'active'
-            ? 'Choose Resolved to see finished consultations.'
-            : 'Finished consultations will show up here.',
+        title: show === 'active' ? t('list.nothingActive') : t('list.nothingResolved'),
+        description: show === 'active' ? t('list.chooseResolved') : t('list.finishedHere'),
       };
 
   return (
     <ScreenScaffold scroll={false}>
-      {nothingAtAll ? null : <ChipRow options={SHOW_OPTIONS} value={show} onChange={setShow} />}
-      <QueryState query={query} isEmpty={shown.length === 0} empty={empty} failureTitle="Couldn't load consultations">
+      {nothingAtAll ? null : <ChipRow options={showOptions} value={show} onChange={setShow} />}
+      <QueryState query={query} isEmpty={shown.length === 0} empty={empty} failureTitle={t('list.loadFailed')}>
         <View style={styles.list}>
           <FlashList
             data={shown}
@@ -88,7 +84,7 @@ export function ConsultationListScreen() {
             renderItem={({ item }) => (
               <ConsultationCard
                 consultation={item}
-                counterpartyName={(isExpert ? item.user?.full_name : item.expert?.full_name) || 'Unknown'}
+                counterpartyName={(isExpert ? item.user?.full_name : item.expert?.full_name) || t('shared.unknown')}
                 onPress={() =>
                   navigation.navigate(CONSULTATIONS_ROUTES.ConsultationDetail, {
                     consultationId: item.id,

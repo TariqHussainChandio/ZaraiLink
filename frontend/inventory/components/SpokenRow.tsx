@@ -1,8 +1,7 @@
 // Inventory: list row that a screen reader reads as one item.
-import { ChevronRight } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ListRow, type ListRowProps } from '../../common/components';
+import { ListRow, NextIcon, type ListRowProps } from '../../common/components';
 import { type Theme, useTheme } from '../../theme';
 
 export interface SpokenRowProps extends ListRowProps {
@@ -42,7 +41,7 @@ export function SpokenRow({ label, selected, onPress, trailing, ...row }: Spoken
         trailing={
           <View style={styles.trailing}>
             {trailing}
-            <ChevronRight color={theme.colors.ink3} size={theme.size.iconButton} />
+            <NextIcon color={theme.colors.ink3} size={theme.size.iconButton} />
           </View>
         }
       />

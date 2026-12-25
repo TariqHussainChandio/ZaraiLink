@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ChipRow, type ChipOption } from '../../common/components';
 import { type Theme, useTheme } from '../../theme';
+import { useFarmerText } from '../i18n/translations';
 
 // Props for ChoiceField: the label, the chips, the chosen value and an optional error.
 interface ChoiceFieldProps {
@@ -21,12 +22,13 @@ interface ChoiceFieldProps {
  * growth stage) that a person should see whole instead of opening a list. */
 export function ChoiceField({ label, options, value, onChange, optional, helper, error }: ChoiceFieldProps) {
   const theme = useTheme();
+  const t = useFarmerText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
-        {optional ? <Text style={styles.optional}>Optional</Text> : null}
+        {optional ? <Text style={styles.optional}>{t('field.optional')}</Text> : null}
       </View>
       <ChipRow options={options} value={value} onChange={onChange} wrap />
       {error ? (

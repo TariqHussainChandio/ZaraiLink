@@ -2,7 +2,6 @@
 import {
   AlertTriangle,
   Bell,
-  ChevronRight,
   CreditCard,
   MessageCircle,
   Package,
@@ -17,29 +16,40 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, type Theme, type ThemeColors } from '../../../theme';
 import { formatAgo } from '../../../utils/dates';
 import type { Notification } from '../types/notifications';
-import { statusMeta } from '../../constants/status';
+import { statusMeta, type StatusKind } from '../../constants/status';
+import { NextIcon } from '../../components';
+import { useNotificationsText, type NotificationsText } from '../i18n/translations';
 
 // Each type's icon sits on its module's tint: the module mark on the matching soft (SRDS §44). Marketplace, orders,
 // dealer and expert share their role's accent; messages have no module accent and share the orders blue, as most
 // start from an order or a listing.
 type Tint = { mark: string; soft: string };
+// `label` is the key of the type's words in this module's i18n files (`row.types.<type>`).
 type TypeMeta = { icon: LucideIcon; tint: (colors: ThemeColors) => Tint; label: string };
 
 const TYPE_META: Record<string, TypeMeta> = {
-  order_new: { icon: Package, tint: c => c.accent.buyer, label: 'New order received' },
-  order_status_changed: { icon: Package, tint: c => c.accent.buyer, label: 'Order status updated' },
-  payment_status_changed: { icon: CreditCard, tint: c => ({ mark: c.module.payments, soft: c.status.success.soft }), label: 'Payment update' },
-  new_message: { icon: MessageCircle, tint: c => c.accent.buyer, label: 'New message' },
-  consultation_new: { icon: Stethoscope, tint: c => c.accent.expert, label: 'New consultation request' },
-  consultation_status_changed: { icon: Stethoscope, tint: c => c.accent.expert, label: 'Consultation update' },
-  listing_status_changed: { icon: ShoppingBag, tint: c => c.accent.brand, label: 'Listing status changed' },
-  inventory_low_stock: { icon: AlertTriangle, tint: c => c.accent.dealer, label: 'Low stock' },
-  expert_verification_changed: { icon: ShieldCheck, tint: c => c.accent.expert, label: 'Verification update' },
-  account_suspension_changed: { icon: ShieldAlert, tint: c => c.accent.admin, label: 'Account status changed' },
-  account_status_changed: { icon: ShieldCheck, tint: c => c.accent.brand, label: 'Application update' },
+  order_new: { icon: Package, tint: c => c.accent.buyer, label: 'row.types.order_new' },
+  order_status_changed: { icon: Package, tint: c => c.accent.buyer, label: 'row.types.order_status_changed' },
+  payment_status_changed: {
+    icon: CreditCard,
+    tint: c => ({ mark: c.module.payments, soft: c.status.success.soft }),
+    label: 'row.types.payment_status_changed',
+  },
+  new_message: { icon: MessageCircle, tint: c => c.accent.buyer, label: 'row.types.new_message' },
+  consultation_new: { icon: Stethoscope, tint: c => c.accent.expert, label: 'row.types.consultation_new' },
+  consultation_status_changed: { icon: Stethoscope, tint: c => c.accent.expert, label: 'row.types.consultation_status_changed' },
+  listing_status_changed: { icon: ShoppingBag, tint: c => c.accent.brand, label: 'row.types.listing_status_changed' },
+  inventory_low_stock: { icon: AlertTriangle, tint: c => c.accent.dealer, label: 'row.types.inventory_low_stock' },
+  expert_verification_changed: { icon: ShieldCheck, tint: c => c.accent.expert, label: 'row.types.expert_verification_changed' },
+  account_suspension_changed: { icon: ShieldAlert, tint: c => c.accent.admin, label: 'row.types.account_suspension_changed' },
+  account_status_changed: { icon: ShieldCheck, tint: c => c.accent.brand, label: 'row.types.account_status_changed' },
 };
 
-const DEFAULT_META: TypeMeta = { icon: Bell, tint: c => ({ mark: c.module.notifications, soft: c.module.notificationsSoft }), label: 'Notification' };
+const DEFAULT_META: TypeMeta = {
+  icon: Bell,
+  tint: c => ({ mark: c.module.notifications, soft: c.module.notificationsSoft }),
+  label: 'row.types.default',
+};
 
 /** A type this build does not know reads as a plain notification; own keys only, as in statusMeta. */
 function metaFor(type: string): TypeMeta {
@@ -47,42 +57,42 @@ function metaFor(type: string): TypeMeta {
   return known ?? DEFAULT_META;
 }
 
-/** What the notification says, naming the change ("Low stock: 5 left", "Order status updated: Confirmed"). */
-function describe(notification: Notification): string {
+// The types that name a new status, the sentence each uses, and the vocabulary the status word comes from. The word
+// itself is statusMeta's, the one StatusBadge shows, translated in the shared vocabulary, so a status reads the same in a
+// notification as on the screen it opens; only the sentence around it is this module's.
+const STATUS_SENTENCES: Record<string, { key: string; kind: StatusKind }> = {
+  order_status_changed: { key: 'row.orderStatus', kind: 'order' },
+  payment_status_changed: { key: 'row.paymentStatus', kind: 'payment' },
+  listing_status_changed: { key: 'row.listingStatus', kind: 'listing' },
+  consultation_status_changed: { key: 'row.consultationStatus', kind: 'consultation' },
+  expert_verification_changed: { key: 'row.verificationStatus', kind: 'application' },
+  account_status_changed: { key: 'row.applicationStatus', kind: 'application' },
+};
+
+/** What the notification says, naming the change ("Low stock: 5 left", "Order status updated: Confirmed"). Each is one
+ * sentence with placeholders in the i18n files, so the word order is the language's own (D21). */
+function describe(notification: Notification, t: NotificationsText): string {
   const meta = metaFor(notification.type);
   const payload = notification.payload ?? {};
   if (notification.type === 'new_message' && payload.sender_name) {
-    return `New message from ${payload.sender_name}`;
+    // The sender's name is theirs and shown as it is.
+    return t('row.newMessageFrom', { name: payload.sender_name });
   }
-  if (notification.type === 'order_status_changed' && payload.status) {
-    return `${meta.label}: ${statusMeta('order', payload.status).label}`;
-  }
-  if (notification.type === 'payment_status_changed' && payload.status) {
-    return `${meta.label}: ${statusMeta('payment', payload.status).label}`;
-  }
-  if (notification.type === 'listing_status_changed' && payload.status) {
-    return `${meta.label}: ${statusMeta('listing', payload.status).label}`;
-  }
-  if (notification.type === 'consultation_status_changed' && payload.status) {
-    return `${meta.label}: ${statusMeta('consultation', payload.status).label}`;
+  const sentence = Object.prototype.hasOwnProperty.call(STATUS_SENTENCES, notification.type) ? STATUS_SENTENCES[notification.type] : undefined;
+  if (sentence && payload.status) {
+    return t(sentence.key, { status: statusMeta(sentence.kind, String(payload.status)).label });
   }
   if (notification.type === 'inventory_low_stock') {
     // The payload carries no product name yet (a database task); until it does, the quantity is what can be said.
     const left = payload.stock_quantity;
     const alertAt = payload.min_stock_threshold;
-    if (left === undefined || left === null) return meta.label;
-    return alertAt === undefined || alertAt === null ? `${meta.label}: ${left} left` : `${meta.label}: ${left} left (alert at ${alertAt})`;
-  }
-  if (notification.type === 'expert_verification_changed' && payload.status) {
-    return `${meta.label}: ${statusMeta('application', payload.status).label}`;
-  }
-  if (notification.type === 'account_status_changed' && payload.status) {
-    return `${meta.label}: ${statusMeta('application', payload.status).label}`;
+    if (left === undefined || left === null) return t(meta.label);
+    return alertAt === undefined || alertAt === null ? t('row.lowStockLeft', { left }) : t('row.lowStockLeftAlert', { left, alertAt });
   }
   if (notification.type === 'account_suspension_changed') {
-    return payload.is_suspended ? 'Your account was suspended' : 'Your account was reactivated';
+    return payload.is_suspended ? t('row.suspended') : t('row.reactivated');
   }
-  return meta.label;
+  return t(meta.label);
 }
 
 export interface NotificationRowProps {
@@ -98,12 +108,13 @@ export interface NotificationRowProps {
  * (the colour of the bell's count) and `bodyStrong`; read ones are `body` (FA-20). */
 export function NotificationRow({ notification, onPress, opens = false, now }: NotificationRowProps) {
   const theme = useTheme();
+  const t = useNotificationsText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const meta = metaFor(notification.type);
   const Icon = meta.icon;
   const tint = meta.tint(theme.colors);
   const unread = !notification.read;
-  const what = describe(notification);
+  const what = describe(notification, t);
   const when = formatAgo(notification.created_at, { now });
 
   return (
@@ -111,7 +122,7 @@ export function NotificationRow({ notification, onPress, opens = false, now }: N
       onPress={onPress}
       style={styles.row}
       accessibilityRole="button"
-      accessibilityLabel={`${what}, ${when}${unread ? ', unread' : ''}`}
+      accessibilityLabel={t(unread ? 'row.spokenUnread' : 'row.spoken', { what, when })}
       android_ripple={{ color: theme.colors.ripple }}
     >
       <View style={[styles.iconWrap, { backgroundColor: tint.soft }]}>
@@ -122,7 +133,7 @@ export function NotificationRow({ notification, onPress, opens = false, now }: N
         <Text style={styles.time}>{when}</Text>
       </View>
       {unread ? <View testID="unread-dot" style={styles.unreadDot} /> : null}
-      {opens ? <ChevronRight color={theme.colors.ink3} size={theme.size.iconButton} /> : null}
+      {opens ? <NextIcon color={theme.colors.ink3} size={theme.size.iconButton} /> : null}
     </Pressable>
   );
 }

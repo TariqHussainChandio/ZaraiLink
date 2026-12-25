@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
 import { formatAmount } from '../../utils/money';
+import { useCommonText } from '../../config/commonText';
 
 export interface QuantityStepperProps {
   value: number;
@@ -14,16 +15,18 @@ export interface QuantityStepperProps {
   max?: number;
   /** What is counted, singular: "bag". It names the buttons ("One more bag") and the message ("Only 340 bags in stock"). */
   unit: string;
-  /** Defaults to the unit with an "s". */
+  /** Defaults to the unit with an "s" in English (the unit itself in Urdu). */
   unitPlural?: string;
 }
 
 /** Sets a whole quantity: − / the number / +. Each button is a 48 dp target; − stops at `min` and + at `max`. The number
  * is in the board face, and tapping it opens a numeric box, for a large order. Over the stock it says so inline. Used
  * before Add to cart, in each cart line, and when recording stock. */
-export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlural = `${unit}s` }: QuantityStepperProps) {
+export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlural: unitPluralProp }: QuantityStepperProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
+  const unitPlural = unitPluralProp ?? t('stepper.plural', { unit });
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   // Set when a typed number was cut down to the stock, so the reason stays on screen after the number is corrected.
@@ -63,7 +66,7 @@ export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlura
           disabled={value <= min}
           android_ripple={{ color: theme.colors.ripple }}
           accessibilityRole="button"
-          accessibilityLabel={`One fewer ${unit}`}
+          accessibilityLabel={t('stepper.fewer', { unit })}
           accessibilityState={{ disabled: value <= min }}
         >
           <Minus color={value <= min ? theme.colors.inkDisabled : theme.colors.ink} size={theme.size.iconMd} />
@@ -78,7 +81,7 @@ export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlura
             keyboardType="number-pad"
             autoFocus
             selectTextOnFocus
-            accessibilityLabel={`Number of ${unitPlural}`}
+            accessibilityLabel={t('stepper.number', { units: unitPlural })}
           />
         ) : (
           <Pressable
@@ -90,7 +93,7 @@ export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlura
             android_ripple={{ color: theme.colors.ripple }}
             accessibilityRole="button"
             accessibilityLabel={`${formatAmount(value)} ${noun(value)}`}
-            accessibilityHint="Opens a box to type the number"
+            accessibilityHint={t('stepper.typeHint')}
           >
             <Text style={styles.value}>{formatAmount(value)}</Text>
           </Pressable>
@@ -101,7 +104,7 @@ export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlura
           disabled={max !== undefined && value >= max}
           android_ripple={{ color: theme.colors.ripple }}
           accessibilityRole="button"
-          accessibilityLabel={`One more ${unit}`}
+          accessibilityLabel={t('stepper.more', { unit })}
           accessibilityState={{ disabled: max !== undefined && value >= max }}
         >
           <Plus color={max !== undefined && value >= max ? theme.colors.inkDisabled : theme.colors.ink} size={theme.size.iconMd} />
@@ -110,7 +113,7 @@ export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlura
       {overStock && max !== undefined ? (
         <View style={styles.messageRow} accessibilityLiveRegion="polite">
           <CircleAlert color={theme.colors.status.danger.mark} size={theme.size.iconSm} />
-          <Text style={styles.message}>{`Only ${formatAmount(max)} ${noun(max)} in stock`}</Text>
+          <Text style={styles.message}>{t('stepper.onlyInStock', { amount: formatAmount(max), unit: noun(max) })}</Text>
         </View>
       ) : null}
     </View>

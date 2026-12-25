@@ -12,7 +12,6 @@ jest.mock('../../../services/supabase/client', () => {
 import { supabase } from '../../../services/supabase/client';
 import { makeSupabaseMock } from '../../../testUtils/supabaseMock';
 import {
-  createCategory,
   createListing,
   deleteCategory,
   deleteListing,
@@ -23,7 +22,6 @@ import {
   fetchListingViewCounts,
   fetchListings,
   recordListingView,
-  updateCategory,
   updateListing,
   updateListingStatus,
   uploadListingImages,
@@ -122,30 +120,6 @@ describe('reads', () => {
 });
 
 describe('categories CRUD', () => {
-  it('createCategory POSTs the input as-is', async () => {
-    mockApiFetch.mockResolvedValue({});
-    await createCategory({ name: 'Seeds', slug: 'seeds', icon: 'sprout' });
-    expect(mockApiFetch).toHaveBeenCalledWith(
-      '/api/v1/marketplace/categories',
-      {
-        method: 'POST',
-        body: { name: 'Seeds', slug: 'seeds', icon: 'sprout' },
-      },
-    );
-  });
-
-  it('updateCategory PATCHes a partial input', async () => {
-    mockApiFetch.mockResolvedValue({});
-    await updateCategory('cat-1', { name: 'Renamed' });
-    expect(mockApiFetch).toHaveBeenCalledWith(
-      '/api/v1/marketplace/categories/cat-1',
-      {
-        method: 'PATCH',
-        body: { name: 'Renamed' },
-      },
-    );
-  });
-
   it('deleteCategory DELETEs the category', async () => {
     mockApiFetch.mockResolvedValue(undefined);
     await deleteCategory('cat-1');
@@ -193,6 +167,16 @@ describe('listings CRUD', () => {
         province: 'Punjab',
         city: 'Lahore',
       },
+    });
+  });
+
+  it('createListing sends what the seller typed exactly as typed, in Urdu or mixed, and the unit and province as their stored codes (D21)', async () => {
+    mockApiFetch.mockResolvedValue({});
+    const typed = { title: 'تازہ گندم Grade A', description: 'سرگودھا کی  فصل\n50 بوری', city: 'سرگودھا' };
+    await createListing({ ...listingInput, ...typed, unit: 'bag', province: 'Punjab' });
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/marketplace/listings', {
+      method: 'POST',
+      body: expect.objectContaining({ ...typed, unit: 'bag', province: 'Punjab', country: 'Pakistan' }),
     });
   });
 

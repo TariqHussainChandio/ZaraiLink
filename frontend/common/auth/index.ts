@@ -3,7 +3,7 @@
 export { useEnrollTotp, useUnenrollTotp, useVerifiedTotpFactor, useVerifyTotpEnrollment } from './hooks/mfa';
 export type { TotpEnrollment } from './hooks/mfa';
 export { isSendRateLimited, mapAuthErrorMessage, mapMfaErrorMessage, mapPasswordFlowErrorMessage } from './screens/mapAuthError';
-export type { ApplicationDocument, BusinessType, RequiredDocument } from './types/application';
+export type { ApplicationDocument, BusinessType } from './types/application';
 export { useDealerApplication } from './hooks/application';
 export { DealerBusinessStep } from './components/application/DealerBusinessStep';
 export { ExpertProfessionalStep } from './components/application/ExpertProfessionalStep';

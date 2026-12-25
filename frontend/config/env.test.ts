@@ -38,13 +38,25 @@ function messageFor(overrides: EnvOverrides): string {
 }
 
 describe('ENV', () => {
-  it('exposes the four public values under their app-facing names', () => {
+  it('exposes the public values under their app-facing names', () => {
     expect(loadEnv()).toEqual({
       supabaseUrl: 'https://example.supabase.co',
       supabaseAnonKey: 'anon-key-value',
       apiBaseUrl: 'http://10.0.2.2:8000',
       appEnv: 'development',
+      urduPreview: false,
     });
+  });
+
+  // D21: Urdu is offered only when the capability flag is exactly 1; unset means off (rule 6).
+  it('turns the Urdu preview on only for 1, and off when unset', () => {
+    expect(loadEnv({ EXPO_PUBLIC_URDU_PREVIEW: '1' }).urduPreview).toBe(true);
+    expect(loadEnv({ EXPO_PUBLIC_URDU_PREVIEW: '0' }).urduPreview).toBe(false);
+    expect(loadEnv({ EXPO_PUBLIC_URDU_PREVIEW: undefined }).urduPreview).toBe(false);
+  });
+
+  it('refuses a preview flag that is not 0 or 1, and names it in the message', () => {
+    expect(messageFor({ EXPO_PUBLIC_URDU_PREVIEW: 'yes' })).toContain('EXPO_PUBLIC_URDU_PREVIEW');
   });
 
   it('defaults the app environment to development when it is not set', () => {

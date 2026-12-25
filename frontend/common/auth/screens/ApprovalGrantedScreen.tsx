@@ -6,6 +6,7 @@ import { useInsets } from '../../../hooks/useInsets';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
 import { useLoginNotice } from '../state/loginNotice';
+import { useAuthText } from '../i18n/translations';
 
 /**
  * Shown when a dealer's or expert's application is approved while they are signed in (A3a; SRDS §8: an approved
@@ -14,6 +15,7 @@ import { useLoginNotice } from '../state/loginNotice';
  */
 export function ApprovalGrantedScreen() {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const insets = useInsets();
   const role = useAuthStore(state => state.role);
@@ -26,8 +28,8 @@ export function ApprovalGrantedScreen() {
   const signInAgain = () => {
     leaveNotice({
       tone: 'success',
-      title: 'Your account is approved',
-      message: `Sign in with your password to open your ${roleName} dashboard.`,
+      title: t('approval.title'),
+      message: t(`approval.noticeMessage.${roleName}`),
       email: email ?? undefined,
     });
     return signOut();
@@ -37,14 +39,14 @@ export function ApprovalGrantedScreen() {
     <ScreenScaffold contentStyle={{ paddingTop: insets.top }}>
       <View style={styles.heading}>
         <Text style={styles.title} accessibilityRole="header">
-          Your account is approved
+          {t('approval.title')}
         </Text>
         <View style={styles.badge}>
           <StatusBadge kind="application" status="approved" />
         </View>
-        <Text style={styles.description}>{`Sign in again to open your ${roleName} dashboard.`}</Text>
+        <Text style={styles.description}>{t(`approval.description.${roleName}`)}</Text>
       </View>
-      <Button label="Sign in again" size="lg" onPress={signInAgain} />
+      <Button label={t('approval.signInAgain')} size="lg" onPress={signInAgain} />
     </ScreenScaffold>
   );
 }

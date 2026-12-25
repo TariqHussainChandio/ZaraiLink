@@ -33,6 +33,7 @@ import {
   useTransfer,
 } from '../hooks/inventory';
 import { useSelectedLocation } from '../hooks/location';
+import { type InventoryText, useInventoryText } from '../i18n/translations';
 import type { StockOperation } from '../types/inventory';
 import {
   INVENTORY_ROUTES,
@@ -42,57 +43,34 @@ import {
 /** Why stock left, as the dealer thinks of it. Own use is recorded as OTHER with the words "Own use" (SRDS §22). */
 type OutReason = 'LOCAL_SALE' | 'DAMAGE' | 'EXPIRY' | 'OWN_USE' | 'OTHER';
 
-// Choices for why stock left.
-const OUT_REASONS: { value: OutReason; label: string }[] = [
-  { value: 'LOCAL_SALE', label: 'Local sale' },
-  { value: 'DAMAGE', label: 'Damage' },
-  { value: 'EXPIRY', label: 'Expiry' },
-  { value: 'OWN_USE', label: 'Own use' },
-  { value: 'OTHER', label: 'Other' },
-];
+// Why stock left, in the order the chips show them; each one's words are `operation.outReasons.<reason>` (D21).
+const OUT_REASONS: readonly OutReason[] = ['LOCAL_SALE', 'DAMAGE', 'EXPIRY', 'OWN_USE', 'OTHER'];
 
-// Choices for an adjustment: add stock or remove stock.
-const DIRECTIONS: { value: 'in' | 'out'; label: string }[] = [
-  { value: 'in', label: 'Add to stock' },
-  { value: 'out', label: 'Take from stock' },
-];
+// An adjustment adds stock or removes it; the words are `operation.directions.<direction>`.
+const DIRECTIONS: readonly ('in' | 'out')[] = ['in', 'out'];
 
-// Screen title of each stock operation.
-export const OPERATION_TITLES: Record<StockOperation, string> = {
-  in: 'Stock in',
-  out: 'Stock out',
-  adjust: 'Adjustment',
-  transfer: 'Transfer',
-};
-
-// Short help text of each stock operation.
-const DESCRIPTIONS: Record<StockOperation, string> = {
-  in: 'New stock arriving by hand: a restock not bought through a recorded purchase.',
-  out: 'Stock leaving outside the marketplace: a sale in your shop, damage, expiry or your own use.',
-  adjust:
-    'A correction after a count. Say why: the reason is kept with the change.',
-  transfer:
-    'Move stock from one of your locations to another. The total does not change.',
-};
+/** The words a dealer's own use is recorded with. They are stored in the movement's reason, so they stay in English
+ * whatever the app's language: the ledger, its reports and the CSV export read the same for every viewer (D21). */
+const OWN_USE = 'Own use';
 
 // Builds the validation rules for the chosen operation.
-function makeSchema(operation: StockOperation) {
+function makeSchema(operation: StockOperation, t: InventoryText) {
   return z
     .object({
-      productId: z.string().min(1, 'Choose a product'),
-      locationId: z.string().min(1, 'Choose a location'),
+      productId: z.string().min(1, t('operation.chooseProduct')),
+      locationId: z.string().min(1, t('operation.chooseLocation')),
       toLocationId: z.string(),
-      quantity: positiveNumber,
+      quantity: positiveNumber(t),
       outReason: z.enum(['LOCAL_SALE', 'DAMAGE', 'EXPIRY', 'OWN_USE', 'OTHER']),
       direction: z.enum(['in', 'out']),
-      reason: cappedText(TEXT_LIMITS.text),
+      reason: cappedText(t, TEXT_LIMITS.text),
     })
     .superRefine((values, ctx) => {
       if (operation === 'adjust' && values.reason.trim() === '') {
         ctx.addIssue({
           code: 'custom',
           path: ['reason'],
-          message: 'Say why the stock is being corrected',
+          message: t('operation.reasonRequired'),
         });
       }
       if (operation === 'transfer') {
@@ -100,13 +78,13 @@ function makeSchema(operation: StockOperation) {
           ctx.addIssue({
             code: 'custom',
             path: ['toLocationId'],
-            message: 'Choose where it goes',
+            message: t('operation.chooseDestination'),
           });
         else if (values.toLocationId === values.locationId) {
           ctx.addIssue({
             code: 'custom',
             path: ['toLocationId'],
-            message: 'Choose a different location',
+            message: t('operation.chooseDifferent'),
           });
         }
       }
@@ -121,12 +99,13 @@ export function OperationScreen({
   route,
   navigation,
 }: InventoryScreenProps<typeof INVENTORY_ROUTES.Operation>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const { operation, productId: initialProductId } = route.params;
   const { location, locations } = useSelectedLocation();
   const products = useProducts();
-  const schema = useMemo(() => makeSchema(operation), [operation]);
+  const schema = useMemo(() => makeSchema(operation, t), [operation, t]);
   // One Idempotency-Key for this entry, kept through retries and edits until a confirmed save (F2).
   const { key, renew } = useEntryKey();
   const stockIn = useStockIn();
@@ -208,11 +187,7 @@ export function OperationScreen({
             location_id: values.locationId,
             quantity,
             source: values.outReason === 'OWN_USE' ? 'OTHER' : values.outReason,
-            reason: ownUse
-              ? reason
-                ? `Own use: ${reason}`
-                : 'Own use'
-              : reason,
+            reason: ownUse ? (reason ? `${OWN_USE}: ${reason}` : OWN_USE) : reason,
           },
         });
       } else if (operation === 'adjust') {
@@ -240,7 +215,7 @@ export function OperationScreen({
       }
       renew();
       hapticSuccess();
-      toast.success(`${OPERATION_TITLES[operation]} saved`);
+      toast.success(t(`operation.saved.${operation}`));
       navigation.goBack();
     } catch (err) {
       setServerError(writeErrorMessage(err));
@@ -253,15 +228,15 @@ export function OperationScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.body}>{DESCRIPTIONS[operation]}</Text>
+      <Text style={styles.body}>{t(`operation.descriptions.${operation}`)}</Text>
 
       <Controller
         control={control}
         name="productId"
         render={({ field: { onChange, value } }) => (
           <SelectField
-            label="Product"
-            placeholder="Choose a product"
+            label={t('operation.product')}
+            placeholder={t('operation.chooseProduct')}
             value={value || null}
             options={productOptions}
             onSelect={onChange}
@@ -276,7 +251,7 @@ export function OperationScreen({
         name="locationId"
         render={({ field: { onChange, value } }) => (
           <SelectField
-            label={operation === 'transfer' ? 'From location' : 'Location'}
+            label={t(operation === 'transfer' ? 'operation.fromLocation' : 'operation.location')}
             value={value || null}
             options={locationOptions}
             onSelect={onChange}
@@ -292,8 +267,8 @@ export function OperationScreen({
           name="toLocationId"
           render={({ field: { onChange, value } }) => (
             <SelectField
-              label="To location"
-              placeholder="Choose where it goes"
+              label={t('operation.toLocation')}
+              placeholder={t('operation.chooseDestination')}
               value={value || null}
               options={locationOptions.filter(
                 option => option.id !== locationId,
@@ -309,12 +284,12 @@ export function OperationScreen({
       {productId && locationId ? (
         <Text
           style={styles.caption}
-        >{`In stock here: ${formatQuantity(available, unit)}`}</Text>
+        >{t('operation.inStockHere', { quantity: formatQuantity(available, unit) })}</Text>
       ) : null}
 
       {operation === 'out' ? (
         <View style={styles.actions}>
-          <Text style={styles.overline}>Why it left</Text>
+          <Text style={styles.overline}>{t('operation.whyLeft')}</Text>
           <Controller
             control={control}
             name="outReason"
@@ -324,10 +299,10 @@ export function OperationScreen({
               <View style={styles.wrap}>
                 {OUT_REASONS.map(option => (
                   <Chip
-                    key={option.value}
-                    label={option.label}
-                    selected={option.value === value}
-                    onPress={() => onChange(option.value)}
+                    key={option}
+                    label={t(`operation.outReasons.${option}`)}
+                    selected={option === value}
+                    onPress={() => onChange(option)}
                   />
                 ))}
               </View>
@@ -338,7 +313,7 @@ export function OperationScreen({
 
       {operation === 'adjust' ? (
         <View style={styles.actions}>
-          <Text style={styles.overline}>Direction</Text>
+          <Text style={styles.overline}>{t('operation.direction')}</Text>
           <Controller
             control={control}
             name="direction"
@@ -347,10 +322,10 @@ export function OperationScreen({
               <View style={styles.wrap}>
                 {DIRECTIONS.map(option => (
                   <Chip
-                    key={option.value}
-                    label={option.label}
-                    selected={option.value === value}
-                    onPress={() => onChange(option.value)}
+                    key={option}
+                    label={t(`operation.directions.${option}`)}
+                    selected={option === value}
+                    onPress={() => onChange(option)}
                   />
                 ))}
               </View>
@@ -364,7 +339,7 @@ export function OperationScreen({
         name="quantity"
         render={({ field: { onChange, value } }) => (
           <QuantityStepper
-            label="Quantity"
+            label={t('operation.quantity')}
             value={value}
             onChange={onChange}
             unit={unit}
@@ -378,7 +353,7 @@ export function OperationScreen({
         name="reason"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
-            label={operation === 'adjust' ? 'Reason' : 'Note'}
+            label={t(operation === 'adjust' ? 'operation.reason' : 'operation.note')}
             optional={operation !== 'adjust'}
             value={value}
             onChangeText={onChange}
@@ -396,7 +371,7 @@ export function OperationScreen({
       ) : null}
 
       <Button
-        label={`Save ${OPERATION_TITLES[operation].toLowerCase()}`}
+        label={t(`operation.save.${operation}`)}
         loading={isSubmitting}
         onPress={handleSubmit(onSubmit)}
       />

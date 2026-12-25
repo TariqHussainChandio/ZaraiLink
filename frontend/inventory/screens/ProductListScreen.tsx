@@ -10,10 +10,12 @@ import { formatQuantity, productStatus } from '../components/format';
 import { makeScreenStyles } from '../components/screenStyles';
 import { SpokenRow } from '../components/SpokenRow';
 import { useProducts } from '../hooks/inventory';
+import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
 /** Every product the dealer stocks, searchable by name or SKU, with its total stock and status. */
 export function ProductListScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Products>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const result = useProducts();
@@ -34,22 +36,22 @@ export function ProductListScreen({ navigation }: InventoryScreenProps<typeof IN
     <View style={styles.screen}>
       <View style={styles.header}>
         <TextField
-          placeholder="Search by name or SKU"
-          accessibilityLabel="Search products"
+          placeholder={t('productList.search')}
+          accessibilityLabel={t('productList.searchLabel')}
           value={query}
           onChangeText={setQuery}
           autoCorrect={false}
           autoCapitalize="none"
         />
         <Button
-          label="Add product"
+          label={t('productList.add')}
           icon={Plus}
           onPress={() => navigation.navigate(INVENTORY_ROUTES.ProductForm, {})}
         />
       </View>
       {/* The search box stays above the list in every state; the list's own empty states cover "none yet" and
           "no match". */}
-      <ScreenState query={result} errorTitle="Couldn't load your products">
+      <ScreenState query={result} errorTitle={t('productList.error')}>
         {() => (
           <FlashList
             data={products}
@@ -61,19 +63,23 @@ export function ProductListScreen({ navigation }: InventoryScreenProps<typeof IN
                 // The status is part of the button's name (A8), as the badge shows it.
                 label={[
                   product.name,
-                  product.is_active ? statusMeta('stock', productStatus(product)).label : 'Inactive',
-                  `${formatQuantity(product.default_location_quantity, product.unit)} at the default location`,
-                  `${formatQuantity(product.total_quantity)} in total`,
+                  product.is_active ? statusMeta('stock', productStatus(product)).label : t('shared.inactive'),
+                  t('productList.atDefault', { quantity: formatQuantity(product.default_location_quantity, product.unit) }),
+                  t('productList.inTotal', { quantity: formatQuantity(product.total_quantity) }),
                   product.sku,
                 ].join(', ')}
                 title={product.name}
                 // The badge is the default location's (what alerts and the marketplace go by); the total sits beside it.
-                meta={`${product.sku} · ${formatQuantity(product.default_location_quantity, product.unit)} at default · ${formatQuantity(product.total_quantity)} in total`}
+                meta={t('productList.meta', {
+                  sku: product.sku,
+                  atDefault: formatQuantity(product.default_location_quantity, product.unit),
+                  total: formatQuantity(product.total_quantity),
+                })}
                 trailing={
                   product.is_active ? (
                     <StatusBadge kind="stock" status={productStatus(product)} size="sm" />
                   ) : (
-                    <Badge label="Inactive" size="sm" />
+                    <Badge label={t('shared.inactive')} size="sm" />
                   )
                 }
                 onPress={() => navigation.navigate(INVENTORY_ROUTES.ProductDetail, { productId: product.id })}
@@ -81,12 +87,12 @@ export function ProductListScreen({ navigation }: InventoryScreenProps<typeof IN
             )}
             ListEmptyComponent={
               query ? (
-                <EmptyState icon={Search} title="No product matches" description="Try another name or SKU." />
+                <EmptyState icon={Search} title={t('productList.noMatchTitle')} description={t('productList.noMatchDescription')} />
               ) : (
                 <EmptyState
                   icon={Package}
-                  title="No products yet"
-                  description="Add the products you stock to start keeping their quantities."
+                  title={t('productList.emptyTitle')}
+                  description={t('productList.emptyDescription')}
                 />
               )
             }

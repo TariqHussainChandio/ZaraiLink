@@ -21,17 +21,17 @@ import { ExportButton } from '../components/ExportButton';
 import { formatMoney, formatQuantity, formatReportRange } from '../components/format';
 import { MovementHistory } from '../components/MovementHistory';
 import { type RangePreset, RANGE_PRESETS, rangeFor } from '../components/reportRange';
-import { buildReportView, type ChartTone, REPORT_OPTIONS, type ReportChart, type ReportRow } from '../components/reportView';
+import { buildReportView, type ChartTone, REPORT_NAMES, type ReportChart, type ReportRow } from '../components/reportView';
 import { makeScreenStyles } from '../components/screenStyles';
 import { useReport } from '../hooks/inventory';
 import { useUtcDay } from '../hooks/utcDay';
+import { useInventoryText } from '../i18n/translations';
 import type { PeriodReportName } from '../types/inventory';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
 // The report choices: every period report plus the movement history.
 type Choice = PeriodReportName | 'movements';
-
-const CHOICES: { id: Choice; label: string }[] = [...REPORT_OPTIONS, { id: 'movements', label: 'Movement history' }];
+const CHOICES: readonly Choice[] = [...REPORT_NAMES, 'movements'];
 
 /** One line of the report's table: a section heading, a row, or the words for an empty section. */
 type Item =
@@ -44,8 +44,11 @@ type Item =
  * server computes every figure over whole UTC days; reconciliation, which has no period, has its own screen.
  */
 export function ReportsScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Reports>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  // The report picker's choices, in the language shown.
+  const choices = useMemo(() => CHOICES.map(id => ({ id, label: t(`reports.options.${id}`) })), [t]);
   const [choice, setChoice] = useState<Choice>('stock-summary');
   const [preset, setPreset] = useState<RangePreset>('30');
 
@@ -54,16 +57,16 @@ export function ReportsScreen({ navigation }: InventoryScreenProps<typeof INVENT
     <View style={styles.header}>
       <ListGroup>
         <ListRow
-          title="Reconciliation"
-          meta="Check that every product's movements add up to its stock"
+          title={t('reports.reconciliation')}
+          meta={t('reports.reconciliationMeta')}
           leading={<ListRowIcon icon={Scale} />}
           onPress={() => navigation.navigate(INVENTORY_ROUTES.Reconciliation)}
         />
       </ListGroup>
       <SelectField
-        label="Report"
+        label={t('reports.report')}
         value={choice}
-        options={CHOICES}
+        options={choices}
         onSelect={id => setChoice(id as Choice)}
         searchable={false}
       />
@@ -90,6 +93,7 @@ interface PeriodReportProps {
 
 // Shows one period report: period picker, charts, totals and rows.
 function PeriodReport({ report, preset, onPreset, header }: PeriodReportProps) {
+  const t = useInventoryText();
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -101,7 +105,7 @@ function PeriodReport({ report, preset, onPreset, header }: PeriodReportProps) {
   const result = useReport(report, range);
   const { data, refetch, isRefetching, isPlaceholderData } = result;
   // The report data turned into what the screen draws.
-  const view = useMemo(() => (data ? buildReportView(report, data) : null), [report, data]);
+  const view = useMemo(() => (data ? buildReportView(report, data, t) : null), [report, data, t]);
 
   const items = useMemo<Item[]>(
     () =>
@@ -177,25 +181,27 @@ function PeriodReport({ report, preset, onPreset, header }: PeriodReportProps) {
         <View style={styles.header}>
           {header}
           <View>
-            <Text style={styles.overline}>Period</Text>
+            <Text style={styles.overline}>{t('reports.period')}</Text>
             {/* Five periods do not fit one row on a phone; a sideways row hid "Last month" off screen (B5 walk). */}
             <View style={styles.periods}>
               {RANGE_PRESETS.map(option => (
                 <Chip
-                  key={option.value}
-                  label={option.label}
-                  selected={option.value === preset}
-                  onPress={() => onPreset(option.value)}
+                  key={option}
+                  label={t(`reportRange.${option}`)}
+                  selected={option === preset}
+                  onPress={() => onPreset(option)}
                 />
               ))}
             </View>
             <Text style={styles.caption}>
-              {isPlaceholderData ? 'Loading the new period…' : formatReportRange(data?.from ?? range.from, data?.to ?? range.to)}
+              {isPlaceholderData
+                ? t('reports.loadingPeriod')
+                : formatReportRange(t, data?.from ?? range.from, data?.to ?? range.to)}
             </Text>
           </View>
           <ExportButton report={report} range={range} />
           {/* A failed refresh over a saved copy: the copy stays, with a banner that says it is old. */}
-          {data && result.isError ? <ScreenState query={result} errorTitle="Couldn't refresh this report" /> : null}
+          {data && result.isError ? <ScreenState query={result} errorTitle={t('reports.refreshError')} /> : null}
           {view ? (
             <>
               {view.totals.length > 0 ? (
@@ -211,7 +217,7 @@ function PeriodReport({ report, preset, onPreset, header }: PeriodReportProps) {
           ) : null}
         </View>
       }
-      ListEmptyComponent={view ? null : <ScreenState query={result} errorTitle="Couldn't load this report" />}
+      ListEmptyComponent={view ? null : <ScreenState query={result} errorTitle={t('reports.error')} />}
     />
   );
 }

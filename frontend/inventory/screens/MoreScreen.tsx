@@ -7,71 +7,73 @@ import { useTheme } from '../../theme';
 import { useExitInventory } from '../components/InventoryExit';
 import { makeScreenStyles } from '../components/screenStyles';
 import { Section } from '../components/Section';
+import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
 /** Everything else in the inventory system: buying, locations, settings, history, and the way back to ZaraiLink. */
 export function MoreScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.More>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const exit = useExitInventory();
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Section title="Buying">
+      <Section title={t('more.buying')}>
         <ListGroup>
           <ListRow
-            title="Purchases"
-            meta="Restocks from your suppliers, received into stock"
+            title={t('more.purchases')}
+            meta={t('more.purchasesMeta')}
             leading={<ListRowIcon icon={ClipboardList} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.Purchases)}
           />
           <ListRow
-            title="Suppliers"
-            meta="Who you buy from"
+            title={t('more.suppliers')}
+            meta={t('more.suppliersMeta')}
             leading={<ListRowIcon icon={Truck} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.Suppliers)}
           />
         </ListGroup>
       </Section>
-      <Section title="Setup">
+      <Section title={t('more.setup')}>
         <ListGroup>
           <ListRow
-            title="Locations"
-            meta="Your shop, godowns and shelves"
+            title={t('more.locations')}
+            meta={t('more.locationsMeta')}
             leading={<ListRowIcon icon={MapPin} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.Locations)}
           />
           <ListRow
-            title="Alert settings"
-            meta="Default reorder level and notifications"
+            title={t('more.alertSettings')}
+            meta={t('more.alertSettingsMeta')}
             leading={<ListRowIcon icon={Bell} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.AlertSettings)}
           />
         </ListGroup>
       </Section>
-      <Section title="History">
+      <Section title={t('more.history')}>
         <ListGroup>
           <ListRow
-            title="Activity history"
-            meta="Every stock movement"
+            title={t('more.activity')}
+            meta={t('more.activityMeta')}
             leading={<ListRowIcon icon={History} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.Movements)}
           />
           <ListRow
-            title="Marketplace sync"
-            meta="What each marketplace dispatch did to your stock"
+            title={t('more.sync')}
+            meta={t('more.syncMeta')}
             leading={<ListRowIcon icon={RefreshCw} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.SyncLog)}
           />
           <ListRow
-            title="Reconciliation"
-            meta="Whether each product's movements add up to its stock"
+            title={t('more.reconciliation')}
+            meta={t('more.reconciliationMeta')}
             leading={<ListRowIcon icon={Scale} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.Reconciliation)}
           />
         </ListGroup>
       </Section>
-      <Button label="Back to ZaraiLink" variant="secondary" icon={LogOut} onPress={exit} />
+      <Button label={t('shared.backToZaraiLink')} variant="secondary" icon={LogOut} onPress={exit} />
     </ScrollView>
   );
 }

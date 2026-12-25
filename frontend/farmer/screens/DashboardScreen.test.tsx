@@ -1,6 +1,7 @@
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderWithQuery } from '../../testUtils/renderWithProviders';
+import { i18n } from '../../config/i18n';
 import { FarmerDashboardScreen } from './DashboardScreen';
 import { useAuthStore } from '../../state/authStore';
 import { fetchFarmerAnalytics } from '../../common/analytics/services/analyticsService';
@@ -154,5 +155,25 @@ describe('FarmerDashboardScreen', () => {
     await fireEvent.press(screen.getByText('Try again'));
     expect(await screen.findByText('2 orders ready to dispatch')).toBeTruthy();
   });
+});
 
+describe('FarmerDashboardScreen in Urdu (D21)', () => {
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('shows the scan card, the waiting rows with their counts and the farms line in Urdu', async () => {
+    await act(() => i18n.changeLanguage('ur'));
+    mockFetch.mockResolvedValue(stats);
+    await renderWithQuery(<FarmerDashboardScreen />);
+
+    expect(await screen.findByText('2 آرڈرز روانگی کے لیے تیار')).toBeTruthy();
+    expect(screen.getByText('1 نیا آرڈر تصدیق کا منتظر')).toBeTruthy();
+    expect(screen.getByText('کیا کوئی فصل بیمار ہے؟')).toBeTruthy();
+    expect(screen.getByText('تصویر لیں')).toBeTruthy();
+    expect(screen.getByText('2 فارم، 5 فصلیں')).toBeTruthy();
+    // Prices keep Rs and Western digits.
+    expect(screen.getByText(/48,200/)).toBeTruthy();
+    expect(screen.queryByText('Needs you')).toBeNull();
+  });
 });

@@ -1,0 +1,56 @@
+{
+  "alertsSection": {
+    "left": "{{quantity}} left · Inventory system",
+    "title": "Stock alerts"
+  },
+  "analytics": {
+    "bestSellers": "Best sellers",
+    "chartEmpty": "{{title}}: no sales yet",
+    "chartNote": "Each bag, kilogram or litre counts as one unit.",
+    "chartSummary": "{{title}}: {{points}}",
+    "chartTitle": "Units sold from stock, by month",
+    "error": "Couldn't load analytics",
+    "lowStock": "Low stock",
+    "noMovement": "No recorded stock movement yet",
+    "noSales": "No completed sales yet",
+    "revenue": "{{amount}} revenue",
+    "sold": "{{units}} sold",
+    "totalOrders": "Total orders",
+    "totalSales": "Total sales"
+  },
+  "businessDetails": {
+    "saved": "Business details saved",
+    "submit": "Save details"
+  },
+  "dashboard": {
+    "addDetails": "Add details",
+    "addDetailsBody": "Your business name, type, registration number and address.",
+    "addDetailsTitle": "Add your business details",
+    "bestSellers": "Best sellers",
+    "businessDetails": "Business details",
+    "completedOrders_one": "{{n}} completed order",
+    "completedOrders_other": "{{n}} completed orders",
+    "completedOrdersNote": "Completed orders",
+    "listings": "Listings",
+    "listingsNote": "For sale now",
+    "myListings": "My listings",
+    "newListing": "New listing",
+    "newOrdersNote": "New orders",
+    "ordersError": "Couldn't load your orders",
+    "orders": "Orders",
+    "ordersNote": "Received, any status",
+    "readyNote": "Orders ready",
+    "shopAnalytics": "Shop analytics",
+    "statsError": "Couldn't load your shop figures",
+    "thisMonth": "This month",
+    "toConfirm": "To confirm",
+    "toDispatch": "To dispatch",
+    "totalSales": "Total sales",
+    "tryAgain": "Try again",
+    "unitsSold_one": "{{n}} unit sold · {{revenue}}",
+    "unitsSold_other": "{{n}} units sold · {{revenue}}",
+    "waitingBody": "Your figures load by themselves as soon as you are back online.",
+    "waitingTitle": "Waiting for connection",
+    "yourShop": "Your shop"
+  }
+}

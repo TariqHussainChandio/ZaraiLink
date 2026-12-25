@@ -1,0 +1,44 @@
+{
+  "bell": {
+    "label": "Notifications"
+  },
+  "row": {
+    "types": {
+      "order_new": "New order received",
+      "order_status_changed": "Order status updated",
+      "payment_status_changed": "Payment update",
+      "new_message": "New message",
+      "consultation_new": "New consultation request",
+      "consultation_status_changed": "Consultation update",
+      "listing_status_changed": "Listing status changed",
+      "inventory_low_stock": "Low stock",
+      "expert_verification_changed": "Verification update",
+      "account_suspension_changed": "Account status changed",
+      "account_status_changed": "Application update",
+      "default": "Notification"
+    },
+    "newMessageFrom": "New message from {{name}}",
+    "orderStatus": "Order status updated: {{status}}",
+    "paymentStatus": "Payment update: {{status}}",
+    "listingStatus": "Listing status changed: {{status}}",
+    "consultationStatus": "Consultation update: {{status}}",
+    "verificationStatus": "Verification update: {{status}}",
+    "applicationStatus": "Application update: {{status}}",
+    "lowStockLeft": "Low stock: {{left}} left",
+    "lowStockLeftAlert": "Low stock: {{left}} left (alert at {{alertAt}})",
+    "suspended": "Your account was suspended",
+    "reactivated": "Your account was reactivated",
+    "spoken": "{{what}}, {{when}}",
+    "spokenUnread": "{{what}}, {{when}}, unread"
+  },
+  "list": {
+    "emptyTitle": "No notifications yet",
+    "emptyDescription": "Updates about your orders, listings, messages and account show up here.",
+    "failure": "Couldn't load notifications",
+    "markAllFailed": "Couldn't mark them as read",
+    "tryAgain": "Try again",
+    "markAll": "Mark all as read",
+    "today": "Today",
+    "earlier": "Earlier"
+  }
+}

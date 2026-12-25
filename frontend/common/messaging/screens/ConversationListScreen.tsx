@@ -6,36 +6,30 @@ import { ListGroup, QueryState, ScreenScaffold } from '../../components';
 import { ConversationListItem } from '../components/ConversationListItem';
 import { APP_TABS, MESSAGING_ROUTES } from '../../constants/routes';
 import { isUnread, useConversations } from '../hooks/messaging';
+import { useMessagingText } from '../i18n/translations';
 import { useAuthStore } from '../../../state/authStore';
 import type { Role } from '../../constants/roles';
 import type { MessagingScreenProps } from '../../../navigation/stacks/MessagingNavigator';
 
 interface EmptyCopy {
-  description: string;
-  actionLabel: string;
+  /** The text under `conversationList.empty.<copy>` in this module's i18n files. */
+  copy: 'trader' | 'buyer' | 'expert';
   tab: string;
 }
 
 /** Where an empty inbox sends each role: the conversations they can start come from there. An expert's replies about a
  * case are in the case itself, so theirs points to Cases (FA-18). */
 const EMPTY_BY_ROLE: Partial<Record<Role, EmptyCopy>> = {
-  farmer: { description: 'Message a buyer from an order, or a seller from a listing.', actionLabel: 'View orders', tab: APP_TABS.Orders },
-  buyer: { description: 'Message a seller from a listing or an order to start chatting.', actionLabel: 'Browse the market', tab: APP_TABS.Marketplace },
-  dealer: { description: 'Message a buyer from an order, or a seller from a listing.', actionLabel: 'View orders', tab: APP_TABS.Orders },
-  expert: {
-    description: 'Replies about a case are in the case itself. Messages from other people appear here.',
-    actionLabel: 'Open cases',
-    tab: APP_TABS.Consultations,
-  },
+  farmer: { copy: 'trader', tab: APP_TABS.Orders },
+  buyer: { copy: 'buyer', tab: APP_TABS.Marketplace },
+  dealer: { copy: 'trader', tab: APP_TABS.Orders },
+  expert: { copy: 'expert', tab: APP_TABS.Consultations },
 };
-const EMPTY_DEFAULT: EmptyCopy = {
-  description: 'Message a seller from a listing or an order to start chatting.',
-  actionLabel: 'Browse the market',
-  tab: APP_TABS.Marketplace,
-};
+const EMPTY_DEFAULT: EmptyCopy = { copy: 'buyer', tab: APP_TABS.Marketplace };
 
 // Lists conversations, refreshes on return, and opens a chat on tap.
 export function ConversationListScreen({ navigation }: MessagingScreenProps<'ConversationList'>) {
+  const t = useMessagingText();
   const userId = useAuthStore(state => state.user?.id);
   const role = useAuthStore(state => state.role);
   // Untyped: the tab to open belongs to whichever shell the role has, and navigate hands the action to the one that has it.
@@ -70,12 +64,12 @@ export function ConversationListScreen({ navigation }: MessagingScreenProps<'Con
         isEmpty={conversations.length === 0}
         empty={{
           icon: MessageCircle,
-          title: 'No conversations yet',
-          description: emptyCopy.description,
-          actionLabel: emptyCopy.actionLabel,
+          title: t('conversationList.emptyTitle'),
+          description: t(`conversationList.empty.${emptyCopy.copy}.description`),
+          actionLabel: t(`conversationList.empty.${emptyCopy.copy}.action`),
           onAction: () => anyNavigation.navigate(emptyCopy.tab),
         }}
-        failureTitle="Couldn't load your conversations"
+        failureTitle={t('conversationList.failure')}
       >
         <ListGroup>
           {conversations.map(item => (

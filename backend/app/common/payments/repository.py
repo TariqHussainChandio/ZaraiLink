@@ -2,7 +2,7 @@
 
 from app.common.pagination import page_range
 from app.common.rows import as_rows, first_row
-from app.database.supabase_client import get_user_scoped_client
+from app.database.supabase_client import get_service_role_client, get_user_scoped_client
 
 
 # Reads the order fields needed to start a payment, or None.
@@ -28,7 +28,7 @@ async def insert_payment(access_token: str, order_id: str, buyer_id: str, amount
                 "buyer_id": buyer_id,
                 "amount": amount,
                 "method": method,
-                "provider": "manual",
+                "provider": "manual" if method == "cod" else "sandbox",
                 "status": "pending",
             }
         )
@@ -74,3 +74,57 @@ async def update_payment_status(access_token: str, payment_id: str, status: str)
     client = await get_user_scoped_client(access_token)
     response = await client.table("payments").update({"status": status}).eq("id", payment_id).execute()
     return first_row(response)
+
+
+# The latest events of a payment, newest first (the gateway reads its own scenario and pending marker from these).
+async def fetch_recent_events(access_token: str, payment_id: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    response = await (
+        client.table("payment_transactions")
+        .select("event_type,payload,created_at")
+        .eq("payment_id", payment_id)
+        .order("created_at", desc=True)
+        .limit(10)
+        .execute()
+    )
+    return as_rows(response)
+
+
+async def start_sandbox_payment(payment_id: str, buyer_id: str, channel: str, last4: str, scenario: str) -> None:
+    """Moves a gateway payment to processing and records the first step. Service role: the function is not granted to
+    `authenticated` (20261225080000_sandbox_payments.sql), so only this backend can call it, and the service has already
+    checked that `buyer_id` is the signed-in buyer of this payment."""
+    await (
+        get_service_role_client()
+        .rpc(
+            "start_sandbox_payment",
+            {
+                "p_payment_id": payment_id,
+                "p_buyer_id": buyer_id,
+                "p_channel": channel,
+                "p_last4": last4,
+                "p_scenario": scenario,
+            },
+        )
+        .execute()
+    )
+
+
+async def settle_sandbox_payment(
+    payment_id: str, buyer_id: str, outcome: str, reference: str | None, reason: str | None
+) -> None:
+    """Records the gateway's answer: successful, failed or still processing. Service role, as above."""
+    await (
+        get_service_role_client()
+        .rpc(
+            "settle_sandbox_payment",
+            {
+                "p_payment_id": payment_id,
+                "p_buyer_id": buyer_id,
+                "p_outcome": outcome,
+                "p_reference": reference,
+                "p_reason": reason,
+            },
+        )
+        .execute()
+    )

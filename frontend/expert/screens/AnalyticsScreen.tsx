@@ -10,9 +10,11 @@ import { withEmptyMonths } from '../utils/months';
 import { useAuthStore } from '../../state/authStore';
 import { useTheme, type Theme } from '../../theme';
 import { formatMonth } from '../../utils/dates';
+import { useExpertText } from '../i18n/translations';
 
 // Shows the signed-in expert's consultation numbers; refreshes when opened.
 export function ExpertAnalyticsScreen() {
+  const t = useExpertText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const userId = useAuthStore(state => state.user?.id);
@@ -34,38 +36,40 @@ export function ExpertAnalyticsScreen() {
       })),
     [analytics],
   );
-  const spoken = `Consultations by month: ${months.map(m => `${m.label} ${m.value}`).join(', ')}`;
+  const spoken = t('analytics.byMonthSpoken', {
+    months: months.map(m => t('analytics.monthValue', { month: m.label, value: m.value })).join(t('analytics.listSeparator')),
+  });
 
   return (
     <ScreenScaffold onRefresh={refetch} refreshing={query.isRefetching && !query.isPending} testID="expert-analytics">
-      <QueryState query={query} failureTitle="Couldn't load analytics">
+      <QueryState query={query} failureTitle={t('analytics.failureTitle')}>
         {analytics ? (
           <>
             <View style={styles.statsRow}>
               <View style={styles.stat}>
-                <StatTile label="Total consultations" value={analytics.totalConsultations} />
+                <StatTile label={t('analytics.total')} value={analytics.totalConsultations} />
               </View>
               <View style={styles.stat}>
-                <StatTile label="Completed" value={analytics.completedConsultations} />
+                <StatTile label={t('analytics.completed')} value={analytics.completedConsultations} />
               </View>
               <View style={styles.stat}>
                 <StatTile
-                  label="Average rating"
+                  label={t('analytics.averageRating')}
                   value={analytics.reviewCount ? analytics.averageRating.toFixed(1) : null}
-                  unit={analytics.reviewCount ? 'out of 5' : undefined}
+                  unit={analytics.reviewCount ? t('analytics.outOfFive') : undefined}
                   note={
                     analytics.reviewCount
-                      ? `from ${analytics.reviewCount} ${analytics.reviewCount === 1 ? 'review' : 'reviews'}`
-                      : 'No reviews yet'
+                      ? t('analytics.fromReviews', { count: analytics.reviewCount })
+                      : t('analytics.noReviews')
                   }
                 />
               </View>
             </View>
 
             <Text style={styles.sectionTitle} accessibilityRole="header">
-              Consultations by month
+              {t('analytics.byMonth')}
             </Text>
-            <BarChart data={months} accessibilityLabel={spoken} emptyMessage="No consultations yet" />
+            <BarChart data={months} accessibilityLabel={spoken} emptyMessage={t('analytics.noConsultations')} />
           </>
         ) : null}
       </QueryState>

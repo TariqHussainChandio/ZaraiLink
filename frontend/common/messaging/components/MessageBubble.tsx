@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, type Theme, useRoleAccent, type Accent } from '../../../theme';
 import { formatTime } from '../../../utils/dates';
+import { useMessagingText } from '../i18n/translations';
 import type { Message } from '../types/messaging';
 
 export interface MessageBubbleProps {
@@ -28,6 +29,7 @@ const OPEN_PHOTOS = 'openPhotos';
  * time and ticks are at the full strength of the text on the fill, because a faded time falls under 4.5:1 (FA-19). */
 export function MessageBubble({ message, isOwn, senderName, attachmentUrls, delivery = 'sent', onRetry, onOpenPhotos }: MessageBubbleProps) {
   const theme = useTheme();
+  const t = useMessagingText();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
   const photoCount = message.attachments.length;
@@ -35,16 +37,19 @@ export function MessageBubble({ message, isOwn, senderName, attachmentUrls, deli
   const read = isOwn && delivery === 'sent' && message.read_at !== null;
   const failed = delivery === 'failed';
 
-  const status = delivery === 'sending' ? 'Sending…' : failed ? 'Not sent · Tap to retry' : null;
-  const photoPart = photoCount > 0 ? `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}` : null;
-  const statePart = failed ? 'not sent, double tap to retry' : delivery === 'sending' ? 'sending' : isOwn ? (read ? 'read' : 'sent') : null;
-  const spoken = [
-    `${isOwn ? 'You' : senderName || 'They'}, ${time}${message.body ? `: ${message.body}` : ''}`,
-    photoPart,
-    statePart,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const status = delivery === 'sending' ? t('bubble.sending') : failed ? t('bubble.notSent') : null;
+  const photoPart = photoCount > 0 ? t('bubble.photos', { count: photoCount }) : null;
+  const statePart = failed
+    ? t('bubble.stateNotSent')
+    : delivery === 'sending'
+      ? t('bubble.stateSending')
+      : isOwn
+        ? t(read ? 'bubble.stateRead' : 'bubble.stateSent')
+        : null;
+  const who = isOwn ? t('bubble.you') : senderName || t('bubble.they');
+  // The body is what the person typed and is read as it is.
+  const head = message.body ? t('bubble.headWithBody', { who, time, body: message.body }) : t('bubble.head', { who, time });
+  const spoken = [head, photoPart, statePart].filter(Boolean).join(t('separator'));
   const canOpenPhotos = photoCount > 0 && onOpenPhotos !== undefined;
 
   const content = (
@@ -90,7 +95,7 @@ export function MessageBubble({ message, isOwn, senderName, attachmentUrls, deli
           onPress={onRetry}
           accessibilityRole="button"
           accessibilityLabel={spoken}
-          accessibilityActions={canOpenPhotos ? [{ name: OPEN_PHOTOS, label: 'Open photos' }] : undefined}
+          accessibilityActions={canOpenPhotos ? [{ name: OPEN_PHOTOS, label: t('bubble.openPhotos') }] : undefined}
           onAccessibilityAction={event => {
             if (event.nativeEvent.actionName === OPEN_PHOTOS) onOpenPhotos?.(0);
           }}
@@ -102,7 +107,7 @@ export function MessageBubble({ message, isOwn, senderName, attachmentUrls, deli
         <View
           accessible
           accessibilityLabel={spoken}
-          accessibilityActions={canOpenPhotos ? [{ name: OPEN_PHOTOS, label: 'Open photos' }] : undefined}
+          accessibilityActions={canOpenPhotos ? [{ name: OPEN_PHOTOS, label: t('bubble.openPhotos') }] : undefined}
           onAccessibilityAction={event => {
             if (event.nativeEvent.actionName === OPEN_PHOTOS) onOpenPhotos?.(0);
           }}

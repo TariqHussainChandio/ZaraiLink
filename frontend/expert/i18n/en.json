@@ -1,0 +1,50 @@
+{
+  "dashboard": {
+    "accepted": "Request accepted from {{name}}",
+    "theRequester": "the requester",
+    "theRequesterStart": "The requester",
+    "open": "Open",
+    "acceptFailed": "Couldn't accept the request. {{reason}}",
+    "profileFailedTitle": "Couldn't load your expert profile",
+    "retry": "Retry",
+    "completeTitle": "Complete your expert profile",
+    "completeAction": "Complete profile",
+    "completeBody": "Submit your qualifications so buyers and farmers can find you.",
+    "pendingTitle": "Application pending review",
+    "pendingBody": "An admin will verify your profile before it's visible to buyers and farmers.",
+    "rejectedTitle": "Application not approved",
+    "rejectedAction": "Update profile",
+    "rejectedBody": "Update your profile and it will be reviewed again.",
+    "newRequests": "New requests",
+    "activeCases": "Active cases",
+    "resolved": "Resolved",
+    "analytics": "Analytics",
+    "emptyTitle": "No new requests",
+    "emptyBody": "New requests from farmers and buyers will show up here. Cases you accepted are under Cases.",
+    "failureTitle": "Couldn't load your requests",
+    "unknown": "Unknown",
+    "declineTitle": "Decline this request?",
+    "declineMessage": "{{name}} is told you declined it. This cannot be undone.",
+    "declineConfirm": "Decline request",
+    "declineKeep": "Keep the request"
+  },
+  "analytics": {
+    "failureTitle": "Couldn't load analytics",
+    "total": "Total consultations",
+    "completed": "Completed",
+    "averageRating": "Average rating",
+    "outOfFive": "out of 5",
+    "fromReviews_one": "from {{count}} review",
+    "fromReviews_other": "from {{count}} reviews",
+    "noReviews": "No reviews yet",
+    "byMonth": "Consultations by month",
+    "byMonthSpoken": "Consultations by month: {{months}}",
+    "monthValue": "{{month}} {{value}}",
+    "listSeparator": ", ",
+    "noConsultations": "No consultations yet"
+  },
+  "application": {
+    "save": "Save profile",
+    "saved": "Professional profile saved"
+  }
+}

@@ -10,6 +10,7 @@ import { RoleScopeProvider, useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { failureCause, useRunDiseaseAnalysis } from '../hooks/disease';
 import { navigateToConsultExpert } from './expertHandoff';
+import { useAiText } from '../i18n/translations';
 
 // What the upload screen passes in: the photo and the chosen crop.
 interface RouteParams {
@@ -27,6 +28,7 @@ interface RouteParams {
 // dealer-only), gated at the farmer home's "Is a crop sick?" card.
 // Shows progress while the photo is checked, and clear options if it fails.
 export function DiseaseProcessingScreen() {
+  const t = useAiText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { imageUri, imageFileName, imageType, cropId, cropKey, cropName } = useRoute().params as RouteParams;
@@ -78,53 +80,53 @@ export function DiseaseProcessingScreen() {
         {/* The banners are announced as they appear, so a TalkBack user hears why the check stopped. */}
         <View accessibilityLiveRegion="polite">
           {signedOut ? (
-            <Banner tone="warning" title="Please sign in again">
-              Your session ended. Sign in, then try the scan again, or send the photo to an expert.
+            <Banner tone="warning" title={t('processing.signInTitle')}>
+              {t('processing.signInBody')}
             </Banner>
           ) : null}
           {failed && cause === 'photo' ? (
-            <Banner tone="warning" title="We couldn't read this photo">
-              Photograph one leaf in daylight, close enough to fill the frame.
+            <Banner tone="warning" title={t('processing.photoTitle')}>
+              {t('processing.photoBody')}
             </Banner>
           ) : null}
           {failed && cause === 'offline' ? (
-            <Banner tone="offline" title="No connection">
-              Check your internet, then try again. Your photo is kept.
+            <Banner tone="offline" title={t('processing.offlineTitle')}>
+              {t('processing.offlineBody')}
             </Banner>
           ) : null}
           {failed && cause === 'unavailable' ? (
-            <Banner tone="warning" title="The plant check is not available right now">
-              Try again shortly, or ask an expert to look at your photo.
+            <Banner tone="warning" title={t('processing.unavailableTitle')}>
+              {t('processing.unavailableBody')}
             </Banner>
           ) : null}
           {failed && cause === 'other' ? (
-            <Banner tone="danger" title="The photo could not be checked">
+            <Banner tone="danger" title={t('processing.otherTitle')}>
               {errorMessage(analysis.error)}
             </Banner>
           ) : null}
           {analysis.isPaused ? (
-            <Banner tone="offline" title="Waiting for a connection">
-              We will check your photo as soon as you are back online.
+            <Banner tone="offline" title={t('processing.pausedTitle')}>
+              {t('processing.pausedBody')}
             </Banner>
           ) : null}
         </View>
 
         {signedOut ? (
           <View style={styles.actions}>
-            <Button label="Ask an expert" variant="secondary" onPress={askExpert} />
+            <Button label={t('processing.askExpert')} variant="secondary" onPress={askExpert} />
           </View>
         ) : failed ? (
           <View style={styles.actions}>
             {cause === 'photo' ? (
               <>
-                <Button label="Take another photo" onPress={takeAnother} />
-                <Button label="Ask an expert" variant="secondary" onPress={askExpert} />
+                <Button label={t('processing.takeAnother')} onPress={takeAnother} />
+                <Button label={t('processing.askExpert')} variant="secondary" onPress={askExpert} />
               </>
             ) : (
               <>
-                <Button label="Try again" onPress={start} />
-                {cause === 'offline' ? null : <Button label="Ask an expert" variant="secondary" onPress={askExpert} />}
-                <Button label="Cancel" variant="quiet" onPress={cancel} />
+                <Button label={t('processing.tryAgain')} onPress={start} />
+                {cause === 'offline' ? null : <Button label={t('processing.askExpert')} variant="secondary" onPress={askExpert} />}
+                <Button label={t('processing.cancel')} variant="quiet" onPress={cancel} />
               </>
             )}
           </View>
@@ -135,17 +137,17 @@ export function DiseaseProcessingScreen() {
               <ListGroup>
                 <ListRow
                   leading={sending ? <Spinner /> : <Check color={theme.colors.status.success.mark} size={theme.size.iconMd} />}
-                  title="Sending photo"
-                  meta={sending ? 'Working' : 'Done'}
+                  title={t('processing.sending')}
+                  meta={sending ? t('processing.working') : t('processing.done')}
                 />
                 <ListRow
                   leading={sending ? <Circle color={theme.colors.ink3} size={theme.size.iconMd} /> : <Spinner />}
-                  title="Checking the leaf"
-                  meta={sending ? 'Next' : 'Working'}
+                  title={t('processing.checking')}
+                  meta={sending ? t('processing.next') : t('processing.working')}
                 />
               </ListGroup>
             </View>
-            <Button label="Cancel" variant="quiet" onPress={cancel} />
+            <Button label={t('processing.cancel')} variant="quiet" onPress={cancel} />
           </>
         )}
       </ScreenScaffold>

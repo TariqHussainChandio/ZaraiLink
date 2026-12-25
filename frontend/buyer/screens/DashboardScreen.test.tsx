@@ -1,6 +1,7 @@
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderWithQuery } from '../../testUtils/renderWithProviders';
+import { i18n } from '../../config/i18n';
 import { BuyerDashboardScreen } from './DashboardScreen';
 import { fetchOrdersForUser } from '../../common/orders/services/ordersService';
 import { APP_TABS, ORDERS_ROUTES } from '../../common/constants/routes';
@@ -107,5 +108,24 @@ describe('BuyerDashboardScreen', () => {
     await fireEvent.press(screen.getByText('Try again'));
     expect(await screen.findByText(/No purchases yet/)).toBeTruthy();
     expect(screen.queryByText("Couldn't load your orders")).toBeNull();
+  });
+});
+
+describe('BuyerDashboardScreen in Urdu (D21)', () => {
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('shows the headings and the waiting row in Urdu, and keeps the seller name and listing title as typed', async () => {
+    await act(() => i18n.changeLanguage('ur'));
+    mockFetchOrders.mockResolvedValue([order({ id: 'o1', status: 'confirmed' })]);
+    await renderWithQuery(<BuyerDashboardScreen />);
+
+    expect(await screen.findByText('آپ کی توجہ درکار ہے')).toBeTruthy();
+    expect(screen.getByText('ادائیگی کے لیے آرڈر کھولیں')).toBeTruthy();
+    expect(screen.getByText('حالیہ خریداریاں')).toBeTruthy();
+    expect(screen.getByText('جاری آرڈرز')).toBeTruthy();
+    expect(screen.getAllByText('Green Farms').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Recent purchases')).toBeNull();
   });
 });

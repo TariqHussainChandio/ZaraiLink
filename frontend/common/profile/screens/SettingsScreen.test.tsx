@@ -39,7 +39,7 @@ describe('SettingsScreen', () => {
   it('renders the settings sections', async () => {
     await renderWithQuery(<SettingsScreen navigation={makeNavigation()} route={{} as never} />);
     expect(screen.getByText('Appearance')).toBeTruthy();
-    // The app is English only: there is no language setting.
+    // Without the Urdu preview flag (D21, rule 6) there is no language setting; SettingsScreen.urdu.test.tsx covers it on.
     expect(screen.queryByText('Language')).toBeNull();
   });
 

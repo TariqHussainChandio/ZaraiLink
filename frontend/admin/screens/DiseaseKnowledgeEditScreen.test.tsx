@@ -5,6 +5,7 @@ import { DiseaseKnowledgeEditScreen } from './DiseaseKnowledgeEditScreen';
 import {
   fetchDiseaseKnowledgeEntry,
   reviewDiseaseKnowledge,
+  reviewDiseaseKnowledgeUrdu,
   updateDiseaseKnowledge,
 } from '../services/adminService';
 import type { DiseaseKnowledgeEntry } from '../types/ai';
@@ -14,12 +15,14 @@ import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 jest.mock('../services/adminService', () => ({
   fetchDiseaseKnowledgeEntry: jest.fn(),
   reviewDiseaseKnowledge: jest.fn(),
+  reviewDiseaseKnowledgeUrdu: jest.fn(),
   updateDiseaseKnowledge: jest.fn(),
 }));
 
 const mockFetchEntry = fetchDiseaseKnowledgeEntry as jest.Mock;
 const mockReview = reviewDiseaseKnowledge as jest.Mock;
 const mockUpdate = updateDiseaseKnowledge as jest.Mock;
+const mockReviewUrdu = reviewDiseaseKnowledgeUrdu as jest.Mock;
 
 const LABEL = 'Tomato___Early_blight';
 
@@ -35,6 +38,13 @@ const entry = (overrides: Partial<DiseaseKnowledgeEntry> = {}): DiseaseKnowledge
   review_status: 'pending_review',
   reviewed_by: null,
   reviewed_at: null,
+  crop_ur: 'ٹماٹر',
+  disease_ur: 'اگیتا جھلساؤ',
+  symptoms_ur: ['بھورے دائرے'],
+  treatment_ur: [],
+  precautions_ur: [],
+  advisory_ur: 'متاثرہ پتے ہٹا دیں۔',
+  review_status_ur: 'pending_review',
   updated_at: '2026-10-01T00:00:00+00:00',
   ...overrides,
 });
@@ -48,6 +58,7 @@ beforeEach(() => {
   mockFetchEntry.mockReset();
   mockReview.mockReset();
   mockUpdate.mockReset();
+  mockReviewUrdu.mockReset();
 });
 
 describe('DiseaseKnowledgeEditScreen', () => {
@@ -59,7 +70,64 @@ describe('DiseaseKnowledgeEditScreen', () => {
     expect(mockFetchEntry).toHaveBeenCalledWith(LABEL);
     expect(screen.getByLabelText('Crop').props.value).toBe('Tomato');
     expect(screen.getByLabelText('Symptoms').props.value).toBe('Brown rings');
-    expect(screen.getByText('Pending agronomist review')).toBeTruthy();
+    // One review state per language (D21).
+    expect(screen.getAllByText('Pending agronomist review')).toHaveLength(2);
+  });
+
+  it('shows the Urdu beside the English and sends only the Urdu that changed (D21)', async () => {
+    mockFetchEntry.mockResolvedValue(entry({ review_status: 'reviewed', reviewed_at: '2026-10-01T00:00:00+00:00' }));
+    mockUpdate.mockResolvedValue(entry());
+    await renderWithQuery(<DiseaseKnowledgeEditScreen {...props} />);
+    await screen.findByText(LABEL);
+
+    expect(screen.getByText('Urdu')).toBeTruthy();
+    expect(screen.getByLabelText('Crop in Urdu').props.value).toBe('ٹماٹر');
+    expect(screen.getByLabelText('Symptoms in Urdu').props.value).toBe('بھورے دائرے');
+    await fireEvent.changeText(screen.getByLabelText('Advice for farmers in Urdu'), 'نیا مشورہ');
+    await fireEvent.changeText(screen.getByLabelText('Precautions in Urdu'), 'فصلوں کا ہیر پھیر\n\n');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    // The English is untouched, so its review stands: the toast says nothing re-opened.
+    expect(mockUpdate).toHaveBeenCalledWith(LABEL, { advisory_ur: 'نیا مشورہ', precautions_ur: ['فصلوں کا ہیر پھیر'] });
+    expect(await screen.findByText('Saved')).toBeTruthy();
+  });
+
+  it('clears an emptied Urdu advisory with null, so the farmer reads the English', async () => {
+    mockFetchEntry.mockResolvedValue(entry());
+    mockUpdate.mockResolvedValue(entry({ advisory_ur: null }));
+    await renderWithQuery(<DiseaseKnowledgeEditScreen {...props} />);
+    await screen.findByText(LABEL);
+
+    await fireEvent.changeText(screen.getByLabelText('Advice for farmers in Urdu'), '  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(mockUpdate).toHaveBeenCalledWith(LABEL, { advisory_ur: null });
+  });
+
+  it('marks the Urdu advice reviewed on its own route after confirmation', async () => {
+    mockFetchEntry.mockResolvedValue(entry({ review_status: 'reviewed', reviewed_at: '2026-10-01T00:00:00+00:00' }));
+    mockReviewUrdu.mockResolvedValue(entry({ review_status: 'reviewed', review_status_ur: 'reviewed' }));
+    await renderWithQuery(<DiseaseKnowledgeEditScreen {...props} />);
+    await screen.findByText(LABEL);
+
+    // The English is reviewed, so only the Urdu offers a review.
+    expect(screen.queryByRole('button', { name: 'Mark reviewed' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark Urdu reviewed' }));
+    expect(mockReviewUrdu).not.toHaveBeenCalled();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Confirm review' }));
+
+    expect(mockReviewUrdu).toHaveBeenCalledWith(LABEL);
+    expect(mockReview).not.toHaveBeenCalled();
+    expect(await screen.findByText('Urdu advice marked reviewed')).toBeTruthy();
+  });
+
+  it('offers no Urdu review while there is no Urdu advice, and says why', async () => {
+    mockFetchEntry.mockResolvedValue(entry({ advisory_ur: null }));
+    await renderWithQuery(<DiseaseKnowledgeEditScreen {...props} />);
+    await screen.findByText(LABEL);
+
+    expect(screen.getByText(/No Urdu advice yet/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mark Urdu reviewed' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mark reviewed' })).toBeTruthy();
   });
 
   it('sends only the changed fields, one list item per line', async () => {

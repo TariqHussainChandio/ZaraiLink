@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { CONSULTATIONS_ROUTES } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { ConsultationDetailScreen } from '../../common/consultations/screens/ConsultationDetailScreen';
 import { ConsultationListScreen, type ConsultationListShow } from '../../common/consultations/screens/ConsultationListScreen';
 import { ExpertListScreen } from '../../common/consultations/screens/ExpertListScreen';
@@ -31,33 +32,34 @@ const CONSULTATIONS_STACK_OPTIONS = stackOptionsWithActions({ [CONSULTATIONS_ROU
 // Requester-side flow (Buyer/Farmer per §34, mounted from `AppNavigator`'s Consultations tab):
 // browse verified experts, view a profile, request a consultation, and track existing ones.
 export function ConsultationsNavigator() {
+  const t = useCommonText();
   return (
     <Stack.Navigator screenOptions={CONSULTATIONS_STACK_OPTIONS}>
       <Stack.Screen
         name={CONSULTATIONS_ROUTES.ConsultationList}
         component={ConsultationListScreen}
-        options={{ title: 'Consultations' }}
+        options={{ title: t('nav.consultations') }}
       />
       <Stack.Screen
         name={CONSULTATIONS_ROUTES.ExpertList}
         component={ExpertListScreen}
-        options={{ title: 'Find an expert' }}
+        options={{ title: t('nav.findAnExpert') }}
       />
       <Stack.Screen
         name={CONSULTATIONS_ROUTES.ExpertProfile}
         component={ExpertProfileScreen}
-        options={{ title: 'Expert profile' }}
+        options={{ title: t('nav.expertProfile') }}
       />
       <Stack.Screen
         name={CONSULTATIONS_ROUTES.RequestConsultation}
         component={RequestConsultationScreen}
-        options={{ title: 'Ask an expert' }}
+        options={{ title: t('nav.askAnExpert') }}
       />
       <Stack.Screen
         name={CONSULTATIONS_ROUTES.ConsultationDetail}
         component={ConsultationDetailScreen}
         // The case is named by its AI suggestion when it came from a plant scan; otherwise it is simply a case.
-        options={({ route }) => ({ title: route.params.aiSuggestion?.label ?? 'Case' })}
+        options={({ route }) => ({ title: route.params.aiSuggestion?.label ?? t('nav.case') })}
       />
     </Stack.Navigator>
   );

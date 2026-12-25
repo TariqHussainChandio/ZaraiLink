@@ -5,6 +5,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { useAuthStore } from '../../../state/authStore';
 import { useWishlist, useWishlistStore } from '../../../state/wishlistStore';
 import { type Theme, useTheme } from '../../../theme';
+import { useMarketplaceText } from '../i18n/translations';
 import { hapticTap } from '../../../utils/haptics';
 import type { ListingWithRelations } from '../types/marketplace';
 
@@ -13,6 +14,7 @@ import type { ListingWithRelations } from '../types/marketplace';
 export function WishlistButton({ listing }: { listing: ListingWithRelations }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useMarketplaceText();
   const userId = useAuthStore(state => (state.role === 'buyer' ? state.user?.id : undefined));
   const items = useWishlist(userId);
   const toggle = useWishlistStore(state => state.toggle);
@@ -36,7 +38,7 @@ export function WishlistButton({ listing }: { listing: ListingWithRelations }) {
       android_ripple={{ color: theme.colors.ripple, borderless: true, radius: theme.size.touchMin / 2 }}
       accessibilityRole="button"
       accessibilityState={{ selected: saved }}
-      accessibilityLabel={saved ? `Remove ${listing.title} from your wishlist` : `Save ${listing.title} to your wishlist`}
+      accessibilityLabel={t(saved ? 'wishlist.remove' : 'wishlist.save', { title: listing.title })}
     >
       <Heart
         color={theme.colors.secondary.mark}

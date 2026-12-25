@@ -15,6 +15,7 @@ import {
 import { useInsets } from '../../hooks/useInsets';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 import { IconButton } from './TopAppBar';
 
 export interface SheetProps extends Pick<ModalProps, 'visible'> {
@@ -38,6 +39,7 @@ export interface SheetProps extends Pick<ModalProps, 'visible'> {
 export function Sheet({ visible, onClose, title, children, footer, scroll = true }: SheetProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   const insets = useInsets();
   const reduceMotion = useReducedMotion();
 
@@ -63,7 +65,7 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
           accessible={Platform.OS !== 'android'}
           importantForAccessibility="no-hide-descendants"
           accessibilityRole="button"
-          accessibilityLabel={title ? `Close ${title}` : 'Close'}
+          accessibilityLabel={title ? t('sheet.closeNamed', { title }) : t('sheet.close')}
         />
         {/* `padding` lifts the sheet by the keyboard's height. The sheet's own maxHeight is a share of what is left, so
             it never rises past the top of the window. box-none: a tap above the sheet reaches the backdrop. */}
@@ -85,7 +87,7 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
               ) : (
                 <View style={styles.titleSpace} />
               )}
-              <IconButton icon={X} label="Close" onPress={onClose} />
+              <IconButton icon={X} label={t('sheet.close')} onPress={onClose} />
             </View>
             {scroll ? (
               <ScrollView

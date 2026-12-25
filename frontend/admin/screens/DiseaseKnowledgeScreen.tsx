@@ -9,12 +9,14 @@ import { ADMIN_HOME_ROUTES } from '../../common/constants/routes';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { useTheme, type Theme } from '../../theme';
 import { useDiseaseKnowledge } from '../hooks/admin';
+import { statusMeta } from '../../common/constants/status';
+import { useAdminText } from '../i18n/translations';
 
 type Filter = 'all' | 'pending_review' | 'reviewed';
-const FILTERS: ChipOption<Filter>[] = [
-  { value: 'all', label: 'All' },
-  { value: 'pending_review', label: 'Pending' },
-  { value: 'reviewed', label: 'Reviewed' },
+const FILTERS: { value: Filter; key: string }[] = [
+  { value: 'all', key: 'all' },
+  { value: 'pending_review', key: 'pending' },
+  { value: 'reviewed', key: 'reviewed' },
 ];
 
 /**
@@ -24,6 +26,8 @@ const FILTERS: ChipOption<Filter>[] = [
 export function DiseaseKnowledgeScreen({ navigation }: AdminScreenProps<typeof ADMIN_HOME_ROUTES.DiseaseKnowledge>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
+  const filterOptions: ChipOption<Filter>[] = FILTERS.map(({ value, key }) => ({ value, label: t(`knowledge.${key}`) }));
   const query = useDiseaseKnowledge();
   const { refetch } = query;
   const [filter, setFilter] = useState<Filter>('all');
@@ -37,20 +41,20 @@ export function DiseaseKnowledgeScreen({ navigation }: AdminScreenProps<typeof A
 
   const emptyTitle =
     filter === 'pending_review'
-      ? 'No entry is waiting for review'
+      ? t('knowledge.emptyPending')
       : filter === 'reviewed'
-        ? 'No entry has been reviewed yet'
-        : 'No knowledge entries';
+        ? t('knowledge.emptyReviewed')
+        : t('knowledge.empty');
 
   return (
     <View style={styles.screen}>
       <View style={styles.filters}>
-        <ChipRow options={FILTERS} value={filter} onChange={setFilter} />
-        <Text style={styles.intro}>The AI report shows this text to farmers as advice; an agronomist reviews each entry.</Text>
+        <ChipRow options={filterOptions} value={filter} onChange={setFilter} />
+        <Text style={styles.intro}>{t('knowledge.intro')}</Text>
       </View>
       <ScreenState
         query={query}
-        errorTitle="Couldn't load the knowledge base"
+        errorTitle={t('knowledge.failed')}
         // The filter runs on this phone, so "empty" means nothing matches the chosen chip.
         isEmpty={data => !data.some(entry => filter === 'all' || entry.review_status === filter)}
         empty={{ title: emptyTitle, icon: BookOpen }}
@@ -64,8 +68,9 @@ export function DiseaseKnowledgeScreen({ navigation }: AdminScreenProps<typeof A
             contentContainerStyle={styles.list}
             renderItem={({ item }) => (
               <ListRow
-                title={`${item.crop} — ${item.disease}`}
-                meta={item.class_label}
+                title={t('knowledge.rowTitle', { crop: item.crop, disease: item.disease })}
+                // D21: the Urdu advice has its own review; the badge is the English one.
+                meta={t('knowledge.rowMeta', { label: item.class_label, status: statusMeta('knowledge', item.review_status_ur ?? 'pending_review').label })}
                 trailing={<StatusBadge kind="knowledge" status={item.review_status} size="sm" />}
                 onPress={() => navigation.navigate(ADMIN_HOME_ROUTES.DiseaseKnowledgeEdit, { classLabel: item.class_label })}
               />

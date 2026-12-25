@@ -7,7 +7,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 describe('rangeFor', () => {
   const midOctober = new Date('2026-10-18T09:00:00Z');
 
-  it.each(RANGE_PRESETS.map(preset => preset.value))('gives %s as two dates, never timestamps', preset => {
+  it.each([...RANGE_PRESETS])('gives %s as two dates, never timestamps', preset => {
     const range = rangeFor(preset, midOctober);
     expect(range.from).toMatch(DAY);
     expect(range.to).toMatch(DAY);

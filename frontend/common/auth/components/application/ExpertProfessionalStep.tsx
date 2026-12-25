@@ -13,22 +13,22 @@ import { errorMessage } from '../../../../utils/errorMessage';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { FormErrorSummary } from '../FormErrorSummary';
 import { FormSkeleton, StepActions, StepLoadFailure } from './StepParts';
+import { type AuthText, useAuthText } from '../../i18n/translations';
 
 const SPECIALIZATIONS = Object.keys(SPECIALIZATION_LABELS) as ExpertSpecialization[];
-const SPECIALIZATION_MESSAGE = 'Choose at least one specialization';
 
 // What SRDS §10 asks of an expert; submit_application() requires the qualifications, the years, the institution and a
-// specialization before an application reaches the queue.
-function makeSchema() {
+// specialization before an application reaches the queue. Built at render time from `t` (D21).
+function makeSchema(t: AuthText) {
   return z.object({
-    qualifications: z.string().trim().min(2, 'Enter your qualifications'),
-    degree: z.string().trim().min(2, 'Enter your highest degree or certification'),
+    qualifications: z.string().trim().min(2, t('expertStep.qualificationsRequired')),
+    degree: z.string().trim().min(2, t('expertStep.degreeRequired')),
     experience: z.string().trim(),
     yearsExperience: z
       .string()
       .trim()
-      .regex(/^\d{1,2}$/, 'Enter your years of experience as a number'),
-    institutionAffiliation: z.string().trim().min(2, 'Enter the institution you are affiliated with').max(200),
+      .regex(/^\d{1,2}$/, t('expertStep.yearsRequired')),
+    institutionAffiliation: z.string().trim().min(2, t('expertStep.institutionRequired')).max(200),
     professionalDescription: z.string().trim(),
     contact: z.string().trim(),
     province: z.string().nullable(),
@@ -43,20 +43,23 @@ type Values = z.infer<ReturnType<typeof makeSchema>>;
 export function ExpertProfessionalStep({
   onDone,
   onBack,
-  submitLabel = 'Save and continue',
+  submitLabel,
 }: {
   onDone: () => void;
   /** Present when another step comes before this one. */
   onBack?: () => void;
+  /** "Save and continue" when left out. */
   submitLabel?: string;
 }) {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const saved = useOwnExpertProfile(true);
   const save = useSaveExpertProfile();
   const [specializations, setSpecializations] = useState<ExpertSpecialization[]>([]);
   const [specializationError, setSpecializationError] = useState(false);
-  const schema = useMemo(() => makeSchema(), []);
+  const schema = useMemo(() => makeSchema(t), [t]);
+  const specializationMessage = t('expertStep.specializationRequired');
   const {
     control,
     handleSubmit,
@@ -155,36 +158,36 @@ export function ExpertProfessionalStep({
   return (
     <View style={styles.form}>
       <View>
-        {field('qualifications', 'Qualifications', {
-          placeholder: 'e.g. MSc Plant Pathology',
+        {field('qualifications', t('expertStep.qualifications'), {
+          placeholder: t('expertStep.qualificationsPlaceholder'),
           returnKeyType: 'next',
           onSubmitEditing: () => setFocus('degree'),
         })}
-        {field('degree', 'Highest degree or certification', { returnKeyType: 'next', onSubmitEditing: () => setFocus('yearsExperience') })}
-        {field('yearsExperience', 'Years of experience', {
+        {field('degree', t('expertStep.degree'), { returnKeyType: 'next', onSubmitEditing: () => setFocus('yearsExperience') })}
+        {field('yearsExperience', t('expertStep.years'), {
           keyboardType: 'number-pad',
           returnKeyType: 'next',
           onSubmitEditing: () => setFocus('institutionAffiliation'),
         })}
-        {field('institutionAffiliation', 'Institution affiliation', { placeholder: 'University, research institute or department' })}
-        {field('experience', 'Professional experience', { optional: true, multiline: true })}
-        {field('professionalDescription', 'About you', { optional: true, multiline: true, numberOfLines: 4 })}
-        {field('contact', 'Contact for clients', { optional: true, keyboardType: 'phone-pad', autoComplete: 'tel' })}
+        {field('institutionAffiliation', t('expertStep.institution'), { placeholder: t('expertStep.institutionPlaceholder') })}
+        {field('experience', t('expertStep.experience'), { optional: true, multiline: true })}
+        {field('professionalDescription', t('expertStep.about'), { optional: true, multiline: true, numberOfLines: 4 })}
+        {field('contact', t('expertStep.contact'), { optional: true, keyboardType: 'phone-pad', autoComplete: 'tel' })}
         <LocationPicker
           province={watch('province')}
           city={watch('city')}
           onProvinceChange={value => setValue('province', value)}
           onCityChange={value => setValue('city', value)}
         />
-        <ChoiceGroup label="Specializations" error={specializationError ? SPECIALIZATION_MESSAGE : undefined}>
+        <ChoiceGroup label={t('expertStep.specializations')} error={specializationError ? specializationMessage : undefined}>
           {SPECIALIZATIONS.map(id => (
             <Chip key={id} label={SPECIALIZATION_LABELS[id]} selected={specializations.includes(id)} onPress={() => toggle(id)} />
           ))}
         </ChoiceGroup>
       </View>
-      <FormErrorSummary errors={errors} submitted={submitCount > 0} extra={[specializationError ? SPECIALIZATION_MESSAGE : undefined]} />
+      <FormErrorSummary errors={errors} submitted={submitCount > 0} extra={[specializationError ? specializationMessage : undefined]} />
       {save.error ? <Banner tone="danger">{errorMessage(save.error)}</Banner> : null}
-      <StepActions onBack={onBack} primaryLabel={submitLabel} loading={save.isPending} onPrimary={handleSubmit(onSubmit)} />
+      <StepActions onBack={onBack} primaryLabel={submitLabel ?? t('common.saveAndContinue')} loading={save.isPending} onPrimary={handleSubmit(onSubmit)} />
     </View>
   );
 }

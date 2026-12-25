@@ -6,7 +6,9 @@ import type { Role } from '../../common/constants/roles';
 import type { ReportStatus, ReportWithReporter } from '../types/reports';
 import type { OrderWithItems } from '../../common/orders';
 import { fetchPaymentByOrderId } from '../../common/payments';
-import type { ApplicationDocument, BusinessType, RequiredDocument } from '../../common/auth';
+import type { ApplicationDocument, BusinessType } from '../../common/auth';
+import type { AdminCategory, CategoryInput, CategoryUpdateInput } from '../types/categories';
+import type { AdminRequiredDocument, RequiredDocumentInput, RequiredDocumentUpdate } from '../types/requiredDocuments';
 import type { ApplicationDecision } from '../../expert';
 import type { AdminQueues, OrderWithItems as AdminOrder } from '../../services/api/generated/types.gen';
 import type { AiActivity, DiseaseKnowledgeEntry, DiseaseKnowledgeUpdate } from '../types/ai';
@@ -141,6 +143,25 @@ export function fetchModerationListingsPage(offset: number): Promise<AdminPage<L
   return apiFetchPage('/api/v1/marketplace/listings/moderation', { query: pageQuery(offset) });
 }
 
+// ---- categories (SRDS §8; D21). The routes belong to the marketplace API (admin-only there); the writes are audited as
+// category_changed by the database (BR-15), a name_ur change too. Typed here until zl-backend-core regenerates the client.
+
+/** One page of the raw category list: the bilingual edit form's source, so Rename is filled from the raw English name,
+ * never from a name translated for the console's language. */
+export function fetchAdminCategoriesPage(offset: number): Promise<AdminPage<AdminCategory>> {
+  return apiFetchPage('/api/v1/marketplace/admin/categories', { query: pageQuery(offset) });
+}
+
+// Creates a category with both names.
+export async function createAdminCategory(input: CategoryInput): Promise<AdminCategory> {
+  return apiFetch('/api/v1/marketplace/categories', { method: 'POST', body: input });
+}
+
+// Changes a category's names (the slug and icon are sent unchanged).
+export async function updateAdminCategory(id: string, input: CategoryUpdateInput): Promise<AdminCategory> {
+  return apiFetch(`/api/v1/marketplace/categories/${id}`, { method: 'PATCH', body: input });
+}
+
 /** The SRDS §51 event names with the label the audit screen shows for each; the audit filter's options. */
 export async function fetchAuditEvents(): Promise<AuditEventNameEntry[]> {
   return apiFetch('/api/v1/admin/audit-events');
@@ -266,30 +287,21 @@ export async function resolveDealerDocumentUrl(dealerId: string, documentId: str
 
 // ---- required documents (A3b; SRDS §7: configurable). Every change is audited by the database (BR-15).
 
-export interface RequiredDocumentInput {
-  role: 'dealer' | 'expert';
-  code: string;
-  label: string;
-  description: string | null;
-  is_required: boolean;
-  sort_order: number;
-}
-
-// Reads every required-document entry.
-export async function fetchAllRequiredDocuments(): Promise<RequiredDocument[]> {
+// Reads every required-document entry, both languages raw.
+export async function fetchAllRequiredDocuments(): Promise<AdminRequiredDocument[]> {
   return apiFetch('/api/v1/admin/required-documents');
 }
 
 // Creates a required-document entry.
-export async function createRequiredDocument(input: RequiredDocumentInput): Promise<RequiredDocument> {
+export async function createRequiredDocument(input: RequiredDocumentInput): Promise<AdminRequiredDocument> {
   return apiFetch('/api/v1/admin/required-documents', { method: 'POST', body: input });
 }
 
 // Updates a required-document entry.
 export async function updateRequiredDocument(
   id: string,
-  changes: Partial<Pick<RequiredDocument, 'label' | 'description' | 'is_required' | 'active' | 'sort_order'>>,
-): Promise<RequiredDocument> {
+  changes: RequiredDocumentUpdate,
+): Promise<AdminRequiredDocument> {
   return apiFetch(`/api/v1/admin/required-documents/${id}`, { method: 'PATCH', body: changes });
 }
 
@@ -315,7 +327,13 @@ export async function updateDiseaseKnowledge(classLabel: string, changes: Diseas
   return apiFetch(`/api/v1/admin/disease-knowledge/${encodeURIComponent(classLabel)}`, { method: 'PATCH', body: changes });
 }
 
-/** Records that a qualified agronomist reviewed the entry; the server stamps who and when from the session. */
+/** Records that a qualified agronomist reviewed the English text; the server stamps who and when from the session. */
 export async function reviewDiseaseKnowledge(classLabel: string): Promise<DiseaseKnowledgeEntry> {
   return apiFetch(`/api/v1/admin/disease-knowledge/${encodeURIComponent(classLabel)}/review`, { method: 'POST' });
+}
+
+/** Records that the Urdu advice was reviewed in its own right (D21, BR-13); a 409 while there is no Urdu advisory. The
+ * audit row names the admin (BR-15). */
+export async function reviewDiseaseKnowledgeUrdu(classLabel: string): Promise<DiseaseKnowledgeEntry> {
+  return apiFetch(`/api/v1/admin/disease-knowledge/${encodeURIComponent(classLabel)}/review-urdu`, { method: 'POST' });
 }

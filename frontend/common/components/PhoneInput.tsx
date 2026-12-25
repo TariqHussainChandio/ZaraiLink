@@ -1,6 +1,7 @@
 // Phone number input that checks and formats Pakistani (or international) numbers.
 import { parsePhoneNumberFromString, validatePhoneNumberLength } from 'libphonenumber-js';
 import React, { useState } from 'react';
+import { useCommonText } from '../../config/commonText';
 import { TextField } from './TextField';
 
 export interface PhoneInputProps {
@@ -36,14 +37,15 @@ function toValue(text: string): string | null {
 
 /** A phone number, read as Pakistani unless it starts with another country's code (+44, +971, ...). The value out is
  * E.164. Letters, symbols and digits past the country's longest number are refused as they are typed (D20). */
-export function PhoneInput({ label = 'Phone', value, onChange, error }: PhoneInputProps) {
+export function PhoneInput({ label, value, onChange, error }: PhoneInputProps) {
+  const t = useCommonText();
   const [text, setText] = useState(value ?? '');
   // The value last sent up (or received). A different value coming down means the form was reset or loaded, so the box
   // shows it; the value this component just sent up must not overwrite what is being typed ("0300 1234567" would turn
   // into "+923001234567" under the person's thumbs).
   const [synced, setSynced] = useState<string | null>(value);
   const [touched, setTouched] = useState(false);
-  // D20: a keystroke the number cannot take is refused as it is typed, with the reason under the box.
+  // D20: a keystroke the number cannot take is refused as it is typed, with the reason under the box (its text key).
   const [refused, setRefused] = useState<string | null>(null);
   if (value !== synced) {
     setSynced(value);
@@ -54,29 +56,29 @@ export function PhoneInput({ label = 'Phone', value, onChange, error }: PhoneInp
 
   return (
     <TextField
-      label={label}
+      label={label ?? t('phone.label')}
       keyboardType="phone-pad"
       autoComplete="tel"
       textContentType="telephoneNumber"
       placeholder="0300 1234567"
-      helper="For example 0300 1234567"
+      helper={t('phone.helper')}
       value={text}
       maxLength={PHONE_MAX_CHARACTERS}
       onChangeText={next => {
         if (!PHONE_CHARACTERS.test(next)) {
-          setRefused('Use digits only, with + before a country code');
+          setRefused('phone.digitsOnly');
           return;
         }
         // The longest number the country allows (libphonenumber's metadata, the same for +44 or +971 as for Pakistan):
         // one digit more is refused rather than accepted and failed later.
         if (validatePhoneNumberLength(next, DEFAULT_COUNTRY) === 'TOO_LONG') {
-          setRefused('That is more digits than a phone number has');
+          setRefused('phone.tooLong');
           return;
         }
         // A number that is already complete and valid takes no further digit that would make it invalid
         // ("0300 1234567" stops at its 11th digit); where the country has longer numbers too, the digit is taken.
         if (digitCount(next) > digitCount(text) && isValidNumber(text) && !isValidNumber(next)) {
-          setRefused('That number is complete');
+          setRefused('phone.complete');
           return;
         }
         setRefused(null);
@@ -86,7 +88,7 @@ export function PhoneInput({ label = 'Phone', value, onChange, error }: PhoneInp
         onChange(out);
       }}
       onBlur={() => setTouched(true)}
-      error={refused ?? error ?? (touched && invalid ? 'Enter a phone number like 0300 1234567' : undefined)}
+      error={(refused ? t(refused) : null) ?? error ?? (touched && invalid ? t('phone.invalid') : undefined)}
     />
   );
 }

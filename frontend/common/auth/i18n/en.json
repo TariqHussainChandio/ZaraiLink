@@ -1,0 +1,283 @@
+{
+  "common": {
+    "back": "Back",
+    "optional": "Optional",
+    "logIn": "Log in",
+    "createAccount": "Create account",
+    "signOut": "Sign out",
+    "deleteAccount": "Delete account",
+    "verify": "Verify",
+    "tryAgain": "Try again",
+    "change": "Change",
+    "alreadyHaveAccount": "Already have an account?",
+    "email": "Email",
+    "password": "Password",
+    "codeFromEmail": "Code from your email",
+    "authenticationCode": "Authentication code",
+    "reasonFromAdmin": "Reason from the administrator",
+    "saveAndContinue": "Save and continue"
+  },
+  "errors": {
+    "rateLimited": "Too many attempts. Wait a moment before trying again.",
+    "wrongPassword": "Incorrect email or password.",
+    "confirmEmailFirst": "Confirm your email first. Enter the code that was emailed to you.",
+    "accountExists": "An account with these details already exists. Try signing in.",
+    "weakPassword": "That password is too weak. Use at least 8 characters, with letters and numbers.",
+    "samePassword": "Choose a password different from your current one.",
+    "reauthCodeWrong": "That code is wrong or has expired. Send a new one and try again.",
+    "reauthNeeded": "Confirm it is you with the code we email you.",
+    "mfaCodeWrong": "That code isn't right. Check your app and try again.",
+    "otpExpired": "This code has expired. Ask for a new one.",
+    "otpWrong": "That code is not right. Check it, or ask for a new one.",
+    "fileTooLarge": "This file is larger than 10 MB. Choose a smaller file or take a photo instead.",
+    "signInToAddDocuments": "Sign in again to add documents.",
+    "noAuthenticator": "No authenticator is set up for this account"
+  },
+  "formErrorSummary": {
+    "title_one": "Fix this to continue",
+    "title_other": "Fix these {{count}} things to continue"
+  },
+  "stepParts": {
+    "loadingSaved": "Loading your saved details",
+    "loadFailed": "Couldn't load your saved details"
+  },
+  "rejectionReason": {
+    "title": "Not approved. Reason from the administrator",
+    "noReason": "No reason was given. Check your details and documents, then send the application again."
+  },
+  "login": {
+    "title": "Log in",
+    "passwordRequired": "Enter your password",
+    "signInFailed": "Could not sign in. Try again.",
+    "sendCodeFailed": "Could not send the code. Try again.",
+    "unconfirmedTitle": "Confirm your email first",
+    "enterCode": "Enter your code",
+    "unconfirmedBody": "Enter the code we emailed to {{email}}.",
+    "forgotPassword": "Forgot password?"
+  },
+  "register": {
+    "title": {
+      "farmer": "Create a farmer account",
+      "buyer": "Create a buyer account",
+      "dealer": "Create a dealer account",
+      "expert": "Create an expert account"
+    },
+    "phoneInvalid": "Enter a phone number like 0300 1234567",
+    "provinceRequired": "Choose your province",
+    "cityRequired": "Enter your city",
+    "addressRequired": "Enter your address",
+    "villageRequired": "Enter your village",
+    "createFailed": "Could not create the account. Try again.",
+    "changeType": "Choose a different account type",
+    "fullName": "Full name",
+    "fullNameHelper": "Letters only, with one space between names",
+    "emailHelper": "A 6-digit code is emailed here to confirm your account",
+    "village": "Village",
+    "address": "Address",
+    "reviewNote": {
+      "dealer": "After the email code you send your business details and documents. An administrator reviews them before the account can be used.",
+      "expert": "After the email code you send your professional details and documents. An administrator reviews them before the account can be used."
+    }
+  },
+  "createAccount": {
+    "title": "Create your account",
+    "subtitle": "How will you use ZaraiLink?",
+    "farmer": {
+      "title": "Farmer",
+      "meta": "Sell your produce, look after your farms, check a sick crop"
+    },
+    "buyer": {
+      "title": "Buyer",
+      "meta": "Buy produce and farm inputs"
+    },
+    "dealer": {
+      "title": "Dealer",
+      "meta": "Sell agricultural inputs. Reviewed by an administrator"
+    },
+    "expert": {
+      "title": "Agricultural expert",
+      "meta": "Advise farmers. Reviewed by an administrator"
+    }
+  },
+  "forgotPassword": {
+    "title": "Reset your password",
+    "subtitle": "Enter your account email. If it has an account, a reset code is sent to it.",
+    "sendCodeFailed": "Could not send the code. Try again.",
+    "sendCode": "Send code",
+    "backToSignIn": "Back to sign in"
+  },
+  "resetPassword": {
+    "title": "Set a new password",
+    "subtitle": "Choose a new password for your ZaraiLink account.",
+    "newPassword": "New password",
+    "changed": "Password changed",
+    "failed": "Could not update the password. Try again.",
+    "submit": "Update password",
+    "cancel": "Cancel"
+  },
+  "secondFactor": {
+    "title": "Two-step verification",
+    "subtitle": "Enter the 6-digit code from your authenticator app.",
+    "failed": "Could not verify the code. Try again."
+  },
+  "splash": {
+    "loading": "Loading"
+  },
+  "suspended": {
+    "title": "Your account is suspended",
+    "description": "An administrator suspended this account, so the app is closed to you for now.",
+    "contact": "If you think this is a mistake, contact the ZaraiLink team. Support contact details are not in the app yet."
+  },
+  "verifyOtp": {
+    "codeLifetime": "Check your spam folder. The code works for 15 minutes.",
+    "verifyFailed": "That code did not work. Check it, or ask for a new one.",
+    "newCodeSent": "New code sent. The old one no longer works.",
+    "resendFailed": "Could not send a new code. Try again.",
+    "recoveryTitle": "Enter your reset code",
+    "signupTitle": "Check your email",
+    "recoverySubtitle": "A password reset code was sent to {{email}}.",
+    "signupSubtitle": "A code to confirm your account was sent to {{email}}.",
+    "backToSignUp": "Back to sign up",
+    "countdownLabel": "You can ask for a new code in {{seconds}} seconds",
+    "countdown": "Resend code in {{time}}",
+    "resend": "Resend code"
+  },
+  "welcome": {
+    "title": "Your ZaraiLink account",
+    "subtitle": "Sign up to buy, sell and talk to sellers, or log in if you already have an account.",
+    "signUp": "Sign up"
+  },
+  "approval": {
+    "title": "Your account is approved",
+    "noticeMessage": {
+      "dealer": "Sign in with your password to open your dealer dashboard.",
+      "expert": "Sign in with your password to open your expert dashboard."
+    },
+    "description": {
+      "dealer": "Sign in again to open your dealer dashboard.",
+      "expert": "Sign in again to open your expert dashboard."
+    },
+    "signInAgain": "Sign in again"
+  },
+  "wizard": {
+    "steps": {
+      "account": "Account",
+      "business": "Business",
+      "professional": "Professional",
+      "documents": "Documents",
+      "review": "Review"
+    },
+    "yourApplication": "Your application",
+    "stepTitle": "Step {{number}} of {{total}}: {{name}}"
+  },
+  "status": {
+    "steps": {
+      "account": "Account",
+      "details": "Details",
+      "review": "Review",
+      "decision": "Decision"
+    },
+    "rejected": "Correct what the reason describes, then send the application again.",
+    "draft": {
+      "dealer": "Send your business details and documents. An administrator reviews them before you can sell or keep inventory.",
+      "expert": "Send your professional details and documents. An administrator reviews them before you can take consultations."
+    },
+    "checking": {
+      "dealer": "An administrator is checking your business details.",
+      "expert": "An administrator is checking your professional details."
+    },
+    "checkingWithDocuments": {
+      "dealer_one": "An administrator is checking your business details and {{count}} document.",
+      "dealer_other": "An administrator is checking your business details and {{count}} documents.",
+      "expert_one": "An administrator is checking your professional details and {{count}} document.",
+      "expert_other": "An administrator is checking your professional details and {{count}} documents."
+    },
+    "finishTitle": {
+      "dealer": "Finish your dealer application",
+      "expert": "Finish your expert application"
+    },
+    "sent": "Sent {{date}} · the decision comes by email and shows here",
+    "complete": "Complete your application",
+    "resubmit": "Update and resubmit",
+    "checkingNow": "Checking",
+    "checkAgain": "Check again",
+    "checkFailed": "Could not check at {{time}}. {{reason}}",
+    "stillPending": "Checked at {{time}}. Still under review.",
+    "stillRejected": "Checked at {{time}}. Still not approved.",
+    "decisionNote": "The decision shows here as soon as it is made.",
+    "viewApplication": "View application"
+  },
+  "dealerStep": {
+    "businessNameRequired": "Enter the name of your business",
+    "registrationRequired": "Enter the registration or licence number",
+    "addressRequired": "Enter the street address of your business",
+    "provinceRequired": "Choose the province of your business",
+    "cityRequired": "Enter the city of your business",
+    "businessName": "Business name",
+    "businessType": "Business type",
+    "registration": "Registration or licence number",
+    "registrationHelper": "As it appears on your business registration certificate",
+    "businessAddress": "Business address"
+  },
+  "expertStep": {
+    "specializationRequired": "Choose at least one specialization",
+    "qualificationsRequired": "Enter your qualifications",
+    "degreeRequired": "Enter your highest degree or certification",
+    "yearsRequired": "Enter your years of experience as a number",
+    "institutionRequired": "Enter the institution you are affiliated with",
+    "qualifications": "Qualifications",
+    "qualificationsPlaceholder": "e.g. MSc Plant Pathology",
+    "degree": "Highest degree or certification",
+    "years": "Years of experience",
+    "institution": "Institution affiliation",
+    "institutionPlaceholder": "University, research institute or department",
+    "experience": "Professional experience",
+    "about": "About you",
+    "contact": "Contact for clients",
+    "specializations": "Specializations"
+  },
+  "documents": {
+    "loadFailed": "Couldn't load your documents",
+    "progress": "{{added}} of {{total}} required documents added",
+    "hint": "Photos or PDF files, up to 10 MB each. Only administrators reviewing your account can see them.",
+    "cameraOffTitle": "The camera is turned off",
+    "openSettings": "Open settings",
+    "cameraOffBody": "Allow the camera for ZaraiLink in the phone settings to take a photo here, or choose a photo or file instead.",
+    "addFailed": "Couldn't add the file",
+    "addAnother": "Add another file",
+    "addFirst": "Add photo or PDF",
+    "otherTitle": "Other files",
+    "otherBody": "Files you sent that are not tied to a document on the list above.",
+    "continueToReview": "Continue to review",
+    "removeTitle": "Remove this file?",
+    "removeMessage": "\"{{name}}\" is taken off your application. Add it again if you change your mind.",
+    "removeConfirm": "Remove file",
+    "keep": "Keep file"
+  },
+  "review": {
+    "loadFailed": "Couldn't load your application",
+    "businessName": "Business name",
+    "businessType": "Business type",
+    "registrationNumber": "Registration number",
+    "address": "Address",
+    "location": "Location",
+    "qualifications": "Qualifications",
+    "degree": "Highest degree or certification",
+    "years": "Years of experience",
+    "institution": "Institution",
+    "specializations": "Specializations",
+    "notFilledIn": "Not filled in",
+    "sent": "Application sent",
+    "business": "Business",
+    "professionalDetails": "Professional details",
+    "changeDetails": {
+      "dealer": "Change business details",
+      "expert": "Change professional details"
+    },
+    "requiredDocuments": "Required documents",
+    "changeDocuments": "Change documents",
+    "missing": "Add what is missing above before you send the application.",
+    "submit": "Send for review",
+    "locked": "Your application is with an administrator. It cannot be changed until they decide."
+  }
+}

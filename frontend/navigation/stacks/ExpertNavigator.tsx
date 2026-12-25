@@ -3,8 +3,9 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { Inbox, MessageCircle, Stethoscope, User } from 'lucide-react-native';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { CONSULTATIONS_ROUTES, EXPERT_HOME_ROUTES, EXPERT_TABS } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { ConsultationDetailScreen } from '../../common/consultations/screens/ConsultationDetailScreen';
 import { ConsultationListScreen, type ConsultationListShow } from '../../common/consultations/screens/ConsultationListScreen';
 import { NotificationListScreen } from '../../common/notifications/screens/NotificationListScreen';
@@ -33,20 +34,21 @@ const REQUESTS_STACK_OPTIONS = stackOptionsWithActions({ [EXPERT_HOME_ROUTES.Das
 
 // Requests: the expert's dashboard of new consultation requests, with the notification bell in its app bar.
 function ExpertHomeNavigator() {
+  const t = useCommonText();
   return (
     <ExpertHomeStack.Navigator screenOptions={REQUESTS_STACK_OPTIONS}>
       <ExpertHomeStack.Screen
         name={EXPERT_HOME_ROUTES.Dashboard}
         component={ExpertDashboardScreen}
-        options={{ title: 'Requests', headerLargeTitle: false }}
+        options={{ title: t('nav.requests'), headerLargeTitle: false }}
       />
-      <ExpertHomeStack.Screen name={EXPERT_HOME_ROUTES.Notifications} component={NotificationListScreen} options={{ title: 'Notifications' }} />
+      <ExpertHomeStack.Screen name={EXPERT_HOME_ROUTES.Notifications} component={NotificationListScreen} options={{ title: t('nav.notifications') }} />
       <ExpertHomeStack.Screen
         name={EXPERT_HOME_ROUTES.ExpertApplication}
         component={ExpertApplicationScreen}
-        options={{ title: 'Expert application' }}
+        options={{ title: t('nav.expertApplication') }}
       />
-      <ExpertHomeStack.Screen name={EXPERT_HOME_ROUTES.Analytics} component={ExpertAnalyticsScreen} options={{ title: 'Analytics' }} />
+      <ExpertHomeStack.Screen name={EXPERT_HOME_ROUTES.Analytics} component={ExpertAnalyticsScreen} options={{ title: t('nav.analytics') }} />
     </ExpertHomeStack.Navigator>
   );
 }
@@ -61,18 +63,19 @@ const ExpertConsultationsStack = createNativeStackNavigator<ExpertConsultationsS
 // Cases: the expert's consultations. Browsing and requesting experts (the requester's ConsultationsNavigator) does not
 // apply to an expert.
 function ExpertConsultationsNavigator() {
+  const t = useCommonText();
   return (
     <ExpertConsultationsStack.Navigator screenOptions={stackScreenOptions}>
       <ExpertConsultationsStack.Screen
         name={CONSULTATIONS_ROUTES.ConsultationList}
         component={ConsultationListScreen}
-        options={{ title: 'Cases' }}
+        options={{ title: t('nav.cases') }}
       />
       <ExpertConsultationsStack.Screen
         name={CONSULTATIONS_ROUTES.ConsultationDetail}
         component={ConsultationDetailScreen}
         // The case is named by its AI suggestion when it came from a plant scan; otherwise it is simply a case.
-        options={({ route }) => ({ title: route.params.aiSuggestion?.label ?? 'Case' })}
+        options={({ route }) => ({ title: route.params.aiSuggestion?.label ?? t('nav.case') })}
       />
     </ExpertConsultationsStack.Navigator>
   );
@@ -87,14 +90,24 @@ type ExpertTabParamList = {
 
 const Tab = createBottomTabNavigator<ExpertTabParamList>();
 
-const REQUESTS_TAB = tabOptions('Requests', Inbox);
-const CASES_TAB = tabOptions('Cases', Stethoscope);
-const MESSAGES_TAB = tabOptions('Messages', MessageCircle);
-const ACCOUNT_TAB = tabOptions('Account', User);
+// The tabs' titles and icons, in the language shown (D21); built once per language, not on every render.
+function useExpertTabOptions() {
+  const t = useCommonText();
+  return useMemo(
+    () => ({
+      REQUESTS_TAB: tabOptions(t('nav.requests'), Inbox),
+      CASES_TAB: tabOptions(t('nav.cases'), Stethoscope),
+      MESSAGES_TAB: tabOptions(t('nav.messages'), MessageCircle),
+      ACCOUNT_TAB: tabOptions(t('nav.account'), User),
+    }),
+    [t],
+  );
+}
 
 // The expert's shell (the approved design system's "Role shells"): Requests · Cases · Messages · Account, in the brand
 // olive since D20. No Market or Orders: experts advise, they do not buy or sell.
 export function ExpertNavigator() {
+  const tabs = useExpertTabOptions();
   return (
     // D20: drawn in the brand olive (prices in earth brown), like every marketplace shell.
     <RoleScopeProvider scope="brand">
@@ -102,22 +115,22 @@ export function ExpertNavigator() {
         <Tab.Screen
           name={EXPERT_TABS.Home}
           component={ExpertHomeNavigator}
-          options={REQUESTS_TAB}
+          options={tabs.REQUESTS_TAB}
         />
         <Tab.Screen
           name={EXPERT_TABS.Consultations}
           component={ExpertConsultationsNavigator}
-          options={CASES_TAB}
+          options={tabs.CASES_TAB}
         />
         <Tab.Screen
           name={EXPERT_TABS.Messages}
           component={MessagingNavigator}
-          options={MESSAGES_TAB}
+          options={tabs.MESSAGES_TAB}
         />
         <Tab.Screen
           name={EXPERT_TABS.Profile}
           component={ProfileNavigator}
-          options={ACCOUNT_TAB}
+          options={tabs.ACCOUNT_TAB}
         />
       </Tab.Navigator>
     </RoleScopeProvider>

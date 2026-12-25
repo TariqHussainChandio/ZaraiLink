@@ -1,6 +1,7 @@
 // Opens the camera or photo library and returns compressed photos ready to upload.
 import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
+import { commonText } from '../config/commonText';
 import { compressPhoto } from './photoCompression';
 
 /**
@@ -103,13 +104,13 @@ export async function takePhoto(): Promise<PickedPhoto[]> {
  */
 export function pickPhotos({ selectionLimit = 1 }: PickPhotosOptions = {}): Promise<PickedPhoto[]> {
   return new Promise((resolve, reject) => {
-    Alert.alert('Add photo', undefined, [
-      { text: 'Take photo', onPress: () => takePhoto().then(resolve, reject) },
+    Alert.alert(commonText('picker.addPhoto'), undefined, [
+      { text: commonText('picker.takePhoto'), onPress: () => takePhoto().then(resolve, reject) },
       {
-        text: 'Choose from gallery',
+        text: commonText('picker.chooseFromGallery'),
         onPress: () => pickFromLibrary({ selectionLimit }).then(resolve, reject),
       },
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve([]) },
+      { text: commonText('button.cancel'), style: 'cancel', onPress: () => resolve([]) },
     ]);
   });
 }

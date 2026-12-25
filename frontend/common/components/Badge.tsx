@@ -25,7 +25,7 @@ export function Badge({ label, tone = 'neutral', icon: Icon, size = 'md' }: Badg
   return (
     <View style={[styles.badge, size === 'sm' && styles.small, { backgroundColor: solid ? theme.colors.status.danger.fill : t.soft }]}>
       {Icon ? <Icon color={solid ? fg : t.mark} size={theme.size.iconSm} /> : null}
-      <Text style={[styles.label, { color: fg }]}>{label}</Text>
+      <Text style={[styles.label, { color: fg }]}>{theme.fitText(label)}</Text>
     </View>
   );
 }

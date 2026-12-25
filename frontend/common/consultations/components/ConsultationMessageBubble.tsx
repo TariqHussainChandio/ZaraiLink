@@ -3,9 +3,11 @@ import { ShoppingBag } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme, type Theme, useRoleAccent, type Accent } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationMessageWithListing } from '../../../expert';
 import { formatTime } from '../../../utils/dates';
 import { formatRs } from '../../../utils/money';
+import { useUnitLabel } from '../../reference-data';
 
 // Props for ConsultationMessageBubble.
 export interface ConsultationMessageBubbleProps {
@@ -21,7 +23,6 @@ export interface ConsultationMessageBubbleProps {
 }
 
 // Joins a count with the singular or plural word, e.g. "1 photo", "3 photos".
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** One message in a consultation. The sender is written and spoken, not only shown by side and colour; the text is one
  * stop for a screen reader ("Dr Ahsan, 3:42 pm: …"); each photo is its own labelled button that opens it. */
@@ -36,13 +37,15 @@ export function ConsultationMessageBubble({
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
+  const t = useConsultationsText();
+  const unitLabel = useUnitLabel();
   const time = formatTime(message.created_at);
   const photoCount = message.attachments.length;
 
   const spoken = [
     `${senderName}, ${time}`,
     message.body,
-    photoCount > 0 && !message.body ? plural(photoCount, 'photo', 'photos') : null,
+    photoCount > 0 && !message.body ? t('shared.photos', { count: photoCount }) : null,
   ]
     .filter(Boolean)
     .join(message.body ? ': ' : ', ');
@@ -57,7 +60,7 @@ export function ConsultationMessageBubble({
         {photoCount > 0 ? (
           <View style={styles.imagesRow}>
             {message.attachments.map((path, index) => {
-              const label = `Photo ${index + 1} of ${photoCount} from ${senderName}`;
+              const label = t('shared.photoOfFrom', { number: index + 1, count: photoCount, name: senderName });
               return attachmentUrls[path] ? (
                 <Pressable
                   key={path}
@@ -65,7 +68,7 @@ export function ConsultationMessageBubble({
                   disabled={!onPressPhoto}
                   accessibilityRole="imagebutton"
                   accessibilityLabel={label}
-                  accessibilityHint="Opens the photo full screen"
+                  accessibilityHint={t('shared.photoHint')}
                 >
                   <Image
                     testID={`attachment-image-${path}`}
@@ -78,7 +81,7 @@ export function ConsultationMessageBubble({
                   key={path}
                   style={[styles.attachmentImage, styles.attachmentPlaceholder]}
                   accessible
-                  accessibilityLabel={`${label}, still loading`}
+                  accessibilityLabel={t('bubble.stillLoading', { label })}
                 />
               );
             })}
@@ -91,13 +94,13 @@ export function ConsultationMessageBubble({
             disabled={!onPressRecommendation}
             accessibilityState={{ disabled: !onPressRecommendation }}
             accessibilityRole="button"
-            accessibilityLabel={`Recommended listing: ${message.recommended_listing.title}, ${formatRs(message.recommended_listing.price)} per ${message.recommended_listing.unit}`}
+            accessibilityLabel={t('bubble.recommended', { title: message.recommended_listing.title, price: formatRs(message.recommended_listing.price), unit: unitLabel(message.recommended_listing.unit) })}
           >
             <ShoppingBag size={theme.size.iconSm} color={theme.colors.module.marketplace} />
             <View style={styles.recommendationText}>
               <Text style={styles.recommendationTitle}>{message.recommended_listing.title}</Text>
               <Text style={styles.recommendationPrice}>
-                {formatRs(message.recommended_listing.price)} / {message.recommended_listing.unit}
+                {formatRs(message.recommended_listing.price)} / {unitLabel(message.recommended_listing.unit)}
               </Text>
             </View>
           </TouchableOpacity>

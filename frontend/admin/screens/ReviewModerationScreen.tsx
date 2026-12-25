@@ -10,6 +10,7 @@ import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { useModerationReviews, useSetReviewHidden } from '../hooks/admin';
 import type { ReviewWithBuyer } from '../types/reviews';
+import { useAdminText } from '../i18n/translations';
 
 // Matches reviews_hidden_reason_check: a hidden review always says why, in 1-500 characters.
 const MAX_REASON = 500;
@@ -23,6 +24,7 @@ const WRITTEN = new Intl.DateTimeFormat('en-PK', { day: 'numeric', month: 'short
 export function ReviewModerationScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
   const query = useModerationReviews();
   const { refetch } = query;
   const setHidden = useSetReviewHidden();
@@ -43,7 +45,7 @@ export function ReviewModerationScreen() {
     setFailure(null);
     try {
       await setHidden.mutateAsync({ id, reason: hideReason });
-      toast.success(hideReason ? 'Review hidden' : 'Review restored');
+      toast.success(hideReason ? t('reviews.hidden') : t('reviews.restored'));
     } catch (error) {
       setFailure(errorMessage(error));
     }
@@ -54,7 +56,7 @@ export function ReviewModerationScreen() {
     if (!hiding) return;
     const trimmed = reason.trim();
     if (!trimmed) {
-      setReasonError('Say why the review is hidden');
+      setReasonError(t('reviews.reasonRequired'));
       return;
     }
     const target = hiding;
@@ -74,8 +76,8 @@ export function ReviewModerationScreen() {
       ) : null}
       <ScreenState
         query={query}
-        errorTitle="Couldn't load the reviews"
-        empty={{ title: 'No reviews yet', description: 'Buyer reviews will show up here.', icon: Star }}
+        errorTitle={t('reviews.failed')}
+        empty={{ title: t('reviews.emptyTitle'), description: t('reviews.emptyHint'), icon: Star }}
       >
         {data => (
           <FlashList
@@ -87,15 +89,15 @@ export function ReviewModerationScreen() {
                 <Card>
                   <View style={styles.header}>
                     <RatingStars value={item.rating} />
-                    {item.hidden_at ? <Badge label="Hidden" tone="warning" size="sm" /> : null}
+                    {item.hidden_at ? <Badge label={t('reviews.hiddenBadge')} tone="warning" size="sm" /> : null}
                   </View>
-                  <Text style={styles.comment}>{item.comment || 'No comment'}</Text>
-                  <Text style={styles.meta}>{`${item.buyer?.full_name || 'Unknown buyer'} · ${WRITTEN.format(new Date(item.created_at))}`}</Text>
-                  {item.hidden_at && item.hidden_reason ? <Text style={styles.meta}>{`Hidden: ${item.hidden_reason}`}</Text> : null}
+                  <Text style={styles.comment}>{item.comment || t('reviews.noComment')}</Text>
+                  <Text style={styles.meta}>{t('reviews.meta', { name: item.buyer?.full_name || t('reviews.unknownBuyer'), when: WRITTEN.format(new Date(item.created_at)) })}</Text>
+                  {item.hidden_at && item.hidden_reason ? <Text style={styles.meta}>{t('reviews.hiddenReason', { reason: item.hidden_reason })}</Text> : null}
                   <View style={styles.action}>
                     {item.hidden_at ? (
                       <Button
-                        label="Restore"
+                        label={t('reviews.restore')}
                         icon={Eye}
                         variant="secondary"
                         size="sm"
@@ -105,7 +107,7 @@ export function ReviewModerationScreen() {
                       />
                     ) : (
                       <Button
-                        label="Hide"
+                        label={t('reviews.hide')}
                         icon={EyeOff}
                         variant="danger"
                         size="sm"
@@ -126,11 +128,11 @@ export function ReviewModerationScreen() {
         )}
       </ScreenState>
 
-      <Sheet visible={hiding !== null} onClose={() => setHiding(null)} title="Hide this review">
+      <Sheet visible={hiding !== null} onClose={() => setHiding(null)} title={t('reviews.hideTitle')}>
         <View style={styles.sheet}>
           <TextField
-            label="Reason"
-            helper="Kept with the review; buyers no longer see it."
+            label={t('reviews.reason')}
+            helper={t('reviews.reasonHelper')}
             value={reason}
             onChangeText={text => {
               setReason(text);
@@ -140,7 +142,7 @@ export function ReviewModerationScreen() {
             maxLength={MAX_REASON}
             multiline
           />
-          <Button label="Hide review" icon={EyeOff} variant="danger" onPress={confirmHide} />
+          <Button label={t('reviews.hideConfirm')} icon={EyeOff} variant="danger" onPress={confirmHide} />
         </View>
       </Sheet>
     </View>

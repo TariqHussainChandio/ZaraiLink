@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { MESSAGING_ROUTES } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { ChatScreen } from '../../common/messaging/screens/ChatScreen';
 import { ConversationListScreen } from '../../common/messaging/screens/ConversationListScreen';
 import { stackScreenOptions } from '../stackHeader';
@@ -19,17 +20,18 @@ const Stack = createNativeStackNavigator<MessagingStackParamList>();
 
 // Renders the conversation list and chat screens.
 export function MessagingNavigator() {
+  const t = useCommonText();
   return (
     <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen
         name={MESSAGING_ROUTES.ConversationList}
         component={ConversationListScreen}
-        options={{ title: 'Messages' }}
+        options={{ title: t('nav.messages') }}
       />
       <Stack.Screen
         name={MESSAGING_ROUTES.Chat}
         component={ChatScreen}
-        options={({ route }) => ({ title: route.params.otherUserName || 'Conversation' })}
+        options={({ route }) => ({ title: route.params.otherUserName || t('nav.conversation') })}
       />
     </Stack.Navigator>
   );

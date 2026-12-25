@@ -1,4 +1,4 @@
-// Admin: the documents dealers and experts must upload when they apply.
+// Admin: the documents dealers and experts must upload when they apply, named in English and in Urdu (D21).
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
@@ -15,21 +15,22 @@ import {
   StickyActionBar,
   TextField,
 } from '../../common/components';
-import type { RequiredDocument } from '../../common/auth';
 import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
+import { UrduTextField } from '../components/UrduTextField';
 import { useAllRequiredDocuments, useSaveRequiredDocument } from '../hooks/admin';
+import { useAdminText } from '../i18n/translations';
+import type { AdminRequiredDocument as RequiredDocument } from '../types/requiredDocuments';
 
 type Role = 'dealer' | 'expert';
-const ROLES: ChipOption<Role>[] = [
-  { value: 'dealer', label: 'Dealers' },
-  { value: 'expert', label: 'Experts' },
-];
-const NEED: ChipOption<'required' | 'optional'>[] = [
-  { value: 'required', label: 'Required' },
-  { value: 'optional', label: 'Optional' },
-];
+type Need = 'required' | 'optional';
+const ROLES: Role[] = ['dealer', 'expert'];
+const NEEDS: Need[] = ['required', 'optional'];
+// The API's limits (RequiredDocumentInput, backend/app/admin/schemas.py; the C1 checks): the Urdu label, when given,
+// 2 to 120 characters; the Urdu description up to 500.
+const MAX_LABEL_UR = 120;
+const MAX_DESCRIPTION_UR = 500;
 
 // The stable machine name of a new entry, from its label: "Tax certificate" becomes "tax_certificate".
 function codeFrom(label: string): string {
@@ -49,6 +50,9 @@ function codeFrom(label: string): string {
 export function RequiredDocumentsScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
+  const roleOptions: ChipOption<Role>[] = ROLES.map(value => ({ value, label: t(`requiredDocuments.roles.${value}`) }));
+  const needOptions: ChipOption<Need>[] = NEEDS.map(value => ({ value, label: t(`requiredDocuments.${value}`) }));
   const query = useAllRequiredDocuments();
   const { data = [], refetch } = query;
   const save = useSaveRequiredDocument();
@@ -57,8 +61,11 @@ export function RequiredDocumentsScreen() {
   const [editing, setEditing] = useState<RequiredDocument | 'new' | null>(null);
   const [label, setLabel] = useState('');
   const [description, setDescription] = useState('');
-  const [need, setNeed] = useState<'required' | 'optional'>('required');
+  const [labelUr, setLabelUr] = useState('');
+  const [descriptionUr, setDescriptionUr] = useState('');
+  const [need, setNeed] = useState<Need>('required');
   const [labelError, setLabelError] = useState<string | undefined>(undefined);
+  const [labelUrError, setLabelUrError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [action, setAction] = useState<AdminAction | null>(null);
@@ -73,8 +80,12 @@ export function RequiredDocumentsScreen() {
     setSelected(null);
     setLabel(document === 'new' ? '' : document.label);
     setDescription(document === 'new' ? '' : document.description ?? '');
+    // Filled from the raw Urdu (the admin read is never translated), so an empty field means "not translated".
+    setLabelUr(document === 'new' ? '' : document.label_ur ?? '');
+    setDescriptionUr(document === 'new' ? '' : document.description_ur ?? '');
     setNeed(document === 'new' || document.is_required ? 'required' : 'optional');
     setLabelError(undefined);
+    setLabelUrError(undefined);
     setFailure(null);
     setEditing(document);
   };
@@ -82,12 +93,22 @@ export function RequiredDocumentsScreen() {
   // Validates and saves the document entry being edited.
   const submitEditor = async () => {
     const trimmed = label.trim();
-    if (trimmed.length < 2) {
-      setLabelError('Name the document');
-      return;
-    }
+    const trimmedUr = labelUr.trim();
+    const nameMissing = trimmed.length < 2;
+    // The Urdu name is optional, but one letter is not a name (required_documents_label_ur_check).
+    const urduTooShort = trimmedUr.length === 1;
+    setLabelError(nameMissing ? t('requiredDocuments.nameRequired') : undefined);
+    setLabelUrError(urduTooShort ? t('requiredDocuments.nameUrTooShort') : undefined);
+    if (nameMissing || urduTooShort) return;
     const target = editing;
-    const common = { label: trimmed, description: description.trim() || null, is_required: need === 'required' };
+    // An empty Urdu value is sent as null: "not translated", so applicants reading Urdu see the English.
+    const common = {
+      label: trimmed,
+      description: description.trim() || null,
+      label_ur: trimmedUr || null,
+      description_ur: descriptionUr.trim() || null,
+      is_required: need === 'required',
+    };
     setSaving(true);
     setFailure(null);
     try {
@@ -111,20 +132,20 @@ export function RequiredDocumentsScreen() {
     setAction(
       retiring
         ? {
-            title: `Retire ${document.label}?`,
-            message: `Applicants are no longer asked for "${document.label}". Documents already sent stay on their applications.`,
-            confirmLabel: `Retire ${document.label}`,
+            title: t('requiredDocuments.retireTitle', { name: document.label }),
+            message: t('requiredDocuments.retireMessage', { name: document.label }),
+            confirmLabel: t('requiredDocuments.retire', { name: document.label }),
             destructive: true,
             run: () => save.mutateAsync({ id: document.id, changes: { active: false } }),
-            done: `${document.label} retired`,
+            done: t('requiredDocuments.retired', { name: document.label }),
             undo: () => save.mutateAsync({ id: document.id, changes: { active: true } }),
           }
         : {
-            title: `Ask for ${document.label} again?`,
-            message: `Applicants are asked for "${document.label}" again, from the next application.`,
-            confirmLabel: `Ask for ${document.label} again`,
+            title: t('requiredDocuments.reviveTitle', { name: document.label }),
+            message: t('requiredDocuments.reviveMessage', { name: document.label }),
+            confirmLabel: t('requiredDocuments.revive', { name: document.label }),
             run: () => save.mutateAsync({ id: document.id, changes: { active: true } }),
-            done: `${document.label} is asked for again`,
+            done: t('requiredDocuments.revived', { name: document.label }),
             undo: () => save.mutateAsync({ id: document.id, changes: { active: false } }),
           },
     );
@@ -137,30 +158,30 @@ export function RequiredDocumentsScreen() {
         refreshing={query.isRefetching}
         footer={
           <StickyActionBar>
-            <Button label="Add a document" size="lg" onPress={() => openEditor('new')} />
+            <Button label={t('requiredDocuments.add')} size="lg" onPress={() => openEditor('new')} />
           </StickyActionBar>
         }
       >
-        <ChipRow options={ROLES} value={role} onChange={setRole} />
+        <ChipRow options={roleOptions} value={role} onChange={setRole} />
         <Text style={styles.intro}>
-          Applicants must attach every active required document before they can submit. Changes apply to applications sent
-          from now on.
+          {t('requiredDocuments.intro')}
         </Text>
         <QueryState
           query={query}
-          failureTitle="Couldn't load the document list"
+          failureTitle={t('requiredDocuments.failed')}
           isEmpty={shown.length === 0}
-          empty={{ title: 'No documents yet', description: 'Add the first document applicants should send.' }}
+          empty={{ title: t('requiredDocuments.emptyTitle'), description: t('requiredDocuments.emptyHint') }}
         >
           <ListGroup>
             {shown.map(document => (
               <ListRow
                 key={document.id}
                 title={document.label}
-                meta={document.description ?? undefined}
+                // D21: the Urdu name under the English, or a note that it is not translated yet.
+                meta={[document.label_ur ?? t('requiredDocuments.noUrdu'), document.description].filter(Boolean).join(' · ')}
                 status={
                   <Badge
-                    label={!document.active ? 'Retired' : document.is_required ? 'Required' : 'Optional'}
+                    label={t(`requiredDocuments.${!document.active ? 'retiredBadge' : document.is_required ? 'required' : 'optional'}`)}
                     tone={!document.active ? 'neutral' : document.is_required ? 'info' : 'neutral'}
                     size="sm"
                   />
@@ -172,11 +193,15 @@ export function RequiredDocumentsScreen() {
         </QueryState>
       </ScreenScaffold>
 
-      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected?.label ?? 'Document'}>
+      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected?.label ?? t('requiredDocuments.document')}>
         <ListGroup>
-          <ListRow title="Edit document" onPress={() => selected && openEditor(selected)} />
+          <ListRow title={t('requiredDocuments.edit')} onPress={() => selected && openEditor(selected)} />
           <ListRow
-            title={selected?.active ? `Retire ${selected.label}` : `Ask for ${selected?.label ?? 'it'} again`}
+            title={
+              selected?.active
+                ? t('requiredDocuments.retire', { name: selected.label })
+                : t('requiredDocuments.revive', { name: selected?.label ?? t('requiredDocuments.it') })
+            }
             onPress={() => selected && askRetire(selected)}
           />
         </ListGroup>
@@ -185,15 +210,39 @@ export function RequiredDocumentsScreen() {
       <Sheet
         visible={editing !== null}
         onClose={() => !saving && setEditing(null)}
-        title={editing === 'new' ? 'Add a document' : 'Edit document'}
-        footer={<Button label="Save document" size="lg" loading={saving} onPress={submitEditor} />}
+        title={editing === 'new' ? t('requiredDocuments.add') : t('requiredDocuments.edit')}
+        footer={<Button label={t('requiredDocuments.save')} size="lg" loading={saving} onPress={submitEditor} />}
       >
         <View style={styles.sheet}>
-          <TextField label="Name" value={label} onChangeText={setLabel} error={labelError} editable={!saving} />
-          <TextField label="What to send" optional value={description} onChangeText={setDescription} multiline editable={!saving} />
-          <ChipRow options={NEED} value={need} onChange={setNeed} />
+          <TextField label={t('requiredDocuments.name')} value={label} onChangeText={setLabel} error={labelError} editable={!saving} />
+          <TextField
+            label={t('requiredDocuments.description')}
+            optional
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            editable={!saving}
+          />
+          <UrduTextField
+            label={t('requiredDocuments.nameUr')}
+            helper={t('requiredDocuments.urduHelper')}
+            value={labelUr}
+            onChangeText={setLabelUr}
+            error={labelUrError}
+            maxLength={MAX_LABEL_UR}
+            editable={!saving}
+          />
+          <UrduTextField
+            label={t('requiredDocuments.descriptionUr')}
+            value={descriptionUr}
+            onChangeText={setDescriptionUr}
+            maxLength={MAX_DESCRIPTION_UR}
+            multiline
+            editable={!saving}
+          />
+          <ChipRow options={needOptions} value={need} onChange={setNeed} />
           {failure ? (
-            <Banner tone="danger" title="Couldn't save the document">
+            <Banner tone="danger" title={t('requiredDocuments.saveFailed')}>
               {failure}
             </Banner>
           ) : null}

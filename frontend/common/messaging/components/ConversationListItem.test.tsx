@@ -1,8 +1,12 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ConversationListItem, previewOf } from './ConversationListItem';
 import { lightColors } from '../../../theme/colors';
+import { i18n } from '../../../config/i18n';
+import '../i18n/translations';
 import type { ConversationWithPreview, Message } from '../types/messaging';
+
+const t = i18n.getFixedT('en', 'messaging');
 
 const baseConversation: ConversationWithPreview = {
   id: 'conv1',
@@ -61,13 +65,13 @@ describe('ConversationListItem', () => {
 
   // FA-18: a photo-only message is not a blank preview.
   it('says "Photo" for a photo-only message, and counts several', async () => {
-    expect(previewOf(withLast(lastMessage({ body: '', attachments: ['a.jpg'] })), 'u1')).toBe('Photo');
-    expect(previewOf(withLast(lastMessage({ body: '', attachments: ['a.jpg', 'b.jpg'] })), 'u1')).toBe('2 photos');
-    expect(previewOf(withLast(lastMessage({ body: '  ', attachments: ['a.jpg'] })), 'u1')).toBe('Photo');
+    expect(previewOf(withLast(lastMessage({ body: '', attachments: ['a.jpg'] })), 'u1', t)).toBe('Photo');
+    expect(previewOf(withLast(lastMessage({ body: '', attachments: ['a.jpg', 'b.jpg'] })), 'u1', t)).toBe('2 photos');
+    expect(previewOf(withLast(lastMessage({ body: '  ', attachments: ['a.jpg'] })), 'u1', t)).toBe('Photo');
   });
 
   it('prefixes our own last message with "You:"', async () => {
-    expect(previewOf(withLast(lastMessage({ sender_id: 'u1' })), 'u1')).toBe('You: Is this still available?');
+    expect(previewOf(withLast(lastMessage({ sender_id: 'u1' })), 'u1', t)).toBe('You: Is this still available?');
   });
 
   // FA-18: unread is a bold name and the notification dot, and it is spoken.
@@ -118,5 +122,45 @@ describe('ConversationListItem', () => {
     await render(<ConversationListItem conversation={baseConversation} userId="u1" unread={false} onPress={onPress} />);
     await fireEvent.press(screen.getByText('Dealer B'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+// D21: the row's own words in Urdu; the name and the message the person typed stay as they are.
+describe('ConversationListItem in Urdu', () => {
+  beforeEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('ur');
+    });
+  });
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+  });
+
+  it('labels the context and the preview in Urdu', async () => {
+    await render(
+      <ConversationListItem
+        conversation={{ ...withLast(lastMessage({ sender_id: 'u1' })), context_type: 'order', context_id: 'ctx-1' }}
+        userId="u1"
+        unread
+        onPress={() => {}}
+      />,
+    );
+    expect(screen.getByText('آرڈر')).toBeTruthy();
+    expect(screen.getByText('آپ: Is this still available?')).toBeTruthy();
+    expect(screen.getByLabelText(/^Dealer B، نہیں پڑھا گیا، آرڈر، .+: آپ: Is this still available\?$/)).toBeTruthy();
+  });
+
+  it('says how many photos a photo-only message had, in Urdu', async () => {
+    await render(
+      <ConversationListItem
+        conversation={withLast(lastMessage({ body: '', attachments: ['a.jpg', 'b.jpg'] }))}
+        userId="u1"
+        unread={false}
+        onPress={() => {}}
+      />,
+    );
+    expect(screen.getByText('2 تصاویر')).toBeTruthy();
   });
 });

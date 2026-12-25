@@ -5,7 +5,8 @@
   // cleanup lowers the recorded count.
   // jest.config.js names babel-jest as a transform string; jest-expo provides it.
   // backend/k6/ scripts run inside the grafana/k6 container (ADR 0001) and import k6's built-in modules, which are not npm packages.
-  "entry": ["backend/k6/*.js", "frontend/services/api/generated/index.ts"],  // the generated API client is a public entry: its exports are the contract
+  // scripts/eslint-i18n.config.js is the ESLint config the reality gate passes with --config (Python, which knip does not read).
+  "entry": ["backend/k6/*.js", "frontend/services/api/generated/index.ts", "scripts/eslint-i18n.config.js"],  // the generated API client is a public entry: its exports are the contract
   // Machine output (npm run api:generate): unused helper exports inside it are not project debt.
   "ignore": ["frontend/services/api/generated/**"],
   "ignoreDependencies": ["k6"],

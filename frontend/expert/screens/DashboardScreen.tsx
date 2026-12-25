@@ -15,6 +15,7 @@ import { useAuthStore } from '../../state/authStore';
 import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { useNameTitle } from '../../hooks/useNameTitle';
+import { useExpertText } from '../i18n/translations';
 
 /** The expert's Requests tab: only the requests nobody has answered yet, the most urgent and longest waiting first, each
  * with what an answer needs (who, which crop, how many photos) and Accept or Decline right on the card. Cases that are
@@ -22,6 +23,7 @@ import { useNameTitle } from '../../hooks/useNameTitle';
 export function ExpertDashboardScreen() {
   // D20: the app bar names whose account this is.
   useNameTitle();
+  const t = useExpertText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const snackbar = useSnackbar();
@@ -71,12 +73,12 @@ export function ExpertDashboardScreen() {
     setAccepting(request.id);
     try {
       await decide.mutateAsync({ id: request.id, to: 'accepted' });
-      snackbar.show(`Request accepted from ${request.user?.full_name || 'the requester'}`, {
-        label: 'Open',
+      snackbar.show(t('dashboard.accepted', { name: request.user?.full_name || t('dashboard.theRequester') }), {
+        label: t('dashboard.open'),
         onPress: () => openCase(request.id),
       });
     } catch (error) {
-      snackbar.show(`Couldn't accept the request. ${errorMessage(error)}`);
+      snackbar.show(t('dashboard.acceptFailed', { reason: errorMessage(error) }));
     } finally {
       setAccepting(null);
     }
@@ -93,8 +95,8 @@ export function ExpertDashboardScreen() {
       {profile === undefined && profileQuery.isError ? (
         <Banner
           tone="danger"
-          title="Couldn't load your expert profile"
-          actionLabel={profileQuery.isFetching ? undefined : 'Retry'}
+          title={t('dashboard.profileFailedTitle')}
+          actionLabel={profileQuery.isFetching ? undefined : t('dashboard.retry')}
           onAction={load}
         >
           {errorMessage(profileQuery.error)}
@@ -102,61 +104,61 @@ export function ExpertDashboardScreen() {
       ) : profileQuery.isSuccess && !profile ? (
         <Banner
           tone="info"
-          title="Complete your expert profile"
-          actionLabel="Complete profile"
+          title={t('dashboard.completeTitle')}
+          actionLabel={t('dashboard.completeAction')}
           onAction={() => navigation.navigate(EXPERT_HOME_ROUTES.ExpertApplication)}
         >
-          Submit your qualifications so buyers and farmers can find you.
+          {t('dashboard.completeBody')}
         </Banner>
       ) : profile?.verification_status === 'pending' ? (
-        <Banner tone="warning" title="Application pending review">
-          {"An admin will verify your profile before it's visible to buyers and farmers."}
+        <Banner tone="warning" title={t('dashboard.pendingTitle')}>
+          {t('dashboard.pendingBody')}
         </Banner>
       ) : profile?.verification_status === 'rejected' ? (
         <Banner
           tone="danger"
-          title="Application not approved"
-          actionLabel="Update profile"
+          title={t('dashboard.rejectedTitle')}
+          actionLabel={t('dashboard.rejectedAction')}
           onAction={() => navigation.navigate(EXPERT_HOME_ROUTES.ExpertApplication)}
         >
-          Update your profile and it will be reviewed again.
+          {t('dashboard.rejectedBody')}
         </Banner>
       ) : null}
 
       <View style={styles.statsRow}>
         <View style={styles.stat}>
-          <StatTile label="New requests" value={known ? requests.length : null} onPress={() => openCases('active')} />
+          <StatTile label={t('dashboard.newRequests')} value={known ? requests.length : null} onPress={() => openCases('active')} />
         </View>
         <View style={styles.stat}>
-          <StatTile label="Active cases" value={known ? active : null} onPress={() => openCases('active')} />
+          <StatTile label={t('dashboard.activeCases')} value={known ? active : null} onPress={() => openCases('active')} />
         </View>
         <View style={styles.stat}>
-          <StatTile label="Resolved" value={known ? resolved : null} onPress={() => openCases('resolved')} />
+          <StatTile label={t('dashboard.resolved')} value={known ? resolved : null} onPress={() => openCases('resolved')} />
         </View>
       </View>
 
       <QuickActions
-        actions={[{ label: 'Analytics', onPress: () => navigation.navigate(EXPERT_HOME_ROUTES.Analytics) }]}
+        actions={[{ label: t('dashboard.analytics'), onPress: () => navigation.navigate(EXPERT_HOME_ROUTES.Analytics) }]}
       />
 
       <Text style={styles.sectionTitle} accessibilityRole="header">
-        New requests
+        {t('dashboard.newRequests')}
       </Text>
       <QueryState
         query={consultationsQuery}
         isEmpty={requests.length === 0}
         empty={{
-          title: 'No new requests',
-          description: 'New requests from farmers and buyers will show up here. Cases you accepted are under Cases.',
+          title: t('dashboard.emptyTitle'),
+          description: t('dashboard.emptyBody'),
         }}
-        failureTitle="Couldn't load your requests"
+        failureTitle={t('dashboard.failureTitle')}
       >
         <View style={styles.requests}>
           {requests.map(request => (
             <ConsultationCard
               key={request.id}
               consultation={request}
-              counterpartyName={request.user?.full_name || 'Unknown'}
+              counterpartyName={request.user?.full_name || t('dashboard.unknown')}
               onPress={() => openCase(request.id)}
               actions={{
                 onAccept: () => accept(request),
@@ -171,10 +173,10 @@ export function ExpertDashboardScreen() {
       <ConfirmSheet
         visible={declining !== null}
         onClose={() => setDeclining(null)}
-        title="Decline this request?"
-        message={`${declining?.user?.full_name || 'The requester'} is told you declined it. This cannot be undone.`}
-        confirmLabel="Decline request"
-        keepLabel="Keep the request"
+        title={t('dashboard.declineTitle')}
+        message={t('dashboard.declineMessage', { name: declining?.user?.full_name || t('dashboard.theRequesterStart') })}
+        confirmLabel={t('dashboard.declineConfirm')}
+        keepLabel={t('dashboard.declineKeep')}
         destructive
         onConfirm={() => (declining ? decide.mutateAsync({ id: declining.id, to: 'rejected' }) : undefined)}
       />

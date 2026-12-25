@@ -17,14 +17,13 @@ import { RoleScopeProvider, useRoleAccent, useTheme, type Accent, type Theme } f
 import { errorMessage } from '../../utils/errorMessage';
 import { formatRs } from '../../utils/money';
 import { useNameTitle } from '../../hooks/useNameTitle';
-
-// "1 order" or "3 orders".
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import { useFarmerText } from '../i18n/translations';
 
 /** The farmer's home (FA-23): the crop-health check first, then what is waiting for the farmer, one way to sell, the
  * numbers, and the places to go. A failed load says so and shows "—", never zeros (FA-14). */
 export function FarmerDashboardScreen() {
   const theme = useTheme();
+  const t = useFarmerText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const userId = useAuthStore(state => state.user?.id);
   const tabs = useAppTabNavigation();
@@ -55,9 +54,9 @@ export function FarmerDashboardScreen() {
   // Alert rows for things waiting on the farmer; only those with a count above zero show.
   const needs = stats
     ? [
-        { key: 'ready', count: stats.readyToDispatch, icon: Truck, title: plural(stats.readyToDispatch, 'order', 'orders') + ' ready to dispatch', meta: 'Dispatch it from the order', onPress: openOrders },
-        { key: 'pending', count: stats.pendingOrders, icon: Clock, title: plural(stats.pendingOrders, 'new order', 'new orders') + ' to confirm', meta: 'Buyers are waiting for your answer', onPress: openOrders },
-        { key: 'open', count: stats.openConsultations, icon: Stethoscope, title: plural(stats.openConsultations, 'open consultation', 'open consultations'), meta: 'Check for an expert reply', onPress: openConsultations },
+        { key: 'ready', count: stats.readyToDispatch, icon: Truck, title: t('dashboard.ready', { count: stats.readyToDispatch }), meta: t('dashboard.readyMeta'), onPress: openOrders },
+        { key: 'pending', count: stats.pendingOrders, icon: Clock, title: t('dashboard.pending', { count: stats.pendingOrders }), meta: t('dashboard.pendingMeta'), onPress: openOrders },
+        { key: 'open', count: stats.openConsultations, icon: Stethoscope, title: t('dashboard.consultations', { count: stats.openConsultations }), meta: t('dashboard.consultationsMeta'), onPress: openConsultations },
       ].filter(need => need.count > 0)
     : [];
 
@@ -65,7 +64,7 @@ export function FarmerDashboardScreen() {
     <ScreenScaffold onRefresh={reload} refreshing={isRefetching && !isPending} testID="farmer-dashboard">
 
       {isError ? (
-        <Banner tone="danger" title="Couldn't load your numbers" actionLabel="Try again" onAction={reload}>
+        <Banner tone="danger" title={t('dashboard.loadFailed')} actionLabel={t('dashboard.tryAgain')} onAction={reload}>
           {errorMessage(error)}
         </Banner>
       ) : null}
@@ -79,7 +78,7 @@ export function FarmerDashboardScreen() {
         <Skeleton style={styles.skeleton} />
       ) : needs.length > 0 ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Needs you</Text>
+          <Text style={styles.sectionTitle}>{t('dashboard.needsYou')}</Text>
           <ListGroup>
             {needs.map(need => (
               <ListRow key={need.key} title={need.title} meta={need.meta} leading={<ListRowIcon icon={need.icon} />} onPress={need.onPress} />
@@ -91,40 +90,47 @@ export function FarmerDashboardScreen() {
       {/* D20: the farmer's main tasks as picture tiles, a large icon over one or two plain words. */}
       <QuickActions
         actions={[
-          { label: 'Sell crop', icon: Wheat, onPress: sellProduce },
-          { label: 'My orders', icon: Package, onPress: openOrders },
-          { label: 'Ask an expert', icon: Stethoscope, onPress: openConsultations },
-          { label: 'Messages', icon: MessageCircle, onPress: openMessages },
+          { label: t('dashboard.sellCrop'), icon: Wheat, onPress: sellProduce },
+          { label: t('dashboard.myOrders'), icon: Package, onPress: openOrders },
+          { label: t('dashboard.askExpert'), icon: Stethoscope, onPress: openConsultations },
+          { label: t('dashboard.messages'), icon: MessageCircle, onPress: openMessages },
         ]}
       />
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Your numbers</Text>
+        <Text style={styles.sectionTitle}>{t('dashboard.yourNumbers')}</Text>
         <View style={styles.tiles}>
           <StatTile
-            label="Sales"
+            label={t('analytics.sales')}
             value={stats ? formatRs(stats.totalSales) : null}
-            note="From completed orders"
+            note={t('analytics.salesNote')}
             onPress={() => navigation.navigate(HOME_ROUTES.Analytics)}
           />
-          <StatTile label="Orders" value={stats ? stats.totalOrders : null} note="Received, any status" onPress={openOrders} />
+          <StatTile label={t('analytics.orders')} value={stats ? stats.totalOrders : null} note={t('analytics.ordersNote')} onPress={openOrders} />
         </View>
       </View>
 
       <ListGroup>
         <ListRow
-          title="Farms and crops"
-          meta={stats ? `${plural(stats.farmCount, 'farm', 'farms')}, ${plural(stats.cropCount, 'crop', 'crops')}` : undefined}
+          title={t('dashboard.farmsAndCrops')}
+          meta={
+            stats
+              ? t('dashboard.farmsAndCropsMeta', {
+                  farms: t('dashboard.farms', { count: stats.farmCount }),
+                  crops: t('dashboard.crops', { count: stats.cropCount }),
+                })
+              : undefined
+          }
           leading={<ListRowIcon icon={Tractor} />}
           onPress={() => navigation.navigate(HOME_ROUTES.FarmList)}
         />
         <ListRow
-          title="My listings"
-          meta={stats ? `${stats.activeListings} active` : undefined}
+          title={t('dashboard.myListings')}
+          meta={stats ? t('dashboard.activeListings', { count: stats.activeListings }) : undefined}
           leading={<ListRowIcon icon={Package} />}
           onPress={() => navigation.navigate(HOME_ROUTES.MyListings)}
         />
-        <ListRow title="Analytics" leading={<ListRowIcon icon={ChartColumn} />} onPress={() => navigation.navigate(HOME_ROUTES.Analytics)} />
+        <ListRow title={t('dashboard.analytics')} leading={<ListRowIcon icon={ChartColumn} />} onPress={() => navigation.navigate(HOME_ROUTES.Analytics)} />
       </ListGroup>
     </ScreenScaffold>
   );
@@ -134,15 +140,16 @@ export function FarmerDashboardScreen() {
  * (its result is advice, never a verdict: BR-13). Rendered inside an `ai` role scope, so the tint and the button follow it. */
 function ScanCard({ onTakePhoto }: { onTakePhoto: () => void }) {
   const theme = useTheme();
+  const t = useFarmerText();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeScanStyles(theme, accent), [theme, accent]);
   return (
     <Card style={styles.card}>
       <Text style={styles.title} accessibilityRole="header">
-        Is a crop sick?
+        {t('dashboard.scanTitle')}
       </Text>
-      <Text style={styles.body}>Photograph a leaf for advice</Text>
-      <Button label="Take photo" icon={Camera} onPress={onTakePhoto} />
+      <Text style={styles.body}>{t('dashboard.scanBody')}</Text>
+      <Button label={t('dashboard.takePhoto')} icon={Camera} onPress={onTakePhoto} />
     </Card>
   );
 }

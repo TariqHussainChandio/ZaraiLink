@@ -11,6 +11,7 @@ import { newPasswordSchema, PASSWORD_HELPER } from '../../validation/password';
 import { useRequestReauthentication, useUpdatePassword } from '../hooks/profile';
 import { useTheme, type Theme } from '../../../theme';
 import type { ProfileScreenProps } from '../../../navigation/stacks/ProfileNavigator';
+import { useProfileText } from '../i18n/translations';
 
 const changePasswordSchema = z.object({ password: newPasswordSchema });
 
@@ -24,6 +25,7 @@ type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
  */
 export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangePassword'>) {
   const theme = useTheme();
+  const t = useProfileText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const snackbar = useSnackbar();
   const { mutateAsync: updatePassword } = useUpdatePassword();
@@ -46,7 +48,7 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
 
   // Shows a success message and goes back.
   const done = () => {
-    snackbar.show('Password updated');
+    snackbar.show(t('changePassword.updated'));
     navigation.goBack();
   };
 
@@ -58,7 +60,7 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
       done();
     } catch (error) {
       if (!(error instanceof AuthError && error.code === 'reauthentication_needed')) {
-        setSubmitError(mapPasswordFlowErrorMessage(error, 'Could not update the password. Try again.'));
+        setSubmitError(mapPasswordFlowErrorMessage(error, t('changePassword.failed')));
         return;
       }
       try {
@@ -66,7 +68,7 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
         setPendingPassword(values.password);
         restart();
       } catch (sendError) {
-        setSubmitError(mapPasswordFlowErrorMessage(sendError, 'Could not send the code. Try again.'));
+        setSubmitError(mapPasswordFlowErrorMessage(sendError, t('changePassword.sendCodeFailed')));
       }
     }
   };
@@ -80,7 +82,7 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
       await updatePassword({ password: pendingPassword, nonce: token.trim() });
       done();
     } catch (error) {
-      setSubmitError(mapPasswordFlowErrorMessage(error, 'Could not update the password. Try again.'));
+      setSubmitError(mapPasswordFlowErrorMessage(error, t('changePassword.failed')));
     } finally {
       setConfirming(false);
     }
@@ -93,12 +95,12 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
       await reauthenticate.mutateAsync();
       restart();
       setCode('');
-      setResendResult({ ok: true, text: 'New code sent. The old one no longer works.' });
+      setResendResult({ ok: true, text: t('changePassword.newCodeSent') });
     } catch (error) {
       // A send refused as too soon leaves the earlier code valid; say that, not "failed".
       setResendResult({
         ok: false,
-        text: isSendRateLimited(error) ? 'A code was sent a moment ago. Check your email, or wait to ask again.' : mapAuthErrorMessage(error, 'Could not send a new code. Try again.'),
+        text: isSendRateLimited(error) ? t('changePassword.sentMomentAgo') : mapAuthErrorMessage(error, t('changePassword.resendFailed')),
       });
     }
   };
@@ -106,17 +108,17 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
   if (pendingPassword) {
     return (
       <ScreenScaffold>
-        <Text style={styles.text}>You signed in a while ago, so a 6-digit code was emailed to you. Enter it to confirm the new password.</Text>
+        <Text style={styles.text}>{t('changePassword.codeIntro')}</Text>
         <View>
-          <CodeField label="Code from your email" value={code} onChange={setCode} onComplete={confirm} error={submitError ?? undefined} />
-          <Text style={styles.helper}>Check your spam folder. The code works for 15 minutes.</Text>
+          <CodeField label={t('changePassword.codeLabel')} value={code} onChange={setCode} onComplete={confirm} error={submitError ?? undefined} />
+          <Text style={styles.helper}>{t('changePassword.codeLifetime')}</Text>
         </View>
-        <Button label="Confirm new password" size="lg" loading={confirming} disabled={code.length !== 6} onPress={() => confirm(code)} />
+        <Button label={t('changePassword.confirm')} size="lg" loading={confirming} disabled={code.length !== 6} onPress={() => confirm(code)} />
         <View style={styles.resend}>
           {remaining > 0 ? (
-            <Text style={styles.text}>{`Send a new code in ${formatCountdown(remaining)}`}</Text>
+            <Text style={styles.text}>{t('changePassword.countdown', { time: formatCountdown(remaining) })}</Text>
           ) : (
-            <Button label="Send a new code" variant="secondary" fullWidth={false} loading={reauthenticate.isPending} onPress={resend} />
+            <Button label={t('changePassword.resend')} variant="secondary" fullWidth={false} loading={reauthenticate.isPending} onPress={resend} />
           )}
           {resendResult ? (
             <Text style={[styles.result, resendResult.ok ? styles.ok : styles.fail]} accessibilityLiveRegion="polite">
@@ -136,7 +138,7 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
         render={({ field: { ref, onChange, onBlur, value } }) => (
           <TextField
             ref={ref}
-            label="New password"
+            label={t('changePassword.newPassword')}
             helper={PASSWORD_HELPER}
             secureTextEntry
             autoCapitalize="none"
@@ -154,7 +156,7 @@ export function ChangePasswordScreen({ navigation }: ProfileScreenProps<'ChangeP
 
       {submitError ? <Banner tone="danger" title={submitError} /> : null}
 
-      <Button label="Update password" size="lg" loading={isSubmitting || reauthenticate.isPending} onPress={handleSubmit(submit)} />
+      <Button label={t('changePassword.submit')} size="lg" loading={isSubmitting || reauthenticate.isPending} onPress={handleSubmit(submit)} />
     </ScreenScaffold>
   );
 }

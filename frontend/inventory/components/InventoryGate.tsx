@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState } from '../../common/components';
 import { selectAccount, useAuthStore } from '../../state/authStore';
 import { type Theme, useTheme } from '../../theme';
+import { useInventoryText } from '../i18n/translations';
 
 /**
  * True only for a dealer an administrator approved and who is not suspended (BR-03/04, SRDS §15). Offline the account
@@ -30,6 +31,7 @@ function useIsApprovedDealer(): boolean {
  * API refuses the same caller on every route (`account_not_approved`), so nothing would load behind it either.
  */
 export function InventoryGate({ onExit, children }: { onExit: () => void; children: React.ReactNode }) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const approved = useIsApprovedDealer();
@@ -42,10 +44,10 @@ export function InventoryGate({ onExit, children }: { onExit: () => void; childr
       <View style={styles.body}>
         <EmptyState
           icon={LockKeyhole}
-          title="Inventory Management is for approved dealers"
-          description="Your account cannot open the inventory system. A dealer can use it once an administrator has approved their application."
+          title={t('gate.title')}
+          description={t('gate.description')}
         />
-        <Button label="Back to ZaraiLink" variant="secondary" onPress={onExit} />
+        <Button label={t('shared.backToZaraiLink')} variant="secondary" onPress={onExit} />
       </View>
     </View>
   );

@@ -98,7 +98,8 @@ async def log_self_deletion(user_id: str) -> None:
     )
 
 
-# Lists the active documents an admin requires for the given role.
+# Lists the active documents an admin requires for the given role. `*` brings `label_ur` and `description_ur` beside
+# the English; the service picks one of each pair (D21).
 async def fetch_required_documents(access_token: str, role: str) -> list[dict]:
     client = await get_user_scoped_client(access_token)
     response = (

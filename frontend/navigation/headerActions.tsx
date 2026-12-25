@@ -6,6 +6,7 @@ import { CircleUserRound, MessageCircle, Plus, ScanLine, Search, ShoppingCart, W
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Avatar, IconButton } from '../common/components';
+import { useCommonText } from '../config/commonText';
 import { APP_TABS, AUTH_ROUTES, GUEST_SIGN_IN_TAB, CONSULTATIONS_ROUTES, HOME_ROUTES, MARKETPLACE_ROUTES } from '../common/constants/routes';
 import { NotificationBellButton } from '../common/notifications';
 import { useUnreadConversationCount } from './useUnreadConversationCount';
@@ -44,7 +45,8 @@ function NotificationsAction() {
 function InventorySystemAction() {
   const allowed = useAuthStore(state => state.role === 'dealer' && selectAccount(state)?.account_status === 'approved');
   const openInventorySystem = useOpenInventorySystem();
-  return allowed ? <IconButton icon={Warehouse} label="Open inventory system" onPress={openInventorySystem} /> : null;
+  const t = useCommonText();
+  return allowed ? <IconButton icon={Warehouse} label={t('actions.openInventory')} onPress={openInventorySystem} /> : null;
 }
 
 /** The profile button in the app bar's leading corner (D20). A guest's opens the welcome page with Sign up and Log in;
@@ -56,6 +58,7 @@ function ProfileAction() {
   const guest = useAuthStore(state => state.status !== 'authenticated');
   const profile = useAuthStore(state => state.profile);
   const tabs = useAppTabNavigation();
+  const t = useCommonText();
   // Opens the Account tab, or for a guest the welcome page with Sign up and Log in.
   const open = () => {
     if (!guest) {
@@ -68,12 +71,12 @@ function ProfileAction() {
       screen: AUTH_ROUTES.Welcome,
     });
   };
-  if (guest || !profile) return <IconButton icon={CircleUserRound} label={guest ? 'Sign up or log in' : 'Your profile'} onPress={open} />;
+  if (guest || !profile) return <IconButton icon={CircleUserRound} label={guest ? t('actions.signUpOrLogIn') : t('actions.yourProfile')} onPress={open} />;
   return (
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel="Your profile"
+      accessibilityLabel={t('actions.yourProfile')}
       android_ripple={{ color: theme.colors.rippleOnFill, borderless: true, radius: theme.size.touchMin / 2 }}
       style={styles.profileButton}
     >
@@ -88,12 +91,13 @@ function HomeActions() {
   const navigation = useNavigation<StackNavigation>();
   // A dealer has a Messages tab of its own; the count is only asked for where the button is shown.
   const unread = useUnreadConversationCount(role !== 'dealer');
+  const t = useCommonText();
   return (
     <>
       {role === 'dealer' ? <InventorySystemAction /> : (
         <IconButton
           icon={MessageCircle}
-          label="Messages"
+          label={t('actions.messages')}
           count={unread}
           onPress={() => navigation.getParent<BottomTabNavigationProp<ParamListBase>>()?.navigate(APP_TABS.Messages)}
         />
@@ -109,13 +113,14 @@ function ConsultationsActions() {
   const role = useAuthStore(state => state.role);
   const navigation = useNavigation<StackNavigation>();
   const tabs = useAppTabNavigation();
+  const t = useCommonText();
   return (
     <>
       {role === 'farmer' ? (
         // Into Home's own stack with Home's first screen kept underneath, so Back from the scan returns to Home.
-        <IconButton icon={ScanLine} label="Check a sick plant" onPress={() => navigateInTab(tabs, APP_TABS.Home, HOME_ROUTES.DiseaseAdvisory)} />
+        <IconButton icon={ScanLine} label={t('actions.checkSickPlant')} onPress={() => navigateInTab(tabs, APP_TABS.Home, HOME_ROUTES.DiseaseAdvisory)} />
       ) : null}
-      <IconButton icon={Search} label="Find an expert" onPress={() => navigation.navigate(CONSULTATIONS_ROUTES.ExpertList)} />
+      <IconButton icon={Search} label={t('actions.findExpert')} onPress={() => navigation.navigate(CONSULTATIONS_ROUTES.ExpertList)} />
     </>
   );
 }
@@ -127,13 +132,14 @@ function CartAction() {
   const count = useCartStore(state => cartItemCount(state.items));
   // A buyer's cart is a tab of its own (D20), so their app bars do not repeat it.
   const isBuyer = useAuthStore(state => state.role === 'buyer');
+  const t = useCommonText();
   if (isBuyer) return null;
   return (
     <IconButton
       icon={ShoppingCart}
-      label="Cart"
+      label={t('actions.cart')}
       count={count}
-      countLabel={n => (n === 1 ? '1 item' : `${n} items`)}
+      countLabel={n => t('actions.cartItems', { count: n })}
       onPress={() => navigateInTab(tabs, APP_TABS.Marketplace, MARKETPLACE_ROUTES.Cart)}
     />
   );
@@ -144,11 +150,12 @@ function CartAction() {
 function BrowseActions() {
   const role = useAuthStore(state => state.role);
   const navigation = useNavigation<StackNavigation>();
+  const t = useCommonText();
   if (role === 'buyer') return <HomeActions />;
   return (
     <>
       {role === 'farmer' || role === 'dealer' ? (
-        <IconButton icon={Plus} label="New listing" onPress={() => navigation.navigate(MARKETPLACE_ROUTES.CreateListing)} />
+        <IconButton icon={Plus} label={t('actions.newListing')} onPress={() => navigation.navigate(MARKETPLACE_ROUTES.CreateListing)} />
       ) : null}
       <CartAction />
     </>

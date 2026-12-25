@@ -1,10 +1,11 @@
 """Admin request and response models for the admin API."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 
 from app.common.audit_events import AuditEvent
+from app.common.schemas import RequiredDocument
 
 Role = Literal["admin", "expert", "dealer", "farmer", "buyer"]
 # D19: there is one admin, made by the system; a role change never makes or unmakes an admin.
@@ -144,6 +145,42 @@ class DecideAccountRequest(BaseModel):
         return self
 
 
+class AdminRequiredDocument(RequiredDocument):
+    """A required-document entry as the admin edits it: the English and the Urdu text side by side, raw (D21). The
+    applicant's read (`RequiredDocument`) carries one language, picked by the request; the admin's edit form needs both,
+    so this read is never translated. A null Urdu value means "not translated yet": the applicant sees the English."""
+
+    label_ur: str | None = None
+    description_ur: str | None = None
+
+
+def _blank_is_none(value: object) -> object:
+    """An empty or all-space Urdu value means "not translated": the admin cleared the field, and the reads then fall
+    back to English (D21). The same rule as a category's and a unit's Urdu name (marketplace and reference_data)."""
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+def _at_least_two_letters(value: str | None) -> str | None:
+    # After trimming, outside the published schema: a `minLength` there would contradict accepting "" (stored as null).
+    if value is not None and len(value) < 2:
+        raise ValueError("label_ur needs at least 2 characters, or leave it empty to clear it")
+    return value
+
+
+# The Urdu label and description of a required document, trimmed, blank stored as null, within the database's own
+# limits (required_documents_label_ur_check: 2 to 120 characters once trimmed; description_ur: at most 500), so a
+# value the check would refuse is a 422 here rather than a 500.
+UrduDocumentLabel = Annotated[
+    Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None,
+    BeforeValidator(_blank_is_none),
+    AfterValidator(_at_least_two_letters),
+]
+UrduDocumentDescription = Annotated[
+    Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None,
+    BeforeValidator(_blank_is_none),
+]
+
+
 class RequiredDocumentInput(BaseModel):
     """A new document applicants of a role are asked for (SRDS §7: configurable). `code` is a stable machine name."""
 
@@ -151,6 +188,8 @@ class RequiredDocumentInput(BaseModel):
     code: str = Field(pattern=r"^[a-z][a-z0-9_]{1,49}$")
     label: str = Field(min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=500)
+    label_ur: UrduDocumentLabel = None
+    description_ur: UrduDocumentDescription = None
     is_required: bool = True
     sort_order: int = 0
 
@@ -160,6 +199,9 @@ class RequiredDocumentUpdate(BaseModel):
 
     label: str | None = Field(default=None, min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=500)
+    # null, empty or all-space clears the translation (stored as null).
+    label_ur: UrduDocumentLabel = None
+    description_ur: UrduDocumentDescription = None
     is_required: bool | None = None
     active: bool | None = None
     sort_order: int | None = None
@@ -195,8 +237,14 @@ class AiActivity(BaseModel):
     days: list[AiActivityDay]
 
 
-# One disease knowledge entry and its review status.
+ReviewStatus = Literal["pending_review", "reviewed"]
+
+
 class DiseaseKnowledgeEntry(BaseModel):
+    """One disease knowledge entry with both languages raw, each with its own review state (D21, BR-13). The Urdu text
+    is a translation an agronomist signs off on its own, so `review_status_ur` is independent of `review_status`. A
+    null Urdu value means "not translated yet", and the farmer's report falls back to the English."""
+
     class_label: str
     crop: str
     disease: str
@@ -205,15 +253,31 @@ class DiseaseKnowledgeEntry(BaseModel):
     treatment: list[str]
     precautions: list[str]
     advisory: str
-    review_status: Literal["pending_review", "reviewed"]
+    review_status: ReviewStatus
     reviewed_by: str | None
     reviewed_at: str | None
+    crop_ur: str | None = None
+    disease_ur: str | None = None
+    symptoms_ur: list[str] = []
+    treatment_ur: list[str] = []
+    precautions_ur: list[str] = []
+    advisory_ur: str | None = None
+    review_status_ur: ReviewStatus = "pending_review"
     updated_at: str
+
+
+# The Urdu advice is stored trimmed (D21): a padded value would be saved as sent and read back with its spaces.
+# Blank text is still refused (the C1 checks); null clears a field. Each list line is trimmed too, before the
+# blank-line check.
+UrduLines = list[Annotated[str, StringConstraints(strip_whitespace=True)]] | None
 
 
 class DiseaseKnowledgeUpdate(BaseModel):
     """An admin's edit of one entry. class_label is the model's own label and is_healthy follows from it, so neither
-    is editable; review fields change only through the review route."""
+    is editable; the review states (`review_status`, `review_status_ur`) change only through the two review routes.
+
+    The Urdu fields keep the English limits (the C1 checks, 20261126080000). A null Urdu text field clears that
+    translation, and an empty Urdu list clears a list, so the report falls back to the English again."""
 
     crop: str | None = Field(default=None, min_length=1, max_length=120)
     disease: str | None = Field(default=None, min_length=1, max_length=200)
@@ -221,17 +285,27 @@ class DiseaseKnowledgeUpdate(BaseModel):
     treatment: list[str] | None = Field(default=None, max_length=30)
     precautions: list[str] | None = Field(default=None, max_length=30)
     advisory: str | None = Field(default=None, min_length=1, max_length=4000)
+    crop_ur: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
+    disease_ur: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] | None = None
+    symptoms_ur: UrduLines = Field(default=None, max_length=30)
+    treatment_ur: UrduLines = Field(default=None, max_length=30)
+    precautions_ur: UrduLines = Field(default=None, max_length=30)
+    advisory_ur: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)] | None = None
 
-    # Refuses blank crop, disease or advisory text.
+    # Refuses blank text and blank list lines, in either language.
     @model_validator(mode="after")
     def _no_blank_text(self) -> "DiseaseKnowledgeUpdate":
-        # The table's checks reject a blank crop, disease or advisory; saying so here gives a 422 instead of a 500.
-        for name in ("crop", "disease", "advisory"):
+        # The table's checks reject a blank crop, disease or advisory, English or Urdu; saying so here gives a 422
+        # instead of a 500.
+        for name in ("crop", "disease", "advisory", "crop_ur", "disease_ur", "advisory_ur"):
             value = getattr(self, name)
             if value is not None and not value.strip():
                 raise ValueError(f"{name} cannot be blank")
-        for name in ("symptoms", "treatment", "precautions"):
+        for name in ("symptoms", "treatment", "precautions", "symptoms_ur", "treatment_ur", "precautions_ur"):
             items = getattr(self, name)
+            # The list columns are NOT NULL (an empty list is "no lines"), so a null sent on purpose is a 422.
+            if items is None and name in self.model_fields_set:
+                raise ValueError(f"{name} cannot be null; send an empty list to clear it")
             if items is not None and any(not item.strip() or len(item) > 1000 for item in items):
                 raise ValueError(f"every {name} line needs text, up to 1000 characters")
         return self

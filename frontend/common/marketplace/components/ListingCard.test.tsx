@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { ListingCard } from './ListingCard';
 import type { ListingWithRelations } from '../types/marketplace';
 
@@ -28,21 +29,21 @@ const baseListing: ListingWithRelations = {
 
 describe('ListingCard', () => {
   it('leads with the price and unit, then the name and who sells it', async () => {
-    await render(<ListingCard listing={{ ...baseListing, location: { country: 'Pakistan', province: 'Punjab', city: 'Sargodha' } }} onPress={() => {}} />);
+    await renderWithQuery(<ListingCard listing={{ ...baseListing, location: { country: 'Pakistan', province: 'Punjab', city: 'Sargodha' } }} onPress={() => {}} />);
     expect(screen.getByLabelText('Rs 4,500, per bag')).toBeTruthy();
     expect(screen.getByText('DAP Fertilizer 50kg')).toBeTruthy();
     expect(screen.getByText('AgriMart · Sargodha')).toBeTruthy();
   });
 
   it('shows the seller alone when there is no town, and neither when the owner is unknown', async () => {
-    const { rerender } = await render(<ListingCard listing={baseListing} onPress={() => {}} />);
+    const { rerender } = await renderWithQuery(<ListingCard listing={baseListing} onPress={() => {}} />);
     expect(screen.getByText('AgriMart')).toBeTruthy();
     await rerender(<ListingCard listing={{ ...baseListing, owner: null }} onPress={() => {}} />);
     expect(screen.queryByText('AgriMart')).toBeNull();
   });
 
   it('is one button whose spoken label carries the name, price, seller and stock', async () => {
-    await render(
+    await renderWithQuery(
       <ListingCard
         listing={{ ...baseListing, availability: 'low_stock', location: { country: null, province: null, city: 'Sargodha' } }}
         onPress={() => {}}
@@ -57,7 +58,7 @@ describe('ListingCard', () => {
     ['out_of_stock', 'Out of stock'],
     ['unknown', 'Stock not known'],
   ] as const)('shows the %s stock word (A4)', async (availability, word) => {
-    await render(
+    await renderWithQuery(
       <ListingCard
         listing={{ ...baseListing, availability }}
         onPress={() => {}}
@@ -67,19 +68,19 @@ describe('ListingCard', () => {
   });
 
   it('shows no stock word when the API sent none (the moderation list)', async () => {
-    await render(<ListingCard listing={baseListing} onPress={() => {}} />);
+    await renderWithQuery(<ListingCard listing={baseListing} onPress={() => {}} />);
     expect(screen.queryByText(/stock/i)).toBeNull();
   });
 
   it('calls onPress when tapped', async () => {
     const onPress = jest.fn();
-    await render(<ListingCard listing={baseListing} onPress={onPress} />);
+    await renderWithQuery(<ListingCard listing={baseListing} onPress={onPress} />);
     fireEvent.press(screen.getByText('DAP Fertilizer 50kg'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   it('renders brand and condition as chips when present', async () => {
-    await render(
+    await renderWithQuery(
       <ListingCard
         listing={{ ...baseListing, brand: 'Engro', condition: 'New' }}
         onPress={() => {}}
@@ -90,7 +91,7 @@ describe('ListingCard', () => {
   });
 
   it('does not render brand/condition chips when both are absent', async () => {
-    await render(<ListingCard listing={baseListing} onPress={() => {}} />);
+    await renderWithQuery(<ListingCard listing={baseListing} onPress={() => {}} />);
     expect(screen.queryByText('Engro')).toBeNull();
   });
 });

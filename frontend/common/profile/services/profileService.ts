@@ -2,24 +2,14 @@
 import type { PickedPhoto } from '../../../utils/photoPicker';
 import { extensionFromMimeType } from '../../../utils/mimeExtension';
 import { apiFetch } from '../../../services/api/client';
+import type { ProfileUpdateRequest } from '../../../services/api/generated/types.gen';
 import { supabase } from '../../../services/supabase/client';
 import { logger } from '../../../utils/logger';
+import { profileText } from '../i18n/translations';
 
-export interface ProfileUpdateInput {
-  full_name?: string;
-  phone?: string | null;
-  location?: string | null;
-  avatar_url?: string | null;
-  country?: string | null;
-  province?: string | null;
-  city?: string | null;
-  village?: string | null;
-  street?: string | null;
-  notifications_enabled?: boolean;
-}
-
-// No userId param — always the caller's own profile, derived from the verified session token.
-export async function updateProfile(input: ProfileUpdateInput): Promise<void> {
+// No userId param — always the caller's own profile, derived from the verified session token. The body is the
+// generated contract type (AGENTS.md rule 9), so a field the API does not accept cannot be sent.
+export async function updateProfile(input: ProfileUpdateRequest): Promise<void> {
   await apiFetch('/api/v1/profile', { method: 'PATCH', body: input });
 }
 
@@ -27,7 +17,7 @@ export async function updateProfile(input: ProfileUpdateInput): Promise<void> {
 // restricts this; only the resulting `profiles.avatar_url` write goes through FastAPI, via
 // `updateProfile` above, called separately by the screen after a successful upload.
 export async function uploadAvatar(userId: string, image: PickedPhoto): Promise<string> {
-  if (!image.uri) throw new Error('No image selected');
+  if (!image.uri) throw new Error(profileText('photo.noImage'));
 
   const extension = extensionFromMimeType(image.mimeType);
   const path = `${userId}/avatar-${Date.now()}.${extension}`;

@@ -8,14 +8,11 @@ import { statusMeta } from '../../common/constants/status';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { LoadMore } from '../components/LoadMore';
 import { useOrderPages } from '../hooks/admin';
+import { useAdminText } from '../i18n/translations';
 
 type Filter = OrderStatus | 'all';
 
 const FILTER_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'dispatched', 'completed', 'disputed', 'cancelled'];
-const FILTERS: ChipOption<Filter>[] = [
-  { value: 'all', label: 'All' },
-  ...FILTER_STATUSES.map(status => ({ value: status, label: statusMeta('order', status).label })),
-];
 
 /**
  * Platform-wide order overview: every order, not scoped to a buyer or seller. The Overview's "Disputes" tile opens it
@@ -25,6 +22,12 @@ const FILTERS: ChipOption<Filter>[] = [
  */
 export function PlatformOrdersScreen({ route }: Partial<AdminScreenProps<typeof ADMIN_HOME_ROUTES.Orders>>) {
   const navigation = useNavigation<AdminScreenProps<typeof ADMIN_HOME_ROUTES.Orders>['navigation']>();
+  const t = useAdminText();
+  // Built at render so the shared status words follow the language.
+  const filterOptions: ChipOption<Filter>[] = [
+    { value: 'all', label: t('orders.all') },
+    ...FILTER_STATUSES.map(status => ({ value: status, label: statusMeta('order', status).label })),
+  ];
   const requested = route?.params?.status;
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>(requested ?? 'all');
@@ -57,23 +60,26 @@ export function PlatformOrdersScreen({ route }: Partial<AdminScreenProps<typeof 
 
   return (
     <ScreenScaffold onRefresh={() => refetch()} refreshing={query.isRefetching && !query.isFetchingNextPage}>
-      <TextField label="Find an order" placeholder="Buyer, seller or item" value={search} onChangeText={setSearch} autoCorrect={false} />
-      <ChipRow options={FILTERS} value={filter} onChange={setFilter} />
+      <TextField label={t('orders.find')} placeholder={t('orders.findPlaceholder')} value={search} onChangeText={setSearch} autoCorrect={false} />
+      <ChipRow options={filterOptions} value={filter} onChange={setFilter} />
       <QueryState
         query={query}
-        failureTitle="Couldn't load orders"
+        failureTitle={t('orders.failed')}
         isEmpty={shown.length === 0 && !query.hasNextPage && !query.isFetching}
         empty={
           needle || filter !== 'all'
-            ? { title: 'No order matches', description: 'Try a different name, item or status.' }
-            : { title: 'No orders yet', description: 'Platform orders show up here once they are placed.' }
+            ? { title: t('orders.noMatchTitle'), description: t('orders.noMatchHint') }
+            : { title: t('orders.emptyTitle'), description: t('orders.emptyHint') }
         }
       >
         {shown.map(order => (
           <OrderCard
             key={order.id}
             order={order}
-            counterpartyName={`${order.buyer?.full_name || 'Unknown buyer'} → ${order.seller?.full_name || 'Unknown seller'}`}
+            counterpartyName={t('orders.parties', {
+              buyer: order.buyer?.full_name || t('orders.unknownBuyer'),
+              seller: order.seller?.full_name || t('orders.unknownSeller'),
+            })}
             onPress={() => navigation.navigate(ADMIN_HOME_ROUTES.OrderDetail, { orderId: order.id })}
           />
         ))}
@@ -81,7 +87,7 @@ export function PlatformOrdersScreen({ route }: Partial<AdminScreenProps<typeof 
           hasMore={!!query.hasNextPage}
           loading={query.isFetchingNextPage}
           onLoadMore={() => query.fetchNextPage()}
-          noun="orders"
+          noun={t('orders.noun')}
         />
       </QueryState>
     </ScreenScaffold>

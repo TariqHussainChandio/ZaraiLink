@@ -25,6 +25,11 @@ const FONT_FILES = {
   next700: require.resolve('@expo-google-fonts/atkinson-hyperlegible-next/700Bold/AtkinsonHyperlegibleNext_700Bold.ttf'),
   board600: require.resolve('@expo-google-fonts/barlow-semi-condensed/600SemiBold/BarlowSemiCondensed_600SemiBold.ttf'),
   board700: require.resolve('@expo-google-fonts/barlow-semi-condensed/700Bold/BarlowSemiCondensed_700Bold.ttf'),
+  // D21: Noto Nastaliq Urdu sets the Urdu text in the script style Pakistani readers expect.
+  urdu400: require.resolve('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
+  urdu500: require.resolve('@expo-google-fonts/noto-nastaliq-urdu/500Medium/NotoNastaliqUrdu_500Medium.ttf'),
+  urdu600: require.resolve('@expo-google-fonts/noto-nastaliq-urdu/600SemiBold/NotoNastaliqUrdu_600SemiBold.ttf'),
+  urdu700: require.resolve('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
 };
 
 // A release build blocks plain HTTP (Android 9+), so out of the box it cannot reach the local stack at
@@ -70,6 +75,9 @@ const config: ExpoConfig = {
     // Photos come from the system picker and the camera path needs CAMERA. Nothing records audio,
     // and the plugin adds RECORD_AUDIO unless told not to.
     ['expo-image-picker', { microphonePermission: false }],
+    // D21: English and Urdu. RTL is allowed so Urdu can lay out right to left; the app itself decides the direction
+    // from the chosen language (frontend/state/languageStore.ts), not from the phone's language alone.
+    ['expo-localization', { supportsRTL: true, supportedLocales: ['en', 'ur'] }],
     // D15 (Rate Board): the design system's faces, embedded at build time so text never flashes in a fallback font.
     // Declared as Android font families with one file per weight, so a style's `fontWeight` picks the file
     // natively (frontend/theme/typography.ts names the families).
@@ -92,6 +100,15 @@ const config: ExpoConfig = {
               fontDefinitions: [
                 { path: FONT_FILES.board600, weight: 600 },
                 { path: FONT_FILES.board700, weight: 700 },
+              ],
+            },
+            {
+              fontFamily: 'NotoNastaliqUrdu',
+              fontDefinitions: [
+                { path: FONT_FILES.urdu400, weight: 400 },
+                { path: FONT_FILES.urdu500, weight: 500 },
+                { path: FONT_FILES.urdu600, weight: 600 },
+                { path: FONT_FILES.urdu700, weight: 700 },
               ],
             },
           ],

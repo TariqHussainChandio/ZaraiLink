@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { i18n } from '../../config/i18n';
 import { renderWithQuery } from '../../testUtils/renderWithProviders';
 import { CropListScreen } from './CropListScreen';
 import { fetchFarmCrops } from '../services/farmService';
@@ -81,5 +82,25 @@ describe('CropListScreen', () => {
 
     await fireEvent.press(await screen.findByText('Crop not chosen'));
     expect(props.navigation.navigate).toHaveBeenCalledWith(HOME_ROUTES.AddCrop, { farmId: 'farm-1', cropId: 'crop-1' });
+  });
+});
+
+describe('CropListScreen in Urdu (D21)', () => {
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('shows a seeded crop and its stage in Urdu, an unknown crop by its stored name, and the variety as typed', async () => {
+    await act(() => i18n.changeLanguage('ur'));
+    mockFetchFarmCrops.mockResolvedValue([
+      { id: 'crop-1', variety: 'HD-2967', growth_stage: 'Flowering', planting_date: null, crop: { id: 'wheat', name: 'Wheat' } },
+      { id: 'crop-2', variety: null, growth_stage: null, planting_date: null, crop: { id: 'okra', name: 'Okra' } },
+    ]);
+    await renderWithQuery(<CropListScreen {...makeProps()} />);
+
+    expect(await screen.findByText('گندم')).toBeTruthy();
+    expect(screen.getByText('HD-2967 · پھول آ رہے ہیں')).toBeTruthy();
+    expect(screen.getByText('Okra')).toBeTruthy();
+    expect(screen.queryByText('Wheat')).toBeNull();
   });
 });

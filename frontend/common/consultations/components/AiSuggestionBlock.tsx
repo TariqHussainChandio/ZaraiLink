@@ -1,6 +1,7 @@
 // Block showing the AI's suggested disease and confidence, marked as advisory.
 import React from 'react';
 import { Banner } from '../../components';
+import { useConsultationsText } from '../i18n/translations';
 
 // What the AI suggested for a case: the disease and how confident it was.
 export interface AiSuggestion {
@@ -17,14 +18,15 @@ const SURE_ENOUGH = 0.6;
 /** What the plant scan suggested, on its own advisory block and never in anyone's words (BR-13): the farmer did not write
  * it and the expert did not assess it. The expert's assessment is a separate thing. */
 export function AiSuggestionBlock({ suggestion }: { suggestion: AiSuggestion }) {
+  const t = useConsultationsText();
   const { label, confidence } = suggestion;
-  const how =
+  const text =
     confidence === null
-      ? ''
-      : `, ${confidence >= SURE_ENOUGH ? 'likely' : 'not sure'} (${Math.round(confidence * 100)}%)`;
+      ? label
+      : t(confidence >= SURE_ENOUGH ? 'aiSuggestion.likely' : 'aiSuggestion.notSure', { label, percent: Math.round(confidence * 100) });
   return (
-    <Banner tone="advisory" title="AI suggestion, not an expert's assessment">
-      {`${label}${how}`}
+    <Banner tone="advisory" title={t('aiSuggestion.title')}>
+      {text}
     </Banner>
   );
 }

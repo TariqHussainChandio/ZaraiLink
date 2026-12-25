@@ -70,33 +70,6 @@ export async function fetchCategories(): Promise<Category[]> {
   return apiFetch('/api/v1/marketplace/categories');
 }
 
-// Inputs for creating or editing a category.
-export interface CategoryInput {
-  name: string;
-  slug: string;
-  icon: string | null;
-}
-
-/** Admin-only in practice — enforced server-side. No `actorId` param — the acting admin is
- * derived from the verified session token. */
-export async function createCategory(input: CategoryInput): Promise<Category> {
-  return apiFetch('/api/v1/marketplace/categories', {
-    method: 'POST',
-    body: input,
-  });
-}
-
-// Updates a category (admin).
-export async function updateCategory(
-  id: string,
-  input: Partial<CategoryInput>,
-): Promise<Category> {
-  return apiFetch(`/api/v1/marketplace/categories/${id}`, {
-    method: 'PATCH',
-    body: input,
-  });
-}
-
 // Deletes a category (admin).
 export async function deleteCategory(id: string): Promise<void> {
   await apiFetch(`/api/v1/marketplace/categories/${id}`, { method: 'DELETE' });

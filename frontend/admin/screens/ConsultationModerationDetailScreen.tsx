@@ -17,27 +17,15 @@ import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { useAdminConsultation, useModerateConsultation } from '../hooks/admin';
+import { useAdminText } from '../i18n/translations';
+import { cropLabel } from '../../common/constants/crops';
 
 type Action = 'close' | 'cancel';
 
 // The database lets an admin close or cancel only a consultation still open (guard_consultations_update; SRDS §14).
 const MODERATABLE = ['requested', 'accepted', 'in_progress', 'resolved'];
 
-const ACTION_COPY: Record<
-  Action,
-  { title: string; button: string; done: string }
-> = {
-  close: {
-    title: 'Close this consultation',
-    button: 'Close consultation',
-    done: 'Consultation closed',
-  },
-  cancel: {
-    title: 'Cancel this consultation',
-    button: 'Cancel consultation',
-    done: 'Consultation cancelled',
-  },
-};
+// Each action's sheet title, button and done message are keys under consultationDetail.<action>.
 
 const WHEN = new Intl.DateTimeFormat('en-PK', {
   day: 'numeric',
@@ -58,6 +46,7 @@ export function ConsultationModerationDetailScreen({
   const { consultationId } = route.params;
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
   const query = useAdminConsultation(consultationId);
   const moderate = useModerateConsultation();
   const [action, setAction] = useState<Action | null>(null);
@@ -70,10 +59,10 @@ export function ConsultationModerationDetailScreen({
     return (
       <ScreenState
         query={query}
-        errorTitle="Couldn't load the consultation"
+        errorTitle={t('consultationDetail.failed')}
         empty={{
-          title: 'Consultation not found',
-          description: 'Go back and open it again.',
+          title: t('consultationDetail.notFound'),
+          description: t('consultationDetail.notFoundHint'),
         }}
       />
     );
@@ -95,7 +84,7 @@ export function ConsultationModerationDetailScreen({
     if (!action) return;
     const trimmed = reason.trim();
     if (!trimmed) {
-      setReasonError('Say why, for the farmer and the expert');
+      setReasonError(t('consultationDetail.reasonRequired'));
       return;
     }
     const chosen = action;
@@ -107,7 +96,7 @@ export function ConsultationModerationDetailScreen({
         action: chosen,
         reason: trimmed,
       });
-      toast.success(ACTION_COPY[chosen].done);
+      toast.success(t(`consultationDetail.${chosen}.done`));
     } catch (error) {
       setFailure(errorMessage(error));
     }
@@ -128,23 +117,23 @@ export function ConsultationModerationDetailScreen({
         </View>
         <Text
           style={styles.meta}
-        >{`Farmer: ${consultation.user?.full_name || 'Unknown'}`}</Text>
+        >{t('consultationDetail.farmer', { name: consultation.user?.full_name || t('consultationDetail.unknown') })}</Text>
         <Text
           style={styles.meta}
-        >{`Expert: ${consultation.expert?.full_name || 'Not assigned'}`}</Text>
+        >{t('consultationDetail.expert', { name: consultation.expert?.full_name || t('consultationDetail.notAssigned') })}</Text>
         {consultation.crop ? (
-          <Text style={styles.meta}>{`Crop: ${consultation.crop.name}`}</Text>
+          <Text style={styles.meta}>{t('consultationDetail.crop', { name: cropLabel(consultation.crop.name) })}</Text>
         ) : null}
         <Text
           style={styles.meta}
-        >{`Opened ${WHEN.format(new Date(consultation.created_at))}`}</Text>
+        >{t('consultationDetail.opened', { when: WHEN.format(new Date(consultation.created_at)) })}</Text>
         <Text
           style={styles.meta}
-        >{`Last change ${WHEN.format(new Date(consultation.updated_at))}`}</Text>
+        >{t('consultationDetail.lastChange', { when: WHEN.format(new Date(consultation.updated_at)) })}</Text>
       </Card>
 
       {consultation.moderation_reason ? (
-        <Banner tone="warning" title="Admin's reason">
+        <Banner tone="warning" title={t('consultationDetail.adminReason')}>
           {consultation.moderation_reason}
         </Banner>
       ) : null}
@@ -152,23 +141,23 @@ export function ConsultationModerationDetailScreen({
 
       {consultation.problem_description ? (
         <Card>
-          <Text style={styles.heading}>Problem</Text>
+          <Text style={styles.heading}>{t('consultationDetail.problem')}</Text>
           <Text style={styles.body}>{consultation.problem_description}</Text>
         </Card>
       ) : null}
 
       {report ? (
         <Card>
-          <Text style={styles.heading}>AI report</Text>
+          <Text style={styles.heading}>{t('consultationDetail.aiReport')}</Text>
           <Text style={styles.body}>
             {report.is_healthy
-              ? `${report.crop}: healthy`
-              : `${report.crop}: ${report.disease}`}
+              ? t('consultationDetail.healthy', { crop: report.crop })
+              : t('consultationDetail.disease', { crop: report.crop, disease: report.disease })}
           </Text>
           <Text style={styles.meta}>
             {report.confidence_band === 'confident'
-              ? 'Confident result'
-              : 'Low-confidence result'}
+              ? t('consultationDetail.confident')
+              : t('consultationDetail.lowConfidence')}
           </Text>
           <Text style={styles.meta}>{report.disclaimer}</Text>
         </Card>
@@ -177,14 +166,14 @@ export function ConsultationModerationDetailScreen({
       {canModerate ? (
         <View style={styles.actions}>
           <Button
-            label="Close"
+            label={t('consultationDetail.closeButton')}
             icon={CircleCheck}
             variant="secondary"
             disabled={moderate.isPending}
             onPress={() => open('close')}
           />
           <Button
-            label="Cancel"
+            label={t('consultationDetail.cancelButton')}
             icon={Ban}
             variant="danger"
             loading={moderate.isPending}
@@ -196,12 +185,12 @@ export function ConsultationModerationDetailScreen({
       <Sheet
         visible={action !== null}
         onClose={() => setAction(null)}
-        title={action ? ACTION_COPY[action].title : undefined}
+        title={action ? t(`consultationDetail.${action}.title`) : undefined}
       >
         <View style={styles.sheet}>
           <TextField
-            label="Reason"
-            helper="The farmer and the expert read this on the consultation."
+            label={t('consultationDetail.reason')}
+            helper={t('consultationDetail.reasonHelper')}
             value={reason}
             onChangeText={text => {
               setReason(text);
@@ -212,7 +201,7 @@ export function ConsultationModerationDetailScreen({
           />
           {action ? (
             <Button
-              label={ACTION_COPY[action].button}
+              label={t(`consultationDetail.${action}.button`)}
               icon={action === 'cancel' ? Ban : CircleCheck}
               variant={action === 'cancel' ? 'danger' : 'primary'}
               onPress={confirm}

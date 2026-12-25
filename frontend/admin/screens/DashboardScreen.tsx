@@ -13,7 +13,9 @@ import type { AdminScreenProps, AdminTabParamList } from '../../navigation/stack
 import { useTheme, type Theme } from '../../theme';
 import { useAdminQueues, usePlatformStats } from '../hooks/admin';
 import { useNameTitle } from '../../hooks/useNameTitle';
+import { useAdminText } from '../i18n/translations';
 
+// Western digits in either language (docs/plan-localization.md §4).
 const figure = new Intl.NumberFormat('en-PK');
 
 /** "4", or "—" while the number is not known: a zero would say nothing is waiting. */
@@ -27,6 +29,7 @@ export function AdminDashboardScreen({ navigation }: AdminScreenProps<'Dashboard
   useNameTitle();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
   const tabs = navigation.getParent<BottomTabNavigationProp<AdminTabParamList>>();
   const stats = usePlatformStats();
   // What waits for the admin (SRDS §14), counted by the server (/admin/queues), so a queue past one page is counted whole.
@@ -49,62 +52,69 @@ export function AdminDashboardScreen({ navigation }: AdminScreenProps<'Dashboard
   const q = queues.data;
   const applications = q ? q.pending_dealer_applications + q.pending_expert_applications : undefined;
 
-  // Renders one 'needs attention' row with its count and target screen.
-  const needsRow = (title: string, value: number | undefined, waiting: string, icon: typeof BadgeCheck, onPress: () => void) => (
+  // Renders one 'needs attention' row with its count and target screen; `row` is its key under dashboard.needs.
+  const needsRow = (row: string, value: number | undefined, icon: typeof BadgeCheck, onPress: () => void) => {
+    const title = t(`dashboard.needs.${row}.title`);
+    const label =
+      value === undefined
+        ? t('dashboard.notAvailable', { title })
+        : t(`dashboard.needs.${row}.${value === 0 ? 'none' : 'some'}`, { title, n: count(value) });
+    return (
     <ListRow
-      key={title}
+      key={row}
       title={title}
       leading={<ListRowIcon icon={icon} />}
       trailing={<Text style={styles.figure}>{count(value)}</Text>}
       onPress={onPress}
-      accessibilityLabel={`${title}: ${value === undefined ? 'not available' : value === 0 ? `none ${waiting}` : `${count(value)} ${waiting}`}`}
+      accessibilityLabel={label}
     />
-  );
+    );
+  };
 
   return (
     <ScreenScaffold onRefresh={refetchAll} refreshing={stats.isRefetching || queues.isRefetching}>
 
       <View>
         <Text style={styles.heading} accessibilityRole="header">
-          Needs you
+          {t('dashboard.needsYou')}
         </Text>
         <ListGroup>
-          {needsRow('Applications waiting', applications, 'waiting', BadgeCheck, () =>
+          {needsRow('applications', applications, BadgeCheck, () =>
             navigateInTab(tabs, ADMIN_TABS.Approvals, ADMIN_HOME_ROUTES.Approvals),
           )}
-          {needsRow('Open reports', q?.open_reports, 'open', Flag, () =>
+          {needsRow('reports', q?.open_reports, Flag, () =>
             navigateInTab(tabs, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Reports),
           )}
-          {needsRow('Disputed orders', q?.disputed_orders, 'disputed', Scale, () =>
+          {needsRow('disputes', q?.disputed_orders, Scale, () =>
             navigateInTab(tabs, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Orders, { status: 'disputed' }),
           )}
-          {needsRow('Consultations left open', q?.stale_consultations, 'left open', Stethoscope, () =>
+          {needsRow('consultations', q?.stale_consultations, Stethoscope, () =>
             navigateInTab(tabs, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ConsultationModeration, { stale: true }),
           )}
         </ListGroup>
       </View>
 
-      <QueryState query={stats} failureTitle="Couldn't load the platform figures">
+      <QueryState query={stats} failureTitle={t('dashboard.failed')}>
         {stats.data ? (
           <>
             <View>
               <Text style={styles.heading} accessibilityRole="header">
-                Platform
+                {t('dashboard.platform')}
               </Text>
               <View style={styles.tiles}>
                 <StatTile
-                  label="Users"
+                  label={t('dashboard.users')}
                   value={stats.data.totalUsers}
                   onPress={() => navigateInTab(tabs, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.UserManagement)}
                 />
                 <StatTile
-                  label="Listings"
+                  label={t('dashboard.listings')}
                   value={stats.data.totalListings}
                   accent={theme.colors.module.marketplace}
                   onPress={() => navigateInTab(tabs, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ListingModeration)}
                 />
                 <StatTile
-                  label="Orders"
+                  label={t('dashboard.orders')}
                   value={stats.data.totalOrders}
                   accent={theme.colors.module.orders}
                   onPress={() => navigateInTab(tabs, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Orders)}
@@ -114,7 +124,7 @@ export function AdminDashboardScreen({ navigation }: AdminScreenProps<'Dashboard
 
             <View>
               <Text style={styles.heading} accessibilityRole="header">
-                Users by role
+                {t('dashboard.usersByRole')}
               </Text>
               <View style={styles.tiles}>
                 {/* D20: every figure on the Overview opens what it counts; a role's tile opens Users filtered to it. */}

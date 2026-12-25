@@ -17,18 +17,13 @@ import { FormErrorSummary } from '../components/FormErrorSummary';
 import { useTheme, type Theme } from '../../../theme';
 import { mapPasswordFlowErrorMessage } from './mapAuthError';
 import type { AuthScreenProps } from '../../../navigation/stacks/AuthNavigator';
+import { type AuthText, useAuthText } from '../i18n/translations';
 
 // SRDS §5–§7, §10: who is asked for what. A farmer and a buyer give their location here (a farmer their village too); a
 // dealer's business location and an expert's professional details come in their application, after the email code.
-const TITLES: Record<RegistrableRole, string> = {
-  farmer: 'Create a farmer account',
-  buyer: 'Create a buyer account',
-  dealer: 'Create a dealer account',
-  expert: 'Create an expert account',
-};
 
-// Builds the form rules for the role; farmers and buyers must give a location.
-function makeRegisterSchema(role: RegistrableRole) {
+// Builds the form rules for the role; farmers and buyers must give a location. Built at render time from `t` (D21).
+function makeRegisterSchema(role: RegistrableRole, t: AuthText) {
   const located = role === 'farmer' || role === 'buyer';
   const place = (message: string) => (located ? z.string().trim().min(2, message) : z.string().trim());
   return z.object({
@@ -37,12 +32,12 @@ function makeRegisterSchema(role: RegistrableRole) {
     phone: z
       .string()
       .trim()
-      .refine(isValidE164, 'Enter a phone number like 0300 1234567'),
+      .refine(isValidE164, t('register.phoneInvalid')),
     password: newPasswordSchema,
-    province: place('Choose your province'),
-    city: place('Enter your city'),
-    street: place('Enter your address'),
-    village: role === 'farmer' ? z.string().trim().min(2, 'Enter your village') : z.string().trim(),
+    province: place(t('register.provinceRequired')),
+    city: place(t('register.cityRequired')),
+    street: place(t('register.addressRequired')),
+    village: role === 'farmer' ? z.string().trim().min(2, t('register.villageRequired')) : z.string().trim(),
   });
 }
 
@@ -53,9 +48,10 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
   const { role } = route.params;
   const located = role === 'farmer' || role === 'buyer';
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { mutateAsync: signUp } = useSignUp();
-  const registerSchema = useMemo(() => makeRegisterSchema(role), [role]);
+  const registerSchema = useMemo(() => makeRegisterSchema(role, t), [role, t]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     control,
@@ -95,14 +91,14 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
         navigation.navigate(AUTH_ROUTES.VerifyOtp, { purpose: 'signup', email });
       }
     } catch (error) {
-      setSubmitError(mapPasswordFlowErrorMessage(error, 'Could not create the account. Try again.'));
+      setSubmitError(mapPasswordFlowErrorMessage(error, t('register.createFailed')));
     }
   };
 
   return (
-    <AuthScreen title={TITLES[role]} onBack={navigation.goBack}>
+    <AuthScreen title={t(`register.title.${role}`)} onBack={navigation.goBack}>
       <Button
-        label="Choose a different account type"
+        label={t('register.changeType')}
         variant="quiet"
         fullWidth={false}
         onPress={() => navigation.navigate(AUTH_ROUTES.CreateAccount)}
@@ -116,8 +112,8 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Full name"
-              helper="Letters only, with one space between names"
+              label={t('register.fullName')}
+              helper={t('register.fullNameHelper')}
               autoComplete="name"
               textContentType="name"
               returnKeyType="next"
@@ -136,8 +132,8 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Email"
-              helper="A 6-digit code is emailed here to confirm your account"
+              label={t('common.email')}
+              helper={t('register.emailHelper')}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
@@ -161,7 +157,7 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
           render={({ field: { ref, onChange, onBlur, value } }) => (
             <TextField
               ref={ref}
-              label="Password"
+              label={t('common.password')}
               helper={PASSWORD_HELPER}
               secureTextEntry
               autoCapitalize="none"
@@ -200,7 +196,7 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
                 render={({ field: { ref, onChange, onBlur, value } }) => (
                   <TextField
                     ref={ref}
-                    label="Village"
+                    label={t('register.village')}
                     returnKeyType="next"
                     onSubmitEditing={() => setFocus('street')}
                     value={value}
@@ -217,7 +213,7 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
               render={({ field: { ref, onChange, onBlur, value } }) => (
                 <TextField
                   ref={ref}
-                  label="Address"
+                  label={t('register.address')}
                   autoComplete="street-address"
                   textContentType="fullStreetAddress"
                   value={value}
@@ -233,18 +229,18 @@ export function RegisterScreen({ navigation, route }: AuthScreenProps<'Register'
 
       {reviewed ? (
         <Banner tone="info">
-          {`After the email code you send your ${role === 'dealer' ? 'business' : 'professional'} details and documents. An administrator reviews them before the account can be used.`}
+          {t(role === 'dealer' ? 'register.reviewNote.dealer' : 'register.reviewNote.expert')}
         </Banner>
       ) : null}
 
       <FormErrorSummary errors={errors} submitted={submitCount > 0} />
       {submitError ? <Banner tone="danger" title={submitError} /> : null}
 
-      <Button label="Create account" size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
+      <Button label={t('common.createAccount')} size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Already have an account?</Text>
-        <Button label="Log in" variant="quiet" fullWidth={false} onPress={() => navigation.navigate(AUTH_ROUTES.Login)} />
+        <Text style={styles.footerText}>{t('common.alreadyHaveAccount')}</Text>
+        <Button label={t('common.logIn')} variant="quiet" fullWidth={false} onPress={() => navigation.navigate(AUTH_ROUTES.Login)} />
       </View>
     </AuthScreen>
   );

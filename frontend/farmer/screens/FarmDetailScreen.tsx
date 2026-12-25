@@ -13,16 +13,15 @@ import {
   useSnackbar,
 } from '../../common/components';
 import { HOME_ROUTES } from '../../common/constants/routes';
+import { placeLabel } from '../../common/constants/locations';
 import { useUnits } from '../../common/reference-data';
 import type { HomeScreenProps } from '../../navigation/stacks/HomeNavigator';
 import { type Theme, useTheme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { FarmForm, farmInputFromValues, farmToFormValues, type FarmFormValues } from '../components/FarmForm';
-import { cropMeta, formatArea } from '../constants/forms';
+import { cropLabel, cropMeta, formatArea } from '../constants/forms';
 import { useDeleteFarm, useFarm, useFarmCrops, useUpdateFarm } from '../hooks/farmer';
-
-// "1 crop" or "3 crops".
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import { useFarmerText } from '../i18n/translations';
 
 /** One farm (FA-21): where it is, how big, and the crops growing on it, with the next step ("Add crop") in reach. Editing
  * the farm is a second mode of this screen, so a tap on a farm no longer drops a person into a form. */
@@ -30,6 +29,7 @@ export function FarmDetailScreen({ route, navigation }: HomeScreenProps<'FarmDet
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { farmId } = route.params;
+  const t = useFarmerText();
   const snackbar = useSnackbar();
   const { data: units = [] } = useUnits();
   const farmQuery = useFarm(farmId);
@@ -53,17 +53,17 @@ export function FarmDetailScreen({ route, navigation }: HomeScreenProps<'FarmDet
     try {
       await updateFarm.mutateAsync(farmInputFromValues(values));
     } catch (err) {
-      snackbar.show(`Couldn't save the farm. ${errorMessage(err)}`);
+      snackbar.show(t('farmDetail.saveFailed', { reason: errorMessage(err) }));
       return;
     }
-    snackbar.show('Farm updated');
+    snackbar.show(t('farmDetail.updated'));
     setEditing(false);
   };
 
   // Deletes the farm after the farmer confirms, then goes back.
   const onDelete = async () => {
     await removeFarm.mutateAsync(farmId);
-    snackbar.show('Farm deleted');
+    snackbar.show(t('farmDetail.deleted'));
     navigation.goBack();
   };
 
@@ -72,27 +72,27 @@ export function FarmDetailScreen({ route, navigation }: HomeScreenProps<'FarmDet
       <>
         <FarmForm
           initial={farmToFormValues(farm)}
-          submitLabel="Save changes"
+          submitLabel={t('form.saveChanges')}
           submitting={updateFarm.isPending}
           onSubmit={onSave}
           extra={
             <View style={styles.editActions}>
-              <Button label="Cancel" variant="quiet" onPress={() => setEditing(false)} />
-              <Button label="Delete this farm" variant="dangerQuiet" onPress={() => setConfirmingDelete(true)} />
+              <Button label={t('farmDetail.cancel')} variant="quiet" onPress={() => setEditing(false)} />
+              <Button label={t('farmDetail.delete')} variant="dangerQuiet" onPress={() => setConfirmingDelete(true)} />
             </View>
           }
         />
         <ConfirmSheet
           visible={confirmingDelete}
           onClose={() => setConfirmingDelete(false)}
-          title={`Delete ${farm.name}?`}
+          title={t('farmDetail.deleteTitle', { name: farm.name })}
           message={
             crops && crops.length > 0
-              ? `Its ${plural(crops.length, 'recorded crop', 'recorded crops')} are removed too. This cannot be undone.`
-              : 'This cannot be undone.'
+              ? t('farmDetail.deleteWithCrops', { count: crops.length })
+              : t('farmDetail.deleteNoCrops')
           }
-          confirmLabel="Delete farm"
-          keepLabel="Keep the farm"
+          confirmLabel={t('farmDetail.deleteConfirm')}
+          keepLabel={t('farmDetail.keep')}
           destructive
           onConfirm={onDelete}
         />
@@ -100,39 +100,40 @@ export function FarmDetailScreen({ route, navigation }: HomeScreenProps<'FarmDet
     );
   }
 
-  const place = [farm?.location?.city, farm?.location?.province].filter(Boolean).join(', ');
-  const area = farm ? formatArea(farm.area, farm.land_unit, units) : null;
+  // The typed city as typed, the province in the language shown (D21).
+  const place = placeLabel({ city: farm?.location?.city, province: farm?.location?.province });
+  const area = farm ? formatArea(farm.area, farm.land_unit, units, t) : null;
 
   return (
     <ScreenScaffold onRefresh={reload} refreshing={farmQuery.isRefetching && !farmQuery.isPending}>
-      <QueryState query={farmQuery} failureTitle="Couldn't load this farm">
+      <QueryState query={farmQuery} failureTitle={t('farmDetail.loadFailed')}>
         {farm ? (
           <>
             <Card>
               <Text style={styles.farmName} accessibilityRole="header">
                 {farm.name}
               </Text>
-              <Text style={styles.fact}>{place || 'Place not set'}</Text>
-              <Text style={styles.fact}>{area ? `${area} of land` : 'Area not set'}</Text>
+              <Text style={styles.fact}>{place || t('farmDetail.placeNotSet')}</Text>
+              <Text style={styles.fact}>{area ? t('farmDetail.areaOfLand', { area }) : t('farmDetail.areaNotSet')}</Text>
               {farm.notes ? <Text style={styles.notes}>{farm.notes}</Text> : null}
             </Card>
-            <Button label="Edit farm" variant="secondary" icon={Pencil} onPress={() => setEditing(true)} />
+            <Button label={t('farmDetail.edit')} variant="secondary" icon={Pencil} onPress={() => setEditing(true)} />
           </>
         ) : null}
       </QueryState>
 
       {farm ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Crops on this farm</Text>
+          <Text style={styles.sectionTitle}>{t('farmDetail.cropsTitle')}</Text>
           <QueryState
             query={cropsQuery}
-            failureTitle="Couldn't load the crops"
+            failureTitle={t('crops.loadFailed')}
             isEmpty={crops?.length === 0}
             empty={{
               icon: Sprout,
-              title: 'No crops recorded',
-              description: 'Add what is growing on this farm.',
-              actionLabel: 'Add crop',
+              title: t('crops.emptyTitle'),
+              description: t('crops.emptyDescription'),
+              actionLabel: t('crops.add'),
               onAction: addCrop,
             }}
           >
@@ -140,10 +141,10 @@ export function FarmDetailScreen({ route, navigation }: HomeScreenProps<'FarmDet
               <>
                 <ListGroup>
                   {crops.map(crop => (
-                    <ListRow key={crop.id} title={crop.crop?.name ?? 'Crop not chosen'} meta={cropMeta(crop)} onPress={() => openCrop(crop.id)} />
+                    <ListRow key={crop.id} title={crop.crop ? cropLabel(crop.crop.name) : t('crops.noCrop')} meta={cropMeta(crop, t)} onPress={() => openCrop(crop.id)} />
                   ))}
                 </ListGroup>
-                <Button label="Add crop" variant="secondary" icon={Plus} onPress={addCrop} />
+                <Button label={t('crops.add')} variant="secondary" icon={Plus} onPress={addCrop} />
               </>
             ) : null}
           </QueryState>

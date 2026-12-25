@@ -188,6 +188,26 @@ describe('OrderDetailScreen', () => {
       expect(screen.getByRole('button', { name: 'Cancel order' })).toBeTruthy();
     });
 
+    it('takes the buyer back to an unfinished gateway payment with "Pay now"', async () => {
+      signIn('buyer-1', 'buyer');
+      mockFetchOrderById.mockResolvedValue(order());
+      mockFetchPaymentByOrderId.mockResolvedValue(payment({ method: 'easypaisa', provider: 'sandbox', status: 'pending' }));
+      await renderWithQuery(<OrderDetailScreen />);
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Pay now' }));
+      expect(mockNavigate).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentGateway, { paymentId: 'payment-1' });
+    });
+
+    it('offers "Choose how to pay" again after a payment failed', async () => {
+      signIn('buyer-1', 'buyer');
+      mockFetchOrderById.mockResolvedValue(order());
+      mockFetchPaymentByOrderId.mockResolvedValue(payment({ method: 'card', provider: 'sandbox', status: 'failed' }));
+      await renderWithQuery(<OrderDetailScreen />);
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Choose how to pay' }));
+      expect(mockNavigate).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentMethod, { orderId: 'order-1' });
+    });
+
     it('shows the chosen method and its status, and no second way to pay, once a payment exists', async () => {
       signIn('buyer-1', 'buyer');
       mockFetchOrderById.mockResolvedValue(order({ status: 'confirmed' }));
@@ -395,6 +415,30 @@ describe('OrderDetailScreen', () => {
       expect(await screen.findByText('That did not go through')).toBeTruthy();
       expect(screen.getByText('Order already updated')).toBeTruthy();
       expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('does not offer the seller to record a gateway payment, and waits for it before accepting the order', async () => {
+      signIn('seller-1', 'farmer');
+      mockFetchOrderById.mockResolvedValue(order({ status: 'pending' }));
+      mockFetchPaymentByOrderId.mockResolvedValue(payment({ method: 'jazzcash', provider: 'sandbox', status: 'processing' }));
+      await renderWithQuery(<OrderDetailScreen />);
+
+      expect(await screen.findByText('Waiting for payment')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Mark payment as received' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Payment not received' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Confirm order' })).toBeNull();
+      // The seller can still turn the order down.
+      expect(screen.getByRole('button', { name: 'Reject order' })).toBeTruthy();
+    });
+
+    it('offers to accept once the gateway payment has gone through', async () => {
+      signIn('seller-1', 'farmer');
+      mockFetchOrderById.mockResolvedValue(order({ status: 'pending' }));
+      mockFetchPaymentByOrderId.mockResolvedValue(payment({ method: 'card', provider: 'sandbox', status: 'successful' }));
+      await renderWithQuery(<OrderDetailScreen />);
+
+      expect(await screen.findByRole('button', { name: 'Confirm order' })).toBeTruthy();
+      expect(screen.queryByText('Waiting for payment')).toBeNull();
     });
 
     it('marks a pending payment as received only after a sheet that says who paid whom', async () => {

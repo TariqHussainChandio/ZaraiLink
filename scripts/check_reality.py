@@ -13,7 +13,7 @@ Two kinds of rule, both counted per file:
            lower its count, never raise it, and a new file starts at zero. Later phases burn the
            counts down; `--update-baseline` refuses to record an increase.
 
-Optional tool ratchets (`--tools ruff,ruff-format,mypy,knip,eslint`) apply the same "may only go down"
+Optional tool ratchets (`--tools ruff,ruff-format,mypy,knip,eslint,i18n-literals`) apply the same "may only go down"
 rule to the output of the project's linters, so adopting a stricter tool never needs a
 flag-day cleanup.
 
@@ -221,6 +221,14 @@ RULES: tuple[Rule, ...] = (
         "modules meet only at public entry points (docs/plan.md, section 1, rule 4): another frontend module only through its "
         "index.ts, another backend module only through its service.py or schemas.py; shared code uses a module only as "
         "types; a barrel re-exports only its own files; no import cycle runs through a barrel",
+    ),
+    # Computed from the translation files, not a text pattern: see urdu_text_hits().
+    Rule(
+        "urdu-text",
+        "strict",
+        {},
+        "every namespace's ur file holds exactly the en keys, with no empty value and the same {{placeholders}} per "
+        "key, so an Urdu reader never meets English text the translators forgot (plan C, D21)",
     ),
     Rule(
         "empty-handler",
@@ -751,6 +759,89 @@ def module_boundary_hits(files: list[tuple[str, str]]) -> list[tuple[str, int, s
     return _frontend_hits(ts, all_files) + _backend_hits(py)
 
 
+# --------------------------------------------------------------------------- Urdu text (plan C, phase C4)
+# Each module keeps its text in frontend/<module>/i18n/{en,ur}.json and the shared namespace in
+# frontend/config/locales/common.{en,ur}.json (docs/plan-localization.md section 3). i18next falls back to English for a
+# missing Urdu key, so a forgotten key shows English silently; this check makes it a failure instead.
+#
+# Why not i18next-cli (`status`, `lint`): `status` measures completeness against the keys its extractor finds in the
+# source, and our screens reach `t` through per-module wrappers (`useOrdersText()`, `commonText()`, `lazyText()`), so it
+# cannot tell which namespace a key belongs to; the check wanted here is file against file (ur has exactly the en keys),
+# which these JSON files answer directly with no extractor in between.
+
+LOCALE_LANGS = ("en", "ur")
+# i18next reads {{name}}, {{ name }}, {{- name}} and {{name, format}} as the same placeholder `name`.
+PLACEHOLDER = re.compile(r"\{\{-?\s*([^\s,}]+)[^}]*\}\}")
+
+
+def locale_namespaces(root: Path = ROOT) -> dict[str, dict[str, Path]]:
+    """{namespace label: {"en": path, "ur": path}} for every translation file pair the app registers."""
+    found: dict[str, dict[str, Path]] = {}
+    frontend = root / "frontend"
+    if not frontend.is_dir():
+        return found
+    for lang in LOCALE_LANGS:
+        for path in frontend.rglob(f"i18n/{lang}.json"):
+            found.setdefault(path.parent.relative_to(root).as_posix(), {})[lang] = path
+        for path in (frontend / "config" / "locales").glob(f"*.{lang}.json"):
+            label = (path.parent / path.name[: -len(f".{lang}.json")]).relative_to(root).as_posix()
+            found.setdefault(label, {})[lang] = path
+    return found
+
+
+def _flatten(node: object, prefix: str = "") -> dict[str, object]:
+    """Nested keys as dotted paths; plural forms (`count_one`, `count_other`) stay separate keys."""
+    if isinstance(node, dict):
+        out: dict[str, object] = {}
+        for key, value in node.items():
+            out.update(_flatten(value, f"{prefix}{key}." if isinstance(value, dict) else f"{prefix}{key}"))
+        return out
+    return {prefix: node}
+
+
+def _key_line(text: str, dotted: str) -> int:
+    """The line of a key's last segment in a JSON file, for a readable report (1 when it is not there)."""
+    match = re.search(r'"' + re.escape(dotted.rsplit(".", 1)[-1]) + r'"\s*:', text)
+    return text.count("\n", 0, match.start()) + 1 if match else 1
+
+
+def urdu_text_hits(root: Path = ROOT) -> list[tuple[str, int, str]]:
+    hits: list[tuple[str, int, str]] = []
+    for label, files in sorted(locale_namespaces(root).items()):
+        if set(files) != set(LOCALE_LANGS):
+            have = next(iter(files.values()))
+            missing = "ur" if "en" in files else "en"
+            hits.append((have.relative_to(root).as_posix(), 1, f"{label}: no {missing} file next to it"))
+            continue
+        texts = {lang: files[lang].read_text(encoding="utf-8") for lang in LOCALE_LANGS}
+        parsed: dict[str, dict[str, object]] = {}
+        for lang in LOCALE_LANGS:
+            rel = files[lang].relative_to(root).as_posix()
+            try:
+                parsed[lang] = _flatten(json.loads(texts[lang]))
+            except json.JSONDecodeError as exc:
+                hits.append((rel, exc.lineno, f"not valid JSON: {exc.msg}"))
+        if len(parsed) != len(LOCALE_LANGS):
+            continue
+        en, ur = parsed["en"], parsed["ur"]
+        ur_rel = files["ur"].relative_to(root).as_posix()
+        for key in sorted(en.keys() - ur.keys()):
+            hits.append((ur_rel, 1, f"missing key {key!r} (in {files['en'].name})"))
+        for key in sorted(ur.keys() - en.keys()):
+            hits.append((ur_rel, _key_line(texts["ur"], key), f"key {key!r} is not in {files['en'].name}"))
+        for key in sorted(en.keys() & ur.keys()):
+            value, source = ur[key], en[key]
+            line = _key_line(texts["ur"], key)
+            if not isinstance(value, str) or not value.strip():
+                hits.append((ur_rel, line, f"{key!r} has no Urdu text"))
+                continue
+            if isinstance(source, str):
+                want, have = set(PLACEHOLDER.findall(source)), set(PLACEHOLDER.findall(value))
+                if want != have:
+                    hits.append((ur_rel, line, f"{key!r} placeholders {sorted(have)} differ from en {sorted(want)}"))
+    return hits
+
+
 # --------------------------------------------------------------------------- tool ratchets
 
 
@@ -786,6 +877,8 @@ def tool_counts(tool: str) -> Counter:
         counts = knip_counts()
     elif tool == "eslint":
         counts = eslint_counts()
+    elif tool == "i18n-literals":
+        counts = i18n_literal_counts()
     else:
         raise SystemExit(f"unknown tool: {tool}")
     return counts
@@ -809,6 +902,37 @@ def eslint_counts() -> Counter:
         rel = Path(result["filePath"]).resolve().relative_to(ROOT).as_posix()
         for message in result["messages"]:
             counts[f"{message['ruleId'] or 'parse-error'}:{rel}"] += 1
+    return counts
+
+
+I18N_ESLINT_CONFIG = "scripts/eslint-i18n.config.js"
+I18N_LITERAL_RULE = "i18next/no-literal-string"
+
+
+def i18n_literal_counts() -> Counter:
+    """English typed straight into JSX text (eslint-plugin-i18next, plan C phase C4), keyed by rule and file.
+
+    It runs ESLint with the gate's own config, which holds only this rule, so `npm run lint` is unchanged. Today's
+    literals (brand names, the currency prefix) are recorded once; a new one in any file fails.
+    """
+    npx = "npx.cmd" if sys.platform == "win32" else "npx"
+    targets = [t for t in ("frontend", "App.tsx") if (ROOT / t).exists()]
+    proc = subprocess.run(
+        [npx, "--no-install", "eslint", "--config", I18N_ESLINT_CONFIG, "--format", "json", *targets],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if not proc.stdout.strip():
+        raise SystemExit(f"eslint (i18n literals) produced no output: {proc.stderr[:500]}")
+    counts: Counter = Counter()
+    for result in json.loads(proc.stdout):
+        rel = Path(result["filePath"]).resolve().relative_to(ROOT).as_posix()
+        for message in result["messages"]:
+            # Only this rule and files ESLint could not parse count; a parse error would otherwise hide literals.
+            if message.get("ruleId") == I18N_LITERAL_RULE or message.get("fatal"):
+                counts[f"{message.get('ruleId') or 'parse-error'}:{rel}"] += 1
     return counts
 
 
@@ -864,19 +988,22 @@ class Report:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--files", nargs="*", help="only scan these files (pre-commit mode)")
-    ap.add_argument("--tools", default="", help="comma list of tool ratchets: ruff,ruff-format,mypy,knip,eslint")
+    ap.add_argument(
+        "--tools", default="", help="comma list of tool ratchets: ruff,ruff-format,mypy,knip,eslint,i18n-literals"
+    )
     ap.add_argument("--update-baseline", action="store_true", help="record improvements; refuses increases")
     ap.add_argument("--init", action="store_true", help="create the first baseline")
     ap.add_argument(
         "--adopt-new-rules",
         action="store_true",
-        help="with --update-baseline: record the current debt of a ratchet rule that has no baseline yet "
-        "(a rule added to RULES); existing rules and tool ratchets are still refused if they got worse",
+        help="with --update-baseline: record the current debt of a ratchet rule or tool that has no baseline yet "
+        "(a rule added to RULES, a tool added to --tools); existing rules and tools are still refused if they got worse",
     )
     args = ap.parse_args()
 
     baseline = load_baseline()
     new_rules = {r.name for r in RULES if r.kind == "ratchet" and r.name not in baseline["rules"]}
+    wanted: set[str] = set()
     if args.files is not None and args.files:
         wanted = {f.replace("\\", "/") for f in args.files}
         files = [(p, lang) for p, lang in candidate_files() if p in wanted]
@@ -886,6 +1013,12 @@ def main() -> int:
         partial = False
 
     counts, where = scan(files)
+    # The translation files are not source files, so they are read here: on a full scan, and in pre-commit mode when a
+    # staged file is one of them.
+    if not partial or any(path.endswith(".json") and "frontend/" in path for path in wanted):
+        for path, line_no, text in urdu_text_hits():
+            counts["urdu-text"][path] += 1
+            where["urdu-text"].append((path, line_no, text))
     report = Report()
     report.lines.append(f"{'rule':<22}{'kind':<9}{'now':>6}{'baseline':>10}  status")
 
@@ -945,7 +1078,11 @@ def main() -> int:
         current = tool_counts(tool)
         tool_now[tool] = dict(current)
         allowed: dict[str, int] = baseline["tools"].get(tool, {})
-        worse = {k: (v, allowed.get(k, 0)) for k, v in current.items() if v > allowed.get(k, 0)}
+        # A tool with no baseline entry at all records today's findings once, when asked; after that it only falls.
+        adopting_tool = tool not in baseline["tools"] and args.update_baseline and args.adopt_new_rules
+        worse = (
+            {} if adopting_tool else {k: (v, allowed.get(k, 0)) for k, v in current.items() if v > allowed.get(k, 0)}
+        )
         for k, (v, was) in worse.items():
             report.failures.append(f"[{tool}] '{k}': {v} now, {was} allowed")
         report.lines.append(

@@ -1,5 +1,9 @@
 import { buildChatRows, dayLabel, isDelivered } from './chatRows';
+import { i18n } from '../../../config/i18n';
+import '../i18n/translations';
 import type { Message, OutgoingMessage } from '../types/messaging';
+
+const t = i18n.getFixedT('en', 'messaging');
 
 const NOW = new Date('2026-11-08T12:00:00');
 const at = (iso: string) => new Date(iso).toISOString();
@@ -28,10 +32,16 @@ const outgoing = (overrides: Partial<OutgoingMessage> = {}): OutgoingMessage => 
 
 describe('dayLabel', () => {
   it('says Today and Yesterday, then the date', () => {
-    expect(dayLabel(at('2026-11-08T09:00:00'), NOW)).toBe('Today');
-    expect(dayLabel(at('2026-11-07T23:00:00'), NOW)).toBe('Yesterday');
-    expect(dayLabel(at('2026-11-05T09:00:00'), NOW)).toBe('5 Nov');
-    expect(dayLabel(at('2025-11-05T09:00:00'), NOW)).toBe('5 Nov 2025');
+    expect(dayLabel(at('2026-11-08T09:00:00'), t, NOW)).toBe('Today');
+    expect(dayLabel(at('2026-11-07T23:00:00'), t, NOW)).toBe('Yesterday');
+    expect(dayLabel(at('2026-11-05T09:00:00'), t, NOW)).toBe('5 Nov');
+    expect(dayLabel(at('2025-11-05T09:00:00'), t, NOW)).toBe('5 Nov 2025');
+  });
+
+  it('says Today and Yesterday in Urdu (D21)', () => {
+    const ur = i18n.getFixedT('ur', 'messaging');
+    expect(dayLabel(at('2026-11-08T09:00:00'), ur, NOW)).toBe('آج');
+    expect(dayLabel(at('2026-11-07T23:00:00'), ur, NOW)).toBe('کل');
   });
 });
 
@@ -41,6 +51,7 @@ describe('buildChatRows', () => {
       [message('a', '2026-11-05T09:00:00'), message('b', '2026-11-05T10:00:00'), message('c', '2026-11-08T08:00:00')],
       [],
       'buyer-1',
+      t,
       NOW,
     );
     expect(rows.map(row => (row.kind === 'day' ? row.label : row.message.id))).toEqual(['5 Nov', 'a', 'b', 'Today', 'c']);
@@ -51,6 +62,7 @@ describe('buildChatRows', () => {
       [message('a', '2026-11-08T08:00:00')],
       [outgoing({ status: 'failed', images: [{ uri: 'file://leaf.jpg' }] })],
       'buyer-1',
+      t,
       NOW,
     );
     const last = rows[rows.length - 1];
@@ -58,7 +70,7 @@ describe('buildChatRows', () => {
   });
 
   it('shows nothing for an empty conversation', () => {
-    expect(buildChatRows([], [], 'buyer-1', NOW)).toEqual([]);
+    expect(buildChatRows([], [], 'buyer-1', t, NOW)).toEqual([]);
   });
 });
 
@@ -84,7 +96,7 @@ describe('isDelivered', () => {
 
   it('hides a pending bubble once its message has arrived by another route', () => {
     const item = outgoing({ baseline: ['old'], uploaded: [] });
-    const rows = buildChatRows([mine('old'), mine('new')], [item], 'buyer-1', NOW);
+    const rows = buildChatRows([mine('old'), mine('new')], [item], 'buyer-1', t, NOW);
     expect(rows.filter(row => row.kind === 'message')).toHaveLength(2);
   });
 });

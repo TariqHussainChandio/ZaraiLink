@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ConfirmSheet, type ConfirmSheetProps, useSnackbar } from '../../common/components';
 import { errorMessage } from '../../utils/errorMessage';
+import { useAdminText } from '../i18n/translations';
 
 /** One admin act that needs a confirmation (AD-04, BR-15): what it does in words, the reason the audit log keeps where the
  * API takes one, and what to say when it is done. */
@@ -35,6 +36,7 @@ interface Props {
  * act is reversible. */
 export function AdminActionSheet({ action, onClose }: Props) {
   const snackbar = useSnackbar();
+  const t = useAdminText();
   // Kept after `action` goes back to null, so the sheet slides away with its words still in it.
   const [shown, setShown] = useState(action);
   if (action && action !== shown) setShown(action);
@@ -49,10 +51,10 @@ export function AdminActionSheet({ action, onClose }: Props) {
       shown.done,
       undo
         ? {
-            label: 'Undo',
+            label: t('actionSheet.undo'),
             onPress: () => {
               undo().then(
-                () => snackbar.show('Undone'),
+                () => snackbar.show(t('actionSheet.undone')),
                 error => snackbar.show(errorMessage(error)),
               );
             },

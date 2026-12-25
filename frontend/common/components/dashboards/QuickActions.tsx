@@ -46,7 +46,7 @@ export function QuickActions({ actions }: QuickActionsProps) {
               {Icon ? <Icon color={accent.ink} size={theme.size.iconLg} strokeWidth={theme.size.iconStroke} /> : null}
             </View>
             <Text style={styles.tileLabel} numberOfLines={2}>
-              {label}
+              {theme.fitText(label)}
             </Text>
           </Pressable>
         ))}

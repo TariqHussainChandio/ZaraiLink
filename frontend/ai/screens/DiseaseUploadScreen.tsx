@@ -12,11 +12,13 @@ import { errorMessage } from '../../utils/errorMessage';
 import { pickFromLibrary, takePhoto, type PickedPhoto } from '../../utils/photoPicker';
 import { useSupportedCrops } from '../hooks/disease';
 import { navigateToConsultExpert } from './expertHandoff';
+import { cropName, useAiText } from '../i18n/translations';
 
-/** "tomato, potato and maize": the crops the scan checks, in a sentence. */
-function sentenceList(names: string[]): string {
+/** "tomato, potato and maize": the crops the scan checks, in a sentence, joined in the current language. */
+function sentenceList(names: string[], t: ReturnType<typeof useAiText>): string {
   const lower = names.map(name => name.toLowerCase());
-  return lower.length < 2 ? lower.join('') : `${lower.slice(0, -1).join(', ')} and ${lower[lower.length - 1]}`;
+  if (lower.length < 2) return lower.join('');
+  return t('upload.listJoin', { items: lower.slice(0, -1).join(t('upload.listSeparator')), last: lower[lower.length - 1] });
 }
 
 // Registered in the shared `HomeNavigator` (Buyer/Farmer/Dealer's Home stack), but farmer-only
@@ -24,6 +26,7 @@ function sentenceList(names: string[]): string {
 // already says "Check a sick plant", so the body does not repeat it (FA-08).
 // Lets the farmer pick a supported crop and a photo, then starts the check.
 export function DiseaseUploadScreen() {
+  const t = useAiText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<any>();
@@ -37,7 +40,12 @@ export function DiseaseUploadScreen() {
 
   const chosen = supported.find(crop => crop.key === cropKey) ?? null;
   // The shared crops table has a row for a few of the model's crops (tomato, potato, maize); the case links to it when it does.
-  const matchedCropId = chosen ? (crops.find(crop => crop.name.toLowerCase() === chosen.name.toLowerCase())?.id ?? null) : null;
+  // The shared crops come back in the request language (C2), so a row matches on the model's name or on its name in
+  // the language shown.
+  const chosenName = chosen ? cropName(chosen) : null;
+  const matchedCropId = chosen
+    ? (crops.find(crop => [chosen.name.toLowerCase(), chosenName?.toLowerCase()].includes(crop.name.toLowerCase()))?.id ?? null)
+    : null;
 
   // Opens the camera; if nothing comes back, checks whether the camera was refused.
   const onTakePhoto = async () => {
@@ -78,7 +86,7 @@ export function DiseaseUploadScreen() {
       imageType: image.mimeType ?? null,
       cropId: matchedCropId,
       cropKey: chosen.key,
-      cropName: chosen.name,
+      cropName: chosenName,
     });
   };
 
@@ -87,13 +95,13 @@ export function DiseaseUploadScreen() {
       <View style={styles.actions}>
         {image ? (
           <>
-            <Button label="Check this photo" size="lg" onPress={check} disabled={!chosen} />
-            <Button label="Take a different photo" variant="quiet" onPress={() => setImage(null)} />
+            <Button label={t('upload.checkPhoto')} size="lg" onPress={check} disabled={!chosen} />
+            <Button label={t('upload.differentPhoto')} variant="quiet" onPress={() => setImage(null)} />
           </>
         ) : (
           <>
-            <Button label="Take photo" size="lg" icon={Camera} onPress={onTakePhoto} />
-            <Button label="Choose from gallery" variant="secondary" onPress={onChooseFromGallery} />
+            <Button label={t('upload.takePhoto')} size="lg" icon={Camera} onPress={onTakePhoto} />
+            <Button label={t('upload.gallery')} variant="secondary" onPress={onChooseFromGallery} />
           </>
         )}
       </View>
@@ -104,28 +112,28 @@ export function DiseaseUploadScreen() {
     <RoleScopeProvider scope="ai">
       <ScreenScaffold footer={footer}>
         {cropsFailed ? (
-          <Banner tone="warning" title="We couldn't load the crops we can check" actionLabel="Try again" onAction={() => refetch()}>
-            Check your connection. You can still ask an expert about any crop.
+          <Banner tone="warning" title={t('upload.cropsFailedTitle')} actionLabel={t('upload.tryAgain')} onAction={() => refetch()}>
+            {t('upload.cropsFailedBody')}
           </Banner>
         ) : (
-          <Banner tone="advisory" title="A suggestion, not a diagnosis" actionLabel="Other crops: Ask an expert" onAction={askExpert}>
+          <Banner tone="advisory" title={t('upload.suggestionTitle')} actionLabel={t('upload.otherCrops')} onAction={askExpert}>
             {supported.length > 0
-              ? `We can check ${sentenceList(supported.map(crop => crop.name))}. For any other crop, ask an expert.`
-              : 'We can check only some crops. For any other crop, ask an expert.'}
+              ? t('upload.weCanCheck', { crops: sentenceList(supported.map(cropName), t) })
+              : t('upload.weCanCheckSome')}
           </Banner>
         )}
 
         {cameraRefused ? (
-          <Banner tone="warning" title="The camera is turned off" actionLabel="Open settings" onAction={() => Linking.openSettings()}>
-            Allow the camera for ZaraiLink in settings, or choose a photo from your gallery.
+          <Banner tone="warning" title={t('upload.cameraOffTitle')} actionLabel={t('upload.openSettings')} onAction={() => Linking.openSettings()}>
+            {t('upload.cameraOffBody')}
           </Banner>
         ) : null}
 
         <SelectField
-          label="Which crop is it?"
-          placeholder="Choose the crop"
+          label={t('upload.whichCrop')}
+          placeholder={t('upload.chooseCrop')}
           value={cropKey}
-          options={supported.map(crop => ({ id: crop.key, label: crop.name }))}
+          options={supported.map(crop => ({ id: crop.key, label: cropName(crop) }))}
           onSelect={setCropKey}
           loading={loadingCrops}
         />
@@ -137,16 +145,16 @@ export function DiseaseUploadScreen() {
               style={styles.preview}
               accessible
               accessibilityRole="image"
-              accessibilityLabel="Your leaf photo"
+              accessibilityLabel={t('upload.photoLabel')}
               accessibilityIgnoresInvertColors
             />
-            {!chosen ? <Text style={styles.hint}>Choose the crop above to check this photo.</Text> : null}
+            {!chosen ? <Text style={styles.hint}>{t('upload.chooseCropHint')}</Text> : null}
           </View>
         ) : (
           <ListGroup>
-            <ListRow leading={<ListRowIcon icon={Sun} />} title="Daylight" meta="No shadow on the leaf" />
-            <ListRow leading={<ListRowIcon icon={Leaf} />} title="One leaf fills the frame" meta="Get close to the spots" />
-            <ListRow leading={<ListRowIcon icon={Focus} />} title="Hold still" meta="Wait until it is sharp" />
+            <ListRow leading={<ListRowIcon icon={Sun} />} title={t('upload.daylight')} meta={t('upload.daylightMeta')} />
+            <ListRow leading={<ListRowIcon icon={Leaf} />} title={t('upload.fillFrame')} meta={t('upload.fillFrameMeta')} />
+            <ListRow leading={<ListRowIcon icon={Focus} />} title={t('upload.holdStill')} meta={t('upload.holdStillMeta')} />
           </ListGroup>
         )}
       </ScreenScaffold>

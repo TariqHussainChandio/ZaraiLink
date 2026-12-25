@@ -10,6 +10,7 @@ import { errorMessage } from '../../../../utils/errorMessage';
 import { useApplicationDocuments, useAttachDocument, useRemoveDocument, useRequiredDocuments } from '../../hooks/application';
 import type { ApplicationDocument, ApplicationRole } from '../../types/application';
 import { FormSkeleton, StepActions } from './StepParts';
+import { useAuthText } from '../../i18n/translations';
 
 export interface DocumentsStepProps {
   role: ApplicationRole;
@@ -29,6 +30,7 @@ export interface DocumentsStepProps {
  */
 export function DocumentsStep({ role, userId, editable, onDone, onBack }: DocumentsStepProps) {
   const theme = useTheme();
+  const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const required = useRequiredDocuments();
   const documents = useApplicationDocuments(role);
@@ -93,8 +95,8 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
     return (
       <Banner
         tone="danger"
-        title="Couldn't load your documents"
-        actionLabel="Try again"
+        title={t('documents.loadFailed')}
+        actionLabel={t('common.tryAgain')}
         onAction={() => Promise.all([required.refetch(), documents.refetch()])}
       >
         {errorMessage(required.error ?? documents.error)}
@@ -110,13 +112,13 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
     <View style={styles.list}>
       {editable ? (
         <View style={styles.intro}>
-          <Text style={styles.progress}>{`${added} of ${mustHave.length} required documents added`}</Text>
-          <Text style={styles.hint}>Photos or PDF files, up to 10 MB each. Only administrators reviewing your account can see them.</Text>
+          <Text style={styles.progress}>{t('documents.progress', { added, total: mustHave.length })}</Text>
+          <Text style={styles.hint}>{t('documents.hint')}</Text>
         </View>
       ) : null}
       {editable && cameraBlocked ? (
-        <Banner tone="warning" title="The camera is turned off" actionLabel="Open settings" onAction={() => Linking.openSettings()}>
-          Allow the camera for ZaraiLink in the phone settings to take a photo here, or choose a photo or file instead.
+        <Banner tone="warning" title={t('documents.cameraOffTitle')} actionLabel={t('documents.openSettings')} onAction={() => Linking.openSettings()}>
+          {t('documents.cameraOffBody')}
         </Banner>
       ) : null}
       {requirements.map(requirement => {
@@ -146,7 +148,7 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
             ) : null}
             {failure ? (
               <View style={styles.files}>
-                <Banner tone="danger" title="Couldn't add the file">
+                <Banner tone="danger" title={t('documents.addFailed')}>
                   {failure}
                 </Banner>
               </View>
@@ -154,7 +156,7 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
             {editable ? (
               <View style={styles.add}>
                 <Button
-                  label={files.length ? 'Add another file' : 'Add photo or PDF'}
+                  label={files.length ? t('documents.addAnother') : t('documents.addFirst')}
                   icon={Plus}
                   variant="secondary"
                   loading={busyFor === requirement.id}
@@ -167,8 +169,8 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
       })}
       {other.length ? (
         <Card>
-          <Text style={styles.title}>Other files</Text>
-          <Text style={styles.description}>Files you sent that are not tied to a document on the list above.</Text>
+          <Text style={styles.title}>{t('documents.otherTitle')}</Text>
+          <Text style={styles.description}>{t('documents.otherBody')}</Text>
           <View style={styles.files}>
             {other.map(file => (
               <DocumentTile
@@ -183,15 +185,15 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
           </View>
         </Card>
       ) : null}
-      {onDone ? <StepActions onBack={onBack} primaryLabel="Continue to review" onPrimary={onDone} /> : null}
+      {onDone ? <StepActions onBack={onBack} primaryLabel={t('documents.continueToReview')} onPrimary={onDone} /> : null}
 
       <ConfirmSheet
         visible={removing !== null}
         onClose={() => setRemoving(null)}
-        title="Remove this file?"
-        message={`"${removing?.file_name ?? ''}" is taken off your application. Add it again if you change your mind.`}
-        confirmLabel="Remove file"
-        keepLabel="Keep file"
+        title={t('documents.removeTitle')}
+        message={t('documents.removeMessage', { name: removing?.file_name ?? '' })}
+        confirmLabel={t('documents.removeConfirm')}
+        keepLabel={t('documents.keep')}
         destructive
         onConfirm={async () => {
           if (removing) await remove.mutateAsync(removing.id);

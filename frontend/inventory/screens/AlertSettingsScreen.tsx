@@ -7,6 +7,7 @@ import { optionalNumber } from '../components/formValues';
 import { makeScreenStyles } from '../components/screenStyles';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useAlertSettings, useSaveAlertSettings } from '../hooks/inventory';
+import { useInventoryText } from '../i18n/translations';
 import type { INVENTORY_ROUTES, InventoryScreenProps } from '../types/navigation';
 
 interface ToggleProps {
@@ -44,6 +45,7 @@ function Toggle({ label, description, value, onChange }: ToggleProps) {
 /** SRDS §24: the default reorder level for products without their own, and which events notify the dealer. A
  * product's own threshold is set on its edit screen. */
 export function AlertSettingsScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.AlertSettings>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const result = useAlertSettings();
@@ -68,7 +70,7 @@ export function AlertSettingsScreen({ navigation }: InventoryScreenProps<typeof 
   if (!data) {
     return (
       <View style={styles.screen}>
-        <ScreenState query={result} errorTitle="Couldn't load your alert settings" />
+        <ScreenState query={result} errorTitle={t('alertSettings.error')} />
       </View>
     );
   }
@@ -76,9 +78,9 @@ export function AlertSettingsScreen({ navigation }: InventoryScreenProps<typeof 
   // Checks the threshold, saves the settings and shows the result.
   const onSave = async () => {
     setFormError(null);
-    const parsed = optionalNumber.safeParse(threshold);
+    const parsed = optionalNumber(t).safeParse(threshold);
     if (!parsed.success || threshold.trim() === '') {
-      setThresholdError('Enter a number, such as 10');
+      setThresholdError(t('alertSettings.thresholdError'));
       return;
     }
     setThresholdError(undefined);
@@ -88,7 +90,7 @@ export function AlertSettingsScreen({ navigation }: InventoryScreenProps<typeof 
         notify_low_stock: notifyLowStock,
         notify_sync_failure: notifySyncFailure,
       });
-      toast.success('Alert settings saved');
+      toast.success(t('alertSettings.saved'));
       navigation.goBack();
     } catch (err) {
       setFormError(inventoryErrorMessage(err));
@@ -98,34 +100,34 @@ export function AlertSettingsScreen({ navigation }: InventoryScreenProps<typeof 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <TextField
-        label="Default reorder threshold"
+        label={t('alertSettings.threshold')}
         numeric
         keyboardType="decimal-pad"
         value={threshold}
         onChangeText={setThreshold}
-        helper="Used for products that have no threshold of their own."
+        helper={t('alertSettings.thresholdHelp')}
         error={thresholdError}
       />
       <Card style={styles.actions}>
         <Toggle
-          label="Low stock"
-          description="Notify me when a product reaches its reorder level or runs out."
+          label={t('alertSettings.lowStock')}
+          description={t('alertSettings.lowStockHelp')}
           value={notifyLowStock}
           onChange={setNotifyLowStock}
         />
         <Toggle
-          label="Marketplace sync failures"
-          description="Notify me when a dispatched order could not be taken from my stock."
+          label={t('alertSettings.syncFailures')}
+          description={t('alertSettings.syncFailuresHelp')}
           value={notifySyncFailure}
           onChange={setNotifySyncFailure}
         />
       </Card>
       {formError ? (
-        <Banner tone="danger" title="Not saved">
+        <Banner tone="danger" title={t('shared.notSaved')}>
           {formError}
         </Banner>
       ) : null}
-      <Button label="Save settings" loading={save.isPending} onPress={onSave} />
+      <Button label={t('alertSettings.save')} loading={save.isPending} onPress={onSave} />
     </ScrollView>
   );
 }

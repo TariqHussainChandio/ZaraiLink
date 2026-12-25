@@ -11,7 +11,7 @@ jest.mock('../services/adminService', () => ({
 }));
 
 const rows = [
-  { id: 'd1', role: 'dealer', code: 'business_licence', label: 'Business licence', description: 'Your trade licence.', is_required: true, active: true, sort_order: 20 },
+  { id: 'd1', role: 'dealer', code: 'business_licence', label: 'Business licence', description: 'Your trade licence.', label_ur: 'کاروباری لائسنس', description_ur: null, is_required: true, active: true, sort_order: 20 },
   { id: 'd2', role: 'dealer', code: 'old', label: 'Old certificate', description: null, is_required: true, active: false, sort_order: 30 },
   { id: 'e1', role: 'expert', code: 'degree', label: 'Degree certificate', description: null, is_required: true, active: true, sort_order: 10 },
 ];
@@ -57,6 +57,8 @@ describe('RequiredDocumentsScreen (SRDS §7: configurable)', () => {
         code: 'tax_ntn_certificate',
         label: 'Tax (NTN) certificate',
         description: null,
+        label_ur: null,
+        description_ur: null,
         is_required: false,
         sort_order: 40,
       }),
@@ -94,7 +96,50 @@ describe('RequiredDocumentsScreen (SRDS §7: configurable)', () => {
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Trade licence');
     await fireEvent.press(screen.getByRole('button', { name: 'Save document' }));
     await waitFor(() =>
-      expect(updateRequiredDocument).toHaveBeenCalledWith('d1', { label: 'Trade licence', description: 'Your trade licence.', is_required: true }),
+      expect(updateRequiredDocument).toHaveBeenCalledWith('d1', {
+        label: 'Trade licence',
+        description: 'Your trade licence.',
+        label_ur: 'کاروباری لائسنس',
+        description_ur: null,
+        is_required: true,
+      }),
     );
+  });
+
+  it('edits the Urdu name and description beside the English, filled from the raw Urdu (D21)', async () => {
+    await renderWithQuery(<RequiredDocumentsScreen />);
+    // The Urdu name shows under the English one; an untranslated entry says so.
+    expect(await screen.findByText('کاروباری لائسنس · Your trade licence.')).toBeTruthy();
+    expect(screen.getAllByText('No Urdu name yet').length).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByText('Business licence'));
+    await fireEvent.press(await screen.findByText('Edit document'));
+    expect(screen.getByLabelText('Name').props.value).toBe('Business licence');
+    expect(screen.getByLabelText('Name in Urdu').props.value).toBe('کاروباری لائسنس');
+    await fireEvent.changeText(screen.getByLabelText('What to send, in Urdu'), ' آپ کا تجارتی لائسنس۔ ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save document' }));
+    await waitFor(() =>
+      expect(updateRequiredDocument).toHaveBeenCalledWith('d1', {
+        label: 'Business licence',
+        description: 'Your trade licence.',
+        label_ur: 'کاروباری لائسنس',
+        description_ur: 'آپ کا تجارتی لائسنس۔',
+        is_required: true,
+      }),
+    );
+  });
+
+  it('refuses a one-letter Urdu name before calling the server, and clears an emptied one with null', async () => {
+    await renderWithQuery(<RequiredDocumentsScreen />);
+    await fireEvent.press(await screen.findByText('Business licence'));
+    await fireEvent.press(await screen.findByText('Edit document'));
+    await fireEvent.changeText(screen.getByLabelText('Name in Urdu'), 'ک');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save document' }));
+    expect(screen.getByText('Use at least 2 letters, or leave it empty')).toBeTruthy();
+    expect(updateRequiredDocument).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Name in Urdu'), '');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save document' }));
+    await waitFor(() => expect(updateRequiredDocument).toHaveBeenCalledWith('d1', expect.objectContaining({ label_ur: null })));
   });
 });

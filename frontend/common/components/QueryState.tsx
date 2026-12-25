@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
+import { useCommonText } from '../../config/commonText';
 import { Banner } from './Banner';
 import { EmptyState } from './EmptyState';
 import { ListGroup } from './ListRow';
@@ -41,9 +42,10 @@ const SKELETON_CARDS = 4;
  * the screen's own skeleton while loading; a danger Banner with the reason and "Try again" when it failed; the empty state
  * when there is nothing; and the content. With no data and the phone offline (the request is paused) it says "Waiting for
  * connection" instead of spinning forever. A refresh that failed while old data is on screen shows the Banner above it. */
-export function QueryState({ query, isEmpty = false, empty, skeleton = 'list', failureTitle = "Couldn't load this", children }: QueryStateProps) {
+export function QueryState({ query, isEmpty = false, empty, skeleton = 'list', failureTitle, children }: QueryStateProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   const hasData = query.data !== undefined;
   // Fetches the query again.
   const retry = () => {
@@ -51,7 +53,7 @@ export function QueryState({ query, isEmpty = false, empty, skeleton = 'list', f
   };
 
   const failure = query.isError ? (
-    <Banner tone="danger" title={failureTitle} actionLabel="Try again" onAction={retry}>
+    <Banner tone="danger" title={failureTitle ?? t('screenState.errorTitle')} actionLabel={t('button.tryAgain')} onAction={retry}>
       {errorMessage(query.error)}
     </Banner>
   ) : null;
@@ -59,7 +61,7 @@ export function QueryState({ query, isEmpty = false, empty, skeleton = 'list', f
   if (query.isPending && !hasData) {
     if (query.fetchStatus === 'paused') {
       return (
-        <EmptyState icon={WifiOff} title="Waiting for connection" description="This loads by itself as soon as you are back online." />
+        <EmptyState icon={WifiOff} title={t('queryState.waitingTitle')} description={t('queryState.waitingDescription')} />
       );
     }
     return skeleton === 'cards' ? (

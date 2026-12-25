@@ -8,7 +8,8 @@ export function formatAmount(amount: number): string {
   return RUPEES.format(amount);
 }
 
-// Formats an amount as rupees, like "Rs 12,450".
+/** Formats an amount as rupees, like "Rs 12,450". A no-break space joins "Rs" to the amount, so a wrapping line never
+ * leaves "Rs" behind on its own: in an Urdu button the amount fell to the next line without it (D21 walk). */
 export function formatRs(amount: number): string {
-  return `Rs ${formatAmount(amount)}`;
+  return `Rs ${formatAmount(amount)}`;
 }

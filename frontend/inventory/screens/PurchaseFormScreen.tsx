@@ -40,6 +40,7 @@ import {
   useSuppliers,
 } from '../hooks/inventory';
 import { useSelectedLocation } from '../hooks/location';
+import { type InventoryText, useInventoryText } from '../i18n/translations';
 import {
   INVENTORY_ROUTES,
   type InventoryScreenProps,
@@ -48,23 +49,24 @@ import {
 // Picker value that means no supplier.
 const NO_SUPPLIER = 'none';
 
-// Validation rules for one purchase line.
-const lineSchema = z.object({
-  productId: z.string().min(1, 'Choose a product'),
-  locationId: z.string().min(1, 'Choose where it goes'),
-  quantity: positiveNumber,
-  unitCost: optionalNumber,
-});
+// Validation rules for the purchase form and each of its lines, built from the translate function so the messages are in
+// the language shown (D21).
+function makeSchema(t: InventoryText) {
+  const lineSchema = z.object({
+    productId: z.string().min(1, t('purchaseForm.chooseProduct')),
+    locationId: z.string().min(1, t('purchaseForm.chooseDestination')),
+    quantity: positiveNumber(t),
+    unitCost: optionalNumber(t),
+  });
+  return z.object({
+    supplierId: z.string(),
+    reference: cappedText(t, TEXT_LIMITS.reference),
+    notes: cappedText(t, TEXT_LIMITS.text),
+    lines: z.array(lineSchema).min(1, t('purchaseForm.atLeastOneLine')),
+  });
+}
 
-// Validation rules for the whole purchase form.
-const schema = z.object({
-  supplierId: z.string(),
-  reference: cappedText(TEXT_LIMITS.reference),
-  notes: cappedText(TEXT_LIMITS.text),
-  lines: z.array(lineSchema).min(1, 'Add at least one line'),
-});
-
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
 /** A new purchase saved as a draft, or an edit of a draft: nothing reaches stock until it is received
  * (receive_purchase, one transaction). Saving an edit replaces every line (replace_purchase_items). */
@@ -72,6 +74,7 @@ export function PurchaseFormScreen({
   route,
   navigation,
 }: InventoryScreenProps<typeof INVENTORY_ROUTES.PurchaseForm>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const purchaseId = route.params?.purchaseId;
@@ -84,6 +87,7 @@ export function PurchaseFormScreen({
   const { key, renew } = useEntryKey();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
+  const schema = useMemo(() => makeSchema(t), [t]);
 
   const emptyLine = {
     productId: '',
@@ -140,12 +144,12 @@ export function PurchaseFormScreen({
   // Supplier choices for the picker.
   const supplierOptions = useMemo(
     () => [
-      { id: NO_SUPPLIER, label: 'No supplier' },
+      { id: NO_SUPPLIER, label: t('purchaseForm.noSupplier') },
       ...(suppliers.data ?? [])
         .filter(item => item.is_active)
         .map(item => ({ id: item.id, label: item.name })),
     ],
-    [suppliers.data],
+    [suppliers.data, t],
   );
   // Product choices for each line.
   const productOptions = useMemo(
@@ -178,13 +182,13 @@ export function PurchaseFormScreen({
     try {
       if (purchaseId) {
         await save.mutateAsync({ id: purchaseId, input });
-        toast.success('Purchase saved');
+        toast.success(t('purchaseForm.saved'));
         navigation.goBack();
       } else {
         // Dated by the phone's own day: the server's default is the UTC day, a day early before 05:00 in Pakistan.
         const created = await save.mutateAsync({ input: { ...input, purchased_on: localIsoDate() }, key });
         renew();
-        toast.success('Purchase saved as a draft');
+        toast.success(t('purchaseForm.savedDraft'));
         navigation.replace(INVENTORY_ROUTES.PurchaseDetail, {
           purchaseId: created.id,
         });
@@ -201,7 +205,7 @@ export function PurchaseFormScreen({
       <View style={styles.screen}>
         <ScreenState
           query={existing}
-          errorTitle="Couldn't load this purchase"
+          errorTitle={t('purchaseForm.error')}
         />
       </View>
     );
@@ -213,13 +217,9 @@ export function PurchaseFormScreen({
       <View style={styles.screen}>
         <EmptyState
           icon={Lock}
-          title={
-            purchase.status === 'received'
-              ? 'This purchase is received'
-              : 'This purchase is cancelled'
-          }
-          description="Only a draft can be edited. Record a new purchase or a stock adjustment instead."
-          actionLabel="Back"
+          title={t(purchase.status === 'received' ? 'purchaseForm.receivedTitle' : 'purchaseForm.cancelledTitle')}
+          description={t('purchaseForm.draftOnly')}
+          actionLabel={t('purchaseForm.back')}
           onAction={() => navigation.goBack()}
         />
       </View>
@@ -237,7 +237,7 @@ export function PurchaseFormScreen({
         name="supplierId"
         render={({ field: { onChange, value } }) => (
           <SelectField
-            label="Supplier"
+            label={t('purchaseForm.supplier')}
             value={value}
             options={supplierOptions}
             onSelect={onChange}
@@ -250,9 +250,9 @@ export function PurchaseFormScreen({
         name="reference"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
-            label="Reference"
+            label={t('purchaseForm.reference')}
             optional
-            helper="The supplier's bill or invoice number."
+            helper={t('purchaseForm.referenceHelp')}
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
@@ -265,7 +265,7 @@ export function PurchaseFormScreen({
         name="notes"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
-            label="Notes"
+            label={t('shared.notes')}
             optional
             value={value}
             onChangeText={onChange}
@@ -276,16 +276,16 @@ export function PurchaseFormScreen({
         )}
       />
 
-      <Section title="Lines">
+      <Section title={t('purchaseForm.lines')}>
         {fields.map((field, index) => (
           <Card key={field.id} style={styles.actions}>
             <View style={styles.row}>
               <Text
                 style={[styles.overline, styles.grow]}
-              >{`Line ${index + 1}`}</Text>
+              >{t('purchaseForm.line', { line: index + 1 })}</Text>
               {fields.length > 1 ? (
                 <Button
-                  label={`Remove line ${index + 1}`}
+                  label={t('purchaseForm.removeLine', { line: index + 1 })}
                   variant="quiet"
                   size="sm"
                   icon={Trash2}
@@ -298,8 +298,8 @@ export function PurchaseFormScreen({
               name={`lines.${index}.productId`}
               render={({ field: { onChange, value } }) => (
                 <SelectField
-                  label="Product"
-                  placeholder="Choose a product"
+                  label={t('purchaseForm.product')}
+                  placeholder={t('purchaseForm.chooseProduct')}
                   value={value || null}
                   options={productOptions}
                   onSelect={onChange}
@@ -313,7 +313,7 @@ export function PurchaseFormScreen({
               name={`lines.${index}.locationId`}
               render={({ field: { onChange, value } }) => (
                 <SelectField
-                  label="Receive into"
+                  label={t('purchaseForm.receiveInto')}
                   value={value || null}
                   options={locationOptions}
                   onSelect={onChange}
@@ -327,7 +327,7 @@ export function PurchaseFormScreen({
               name={`lines.${index}.quantity`}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Quantity"
+                  label={t('purchaseForm.quantity')}
                   numeric
                   keyboardType="decimal-pad"
                   value={value}
@@ -342,7 +342,7 @@ export function PurchaseFormScreen({
               name={`lines.${index}.unitCost`}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Unit cost"
+                  label={t('purchaseForm.unitCost')}
                   optional
                   prefix="Rs"
                   numeric
@@ -360,7 +360,7 @@ export function PurchaseFormScreen({
           <Text style={styles.caption}>{errors.lines.message}</Text>
         ) : null}
         <Button
-          label="Add line"
+          label={t('purchaseForm.addLine')}
           variant="secondary"
           icon={Plus}
           onPress={() => append(emptyLine)}
@@ -373,7 +373,7 @@ export function PurchaseFormScreen({
         </Banner>
       ) : null}
       <Button
-        label={purchaseId ? 'Save changes' : 'Save draft'}
+        label={t(purchaseId ? 'shared.saveChanges' : 'purchaseForm.saveDraft')}
         loading={save.isPending}
         onPress={handleSubmit(onSubmit)}
       />

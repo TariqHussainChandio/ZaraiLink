@@ -4,6 +4,7 @@ import React from 'react';
 import { ApplicationStatusScreen } from '../../common/auth/screens/ApplicationStatusScreen';
 import { ApplicationWizardScreen } from '../../common/auth/screens/ApplicationWizardScreen';
 import { APPROVAL_ROUTES } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { DeleteAccountScreen } from '../../common/profile/screens/DeleteAccountScreen';
 import { useAuthStore } from '../../state/authStore';
 import { RoleScopeProvider } from '../../theme';
@@ -21,6 +22,7 @@ const ApprovalStack = createNativeStackNavigator<ApprovalStackParamList>();
 // status, the application itself (A3b), and deleting the account. No tabs and no role tools: the API refuses those
 // too (403 account_not_approved), and the database policies refuse them a third time.
 export function ApprovalNavigator() {
+  const t = useCommonText();
   const role = useAuthStore(state => state.role);
   return (
     <RoleScopeProvider scope={role === 'expert' ? 'expert' : 'dealer'}>
@@ -28,17 +30,17 @@ export function ApprovalNavigator() {
         <ApprovalStack.Screen
           name={APPROVAL_ROUTES.ApplicationStatus}
           component={ApplicationStatusScreen}
-          options={{ title: 'Your application' }}
+          options={{ title: t('nav.yourApplication') }}
         />
         <ApprovalStack.Screen
           name={APPROVAL_ROUTES.ApplicationWizard}
           component={ApplicationWizardScreen}
-          options={{ title: role === 'expert' ? 'Expert application' : 'Dealer application' }}
+          options={{ title: role === 'expert' ? t('nav.expertApplication') : t('nav.dealerApplication') }}
         />
         <ApprovalStack.Screen
           name={APPROVAL_ROUTES.DeleteAccount}
           component={DeleteAccountScreen}
-          options={{ title: 'Delete account' }}
+          options={{ title: t('nav.deleteAccount') }}
         />
       </ApprovalStack.Navigator>
     </RoleScopeProvider>

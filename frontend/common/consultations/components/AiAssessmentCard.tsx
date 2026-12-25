@@ -3,14 +3,11 @@ import React, { useMemo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Banner, Card, StatusBadge } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
+import { useConsultationsText } from '../i18n/translations';
 import type { AiCaseSummary } from '../types/consultations';
 
 const PERCENT = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 0 });
 
-const BAND_LABEL = {
-  confident: 'Confident',
-  low: 'Low confidence',
-} as const;
 
 // Props for AiAssessmentCard.
 interface AiAssessmentCardProps {
@@ -22,10 +19,11 @@ interface AiAssessmentCardProps {
 export function AiAssessmentCard({ summary }: AiAssessmentCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useConsultationsText();
   const { report, image_url: imageUrl } = summary;
   const symptoms = report.symptoms ?? [];
   // Worded as the AI's estimate, never a verdict: only the expert's assessment is an answer (BR-13).
-  const finding = report.is_healthy ? 'AI found no sign of disease' : report.disease;
+  const finding = report.is_healthy ? t('aiCard.noDisease') : report.disease;
 
   return (
     <Card style={styles.card} pad="none">
@@ -35,28 +33,28 @@ export function AiAssessmentCard({ summary }: AiAssessmentCardProps) {
           style={styles.photo}
           accessible
           accessibilityRole="image"
-          accessibilityLabel="Photo of the plant the AI assessed"
+          accessibilityLabel={t('aiCard.photoLabel')}
         />
       ) : null}
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <Text style={styles.overline} accessibilityRole="header">
-            AI assessment
+            {t('aiCard.title')}
           </Text>
           <StatusBadge kind="knowledge" status={report.review_status} size="sm" />
         </View>
-        <Text style={styles.disease} accessibilityLabel={`AI finding: ${finding}`}>
+        <Text style={styles.disease} accessibilityLabel={t('aiCard.finding', { finding })}>
           {finding}
         </Text>
-        <Text style={styles.meta}>{`Crop: ${report.crop}`}</Text>
+        <Text style={styles.meta}>{t('aiCard.crop', { crop: report.crop })}</Text>
         <Text style={styles.meta}>
-          {`${BAND_LABEL[report.confidence_band]} (${PERCENT.format(report.confidence_score)})`}
+          {t('aiCard.confidence', { band: t(`aiCard.${report.confidence_band}`), percent: PERCENT.format(report.confidence_score) })}
         </Text>
 
         {symptoms.length > 0 ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle} accessibilityRole="header">
-              Symptoms
+              {t('aiCard.symptoms')}
             </Text>
             {symptoms.map(symptom => (
               <Text key={symptom} style={styles.item} accessibilityLabel={symptom}>{`• ${symptom}`}</Text>
@@ -66,7 +64,7 @@ export function AiAssessmentCard({ summary }: AiAssessmentCardProps) {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle} accessibilityRole="header">
-            AI advisory
+            {t('aiCard.advisory')}
           </Text>
           <Text style={styles.item}>{report.advisory}</Text>
         </View>

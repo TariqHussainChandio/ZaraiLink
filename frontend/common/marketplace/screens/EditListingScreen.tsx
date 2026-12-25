@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Banner, Button, ConfirmSheet, FormCard, QueryState, ScreenScaffold, useSnackbar } from '../../components';
 import { ListingFormFields, listingFormDefaults, listingSchema, type ListingFormInput, type ListingFormValues } from '../components/ListingFormFields';
+import { useMarketplaceText } from '../i18n/translations';
 import { ListingPhotos, MAX_LISTING_PHOTOS } from '../components/ListingPhotos';
 import { useDeleteListing, useListing, useUpdateListing } from '../hooks/marketplace';
 import { useAuthStore } from '../../../state/authStore';
@@ -12,14 +13,13 @@ import { pickPhotos, type PickedPhoto } from '../../../utils/photoPicker';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
 import { errorMessage } from '../../../utils/errorMessage';
 
-const NO_PHOTO = 'Keep at least one photo so buyers can see what you sell';
-
 /** Edit or delete one of your listings. The form fills from the current copy of the listing (never a cached one about to
  * be replaced), photos can be removed and added, and leaving with unsaved changes asks first. */
 export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<'EditListing'>) {
   const { listingId } = route.params;
   const userId = useAuthStore(state => state.user?.id);
   const snackbar = useSnackbar();
+  const t = useMarketplaceText();
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [newImages, setNewImages] = useState<PickedPhoto[]>([]);
   const [photoError, setPhotoError] = useState<string | undefined>();
@@ -104,7 +104,7 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
   const onSubmit = async (values: ListingFormValues) => {
     if (!userId) return;
     if (photoCount === 0) {
-      setPhotoError(NO_PHOTO);
+      setPhotoError(t('edit.noPhoto'));
       return;
     }
     setSubmitError(null);
@@ -127,7 +127,7 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
         },
       });
       done.current = true;
-      snackbar.show('Changes saved');
+      snackbar.show(t('edit.saved'));
       navigation.goBack();
     } catch (err) {
       setSubmitError(errorMessage(err));
@@ -137,7 +137,7 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
   // Submits the form, also flagging a missing photo.
   const submit = () =>
     handleSubmit(onSubmit, () => {
-      if (photoCount === 0) setPhotoError(NO_PHOTO);
+      if (photoCount === 0) setPhotoError(t('edit.noPhoto'));
     })();
 
   return (
@@ -145,10 +145,10 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
       {/* D20: the form is a centred card with its buttons at the end, as sign-up is. */}
       <ScreenScaffold centred>
         {/* While the current copy is on its way the cached one is not shown, so the screen reads as loading. */}
-        <QueryState query={waitingForCurrent ? { ...query, isPending: true, data: undefined } : query} failureTitle="Couldn't load this listing">
+        <QueryState query={waitingForCurrent ? { ...query, isPending: true, data: undefined } : query} failureTitle={t('shared.loadListingFailed')}>
           <FormCard>
             {submitError ? (
-              <Banner tone="danger" title="Couldn't save the changes">
+              <Banner tone="danger" title={t('edit.failed')}>
                 {submitError}
               </Banner>
             ) : null}
@@ -160,18 +160,18 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
               disabled={updateListing.isPending}
             />
             <ListingFormFields control={control} errors={errors} setValue={setValue} watch={watch} />
-            <Button label="Save changes" size="lg" loading={updateListing.isPending} onPress={submit} />
-            <Button label="Delete listing" variant="danger" onPress={() => setDeleting(true)} />
+            <Button label={t('edit.save')} size="lg" loading={updateListing.isPending} onPress={submit} />
+            <Button label={t('shared.deleteListing')} variant="danger" onPress={() => setDeleting(true)} />
           </FormCard>
         </QueryState>
       </ScreenScaffold>
       <ConfirmSheet
         visible={discarding !== null}
         onClose={() => setDiscarding(null)}
-        title="Discard your changes?"
-        message="The changes you made to this listing will be lost."
-        confirmLabel="Discard changes"
-        keepLabel="Keep editing"
+        title={t('edit.discardTitle')}
+        message={t('edit.discardMessage')}
+        confirmLabel={t('edit.discard')}
+        keepLabel={t('shared.keepEditing')}
         destructive
         onConfirm={() => {
           const action = discarding;
@@ -182,15 +182,15 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
       <ConfirmSheet
         visible={deleting}
         onClose={() => setDeleting(false)}
-        title="Delete this listing?"
-        message="It is removed from the market and can't be brought back."
-        confirmLabel="Delete listing"
-        keepLabel="Keep listing"
+        title={t('edit.deleteTitle')}
+        message={t('edit.deleteMessage')}
+        confirmLabel={t('shared.deleteListing')}
+        keepLabel={t('edit.keepListing')}
         destructive
         onConfirm={async () => {
           await deleteListing.mutateAsync(listingId);
           done.current = true;
-          snackbar.show('Listing deleted');
+          snackbar.show(t('edit.deleted'));
           navigation.popToTop();
         }}
       />

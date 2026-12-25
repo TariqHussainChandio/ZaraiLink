@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends
 
 from app.auth.dependencies import AuthenticatedUser, require_dealer, require_dealer_any_status
+from app.common.language import Language, get_language
 from app.common.pagination import Page, paginate
 from app.common.schemas import ApplicationDocument, RegisterDocumentRequest
 from app.dealer import service
@@ -47,16 +48,23 @@ async def save_my_application(
 
 # Lists the documents attached to the caller's dealer application.
 @router.get("/application/documents", response_model=list[ApplicationDocument])
-async def list_my_documents(user: AuthenticatedUser = Depends(require_dealer_any_status)) -> list[dict]:
-    return await service.fetch_my_documents(user)
+async def list_my_documents(
+    user: AuthenticatedUser = Depends(require_dealer_any_status), language: Language = Depends(get_language)
+) -> list[dict]:
+    return await service.fetch_my_documents(user, language)
 
 
 @router.post("/application/documents", response_model=ApplicationDocument, status_code=201)
 async def add_my_document(
-    request: RegisterDocumentRequest, user: AuthenticatedUser = Depends(require_dealer_any_status)
+    request: RegisterDocumentRequest,
+    user: AuthenticatedUser = Depends(require_dealer_any_status),
+    language: Language = Depends(get_language),
 ) -> dict:
     """Attaches a file the dealer uploaded to `dealer-documents/<their id>/...`."""
-    return await service.add_my_document(user, request.storage_path, request.file_name, request.required_document_id)
+    # The answer's required-document label comes in the request language (D21), like the list.
+    return await service.add_my_document(
+        user, request.storage_path, request.file_name, request.required_document_id, language
+    )
 
 
 # Removes one document from the caller's dealer application.

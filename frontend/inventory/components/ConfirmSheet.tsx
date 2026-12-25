@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Sheet } from '../../common/components';
 import { type Theme, useTheme } from '../../theme';
+import { useInventoryText } from '../i18n/translations';
 
 export interface ConfirmSheetProps {
   visible: boolean;
@@ -33,11 +34,12 @@ export function ConfirmSheet({
   confirmLabel,
   confirmIcon,
   destructive = false,
-  cancelLabel = 'Not now',
+  cancelLabel,
   loading = false,
   onConfirm,
   onClose,
 }: ConfirmSheetProps) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
@@ -51,7 +53,7 @@ export function ConfirmSheet({
           loading={loading}
           onPress={onConfirm}
         />
-        <Button label={cancelLabel} variant="secondary" disabled={loading} onPress={onClose} />
+        <Button label={cancelLabel ?? t('confirmSheet.notNow')} variant="secondary" disabled={loading} onPress={onClose} />
       </View>
     </Sheet>
   );

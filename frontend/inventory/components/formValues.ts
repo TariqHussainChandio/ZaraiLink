@@ -1,5 +1,6 @@
 // Inventory: shared zod rules and converters for number and text form fields.
 import { z } from 'zod';
+import type { InventoryText } from '../i18n/translations';
 
 // The text-field rules the inventory forms share. Fields hold the typed text; it becomes a number only on submit.
 // They mirror the API's own checks (backend/app/inventory/schemas.py), so the dealer is told on the phone, field by
@@ -21,29 +22,28 @@ export const TEXT_LIMITS = {
   text: 1000,
 } as const;
 
-// Error messages for number fields.
-const NUMBER_HINT = 'Enter a number, such as 12 or 12.5 (at most two decimals)';
-const TOO_LARGE = 'Enter a smaller number';
-
-/** A quantity or an amount, zero or more, up to two decimals; empty is allowed (the field is optional). */
-export const optionalNumber = z
-  .string()
-  .trim()
-  .refine(value => value === '' || NUMBER.test(value), NUMBER_HINT)
-  .refine(value => value === '' || Number(value) < NUMBER_LIMIT, TOO_LARGE);
-
-/** A quantity that must be entered and be more than zero. */
-export const positiveNumber = z
-  .string()
-  .trim()
-  .refine(value => NUMBER.test(value) && Number(value) > 0, 'Enter a quantity above zero, with at most two decimals')
-  .refine(value => !NUMBER.test(value) || Number(value) < NUMBER_LIMIT, TOO_LARGE);
-
-/** Free text the API caps at `max` characters; checked after trimming, as the API stores it. */
-export function cappedText(max: number) {
+/** A quantity or an amount, zero or more, up to two decimals; empty is allowed (the field is optional). The rules are
+ * built from the translate function at render time, so the messages are in the language shown (D21). */
+export function optionalNumber(t: InventoryText) {
   return z
     .string()
-    .refine(value => value.trim().length <= max, `Use at most ${max} characters`);
+    .trim()
+    .refine(value => value === '' || NUMBER.test(value), t('form.numberHint'))
+    .refine(value => value === '' || Number(value) < NUMBER_LIMIT, t('form.tooLarge'));
+}
+
+/** A quantity that must be entered and be more than zero. */
+export function positiveNumber(t: InventoryText) {
+  return z
+    .string()
+    .trim()
+    .refine(value => NUMBER.test(value) && Number(value) > 0, t('form.positive'))
+    .refine(value => !NUMBER.test(value) || Number(value) < NUMBER_LIMIT, t('form.tooLarge'));
+}
+
+/** Free text the API caps at `max` characters; checked after trimming, as the API stores it. */
+export function cappedText(t: InventoryText, max: number) {
+  return z.string().refine(value => value.trim().length <= max, t('form.tooLong', { max }));
 }
 
 /** The typed text as a number, or null for an empty optional field. */

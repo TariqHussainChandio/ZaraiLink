@@ -3,6 +3,7 @@ import { Star } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { useTheme, type Theme } from '../../../theme';
+import { useReviewsText } from '../i18n/translations';
 
 // Props for RatingStars.
 export interface RatingStarsProps {
@@ -21,6 +22,7 @@ const STAR_VALUES = [1, 2, 3, 4, 5];
 export function RatingStars({ value, size, onChange }: RatingStarsProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useReviewsText();
   const starSize = size ?? theme.size.iconSm;
   const rounded = Math.round(value);
 
@@ -49,7 +51,7 @@ export function RatingStars({ value, size, onChange }: RatingStarsProps) {
 
   if (!onChange) {
     return (
-      <View style={styles.row} accessible accessibilityRole="image" accessibilityLabel={`${rounded} out of 5 stars`}>
+      <View style={styles.row} accessible accessibilityRole="image" accessibilityLabel={t('stars.outOfFive', { rating: rounded })}>
         {stars}
       </View>
     );
@@ -66,8 +68,8 @@ export function RatingStars({ value, size, onChange }: RatingStarsProps) {
       style={styles.picker}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel="Your rating"
-      accessibilityValue={{ min: 1, max: 5, now: rounded || undefined, text: rounded ? `${rounded} out of 5 stars` : 'Not rated' }}
+      accessibilityLabel={t('stars.yourRating')}
+      accessibilityValue={{ min: 1, max: 5, now: rounded || undefined, text: rounded ? t('stars.outOfFive', { rating: rounded }) : t('stars.notRated') }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={adjust}
     >

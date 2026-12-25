@@ -2,6 +2,7 @@
 import React, { forwardRef, useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 
 export interface CodeFieldProps {
   /** The code as digits only, at most `length` of them. */
@@ -22,8 +23,10 @@ export interface CodeFieldProps {
  * It sets no `maxLength` on purpose. Android applies `maxLength` before any filter, so a pasted sentence would be cut to
  * its first six characters, "Your c", and then filtered down to nothing. The digits are taken out of whatever arrives and
  * the count is capped here instead. */
-export const CodeField = forwardRef<TextInput, CodeFieldProps>(({ value, onChange, length = 6, label = 'Code', error, onComplete }, ref) => {
+export const CodeField = forwardRef<TextInput, CodeFieldProps>(({ value, onChange, length = 6, label: labelProp, error, onComplete }, ref) => {
   const theme = useTheme();
+  const t = useCommonText();
+  const label = labelProp ?? t('codeField.label');
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [focused, setFocused] = useState(false);
   const cells = Array.from({ length }, (_, i) => value[i] ?? '');

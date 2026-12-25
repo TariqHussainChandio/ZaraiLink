@@ -48,7 +48,7 @@ export function TabBar({ state, descriptors, navigation, large = false }: Bottom
             {/* Five tabs at a large font scale do not fit "Moderation" whole; the label shrinks a little to fit instead of
                 being cut to "Moderat..". TalkBack reads the full label either way. */}
             <Text style={[styles.label, { color: colour }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-              {label}
+              {theme.fitText(label)}
             </Text>
           </Pressable>
         );

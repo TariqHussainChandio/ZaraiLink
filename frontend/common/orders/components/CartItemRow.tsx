@@ -5,7 +5,9 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { IconButton, QuantityStepper } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
 import type { CartItem } from '../../../state/cartStore';
+import { useOrdersText } from '../i18n/translations';
 import { formatRs } from '../../../utils/money';
+import { useUnitLabel } from '../../reference-data';
 
 // Props for CartItemRow.
 export interface CartItemRowProps {
@@ -23,6 +25,8 @@ export function CartItemRow({ item, price, onQuantityChange, onRemove }: CartIte
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const changed = price !== item.price;
+  const t = useOrdersText();
+  const unitLabel = useUnitLabel();
 
   return (
     <View style={styles.row}>
@@ -40,13 +44,13 @@ export function CartItemRow({ item, price, onQuantityChange, onRemove }: CartIte
       )}
       <View style={styles.body}>
         <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.price}>{`${formatRs(price)} per ${item.unit}`}</Text>
-        {changed ? <Text style={styles.changed}>{`Was ${formatRs(item.price)} when you added it`}</Text> : null}
-        <QuantityStepper value={item.quantity} onChange={onQuantityChange} unit={item.unit} />
+        <Text style={styles.price}>{t('cartItem.perUnit', { price: formatRs(price), unit: unitLabel(item.unit) })}</Text>
+        {changed ? <Text style={styles.changed}>{t('cartItem.was', { price: formatRs(item.price) })}</Text> : null}
+        <QuantityStepper value={item.quantity} onChange={onQuantityChange} unit={unitLabel(item.unit)} />
       </View>
       <View style={styles.end}>
-        <IconButton icon={Trash2} label={`Remove ${item.title} from the cart`} onPress={onRemove} />
-        <Text style={styles.lineTotal} accessibilityLabel={`${formatRs(price * item.quantity)} for ${item.quantity} ${item.unit}`}>
+        <IconButton icon={Trash2} label={t('cartItem.remove', { title: item.title })} onPress={onRemove} />
+        <Text style={styles.lineTotal} accessibilityLabel={t('cartItem.lineTotal', { total: formatRs(price * item.quantity), quantity: item.quantity, unit: unitLabel(item.unit) })}>
           {formatRs(price * item.quantity)}
         </Text>
       </View>

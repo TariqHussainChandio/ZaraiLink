@@ -4,6 +4,7 @@ from fastapi import HTTPException
 
 from app.auth.dependencies import AuthenticatedUser, forget_profile
 from app.common.errors import AppHTTPException
+from app.common.language import Language, pick, pick_optional
 from app.common.profile import repository as repo
 
 # D19: the admin's details are set by the system (docs/process/admin-bootstrap-runbook.md). The admin changes the
@@ -56,11 +57,21 @@ async def delete_own_account(user: AuthenticatedUser, password: str) -> None:
     await repo.soft_delete_auth_user(user.id)
 
 
-# Returns the documents a dealer or expert must upload; empty for other roles.
-async def fetch_required_documents(user: AuthenticatedUser) -> list[dict]:
+# Returns the documents a dealer or expert must upload; empty for other roles. D21: the Urdu label and description
+# replace the English in the same fields when the request is in Urdu and the admin has written them; a missing Urdu
+# text falls back to English, so the shape of the response never changes.
+async def fetch_required_documents(user: AuthenticatedUser, language: Language = "en") -> list[dict]:
     if user.role not in ("dealer", "expert"):
         return []
-    return await repo.fetch_required_documents(user.access_token, user.role)
+    rows = await repo.fetch_required_documents(user.access_token, user.role)
+    return [
+        {
+            **row,
+            "label": pick(row["label"], row.get("label_ur"), language),
+            "description": pick_optional(row.get("description"), row.get("description_ur"), language),
+        }
+        for row in rows
+    ]
 
 
 # Sends the caller's application for review and clears the cached profile.

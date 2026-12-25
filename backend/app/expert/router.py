@@ -7,6 +7,7 @@ from app.auth.dependencies import (
     require_admin,
     require_expert_any_status,
 )
+from app.common.language import Language, get_language
 from app.common.pagination import Page, paginate
 from app.common.schemas import AccountDecision, ApplicationDocument, RegisterDocumentRequest, SignedUrl
 from app.expert import service
@@ -51,16 +52,23 @@ async def get_my_profile(user: AuthenticatedUser = Depends(require_expert_any_st
 
 # GET /application/documents: the caller's uploaded application documents.
 @router.get("/application/documents", response_model=list[ApplicationDocument])
-async def list_my_documents(user: AuthenticatedUser = Depends(require_expert_any_status)) -> list[dict]:
-    return await service.fetch_my_documents(user)
+async def list_my_documents(
+    user: AuthenticatedUser = Depends(require_expert_any_status),
+    language: Language = Depends(get_language),
+) -> list[dict]:
+    return await service.fetch_my_documents(user, language)
 
 
 @router.post("/application/documents", response_model=ApplicationDocument, status_code=201)
 async def add_my_document(
-    request: RegisterDocumentRequest, user: AuthenticatedUser = Depends(require_expert_any_status)
+    request: RegisterDocumentRequest,
+    user: AuthenticatedUser = Depends(require_expert_any_status),
+    language: Language = Depends(get_language),
 ) -> dict:
     """Attaches a file the expert uploaded to `expert-documents/<their id>/...`."""
-    return await service.add_my_document(user, request.storage_path, request.file_name, request.required_document_id)
+    return await service.add_my_document(
+        user, request.storage_path, request.file_name, request.required_document_id, language
+    )
 
 
 # DELETE a document from the caller's application.
@@ -75,8 +83,9 @@ async def list_experts_for_admin(
     status: str | None = None,
     user: AuthenticatedUser = Depends(require_admin),
     page: Page = Depends(paginate),
+    language: Language = Depends(get_language),
 ) -> list[dict]:
-    return page.finish(await service.fetch_experts_for_admin(user, status))
+    return page.finish(await service.fetch_experts_for_admin(user, status, language))
 
 
 # PATCH: an admin approves or rejects an expert application.
@@ -104,8 +113,9 @@ async def get_document_url(
 async def get_expert_for_admin(
     expert_id: str,
     user: AuthenticatedUser = Depends(require_admin),
+    language: Language = Depends(get_language),
 ) -> dict:
-    return await service.fetch_expert_for_admin_by_id(user, expert_id)
+    return await service.fetch_expert_for_admin_by_id(user, expert_id, language)
 
 
 # Public: `experts`/`expert_specializations` grant `select` to `anon` — browsing experts and

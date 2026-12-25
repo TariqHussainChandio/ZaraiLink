@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { type GestureResponderEvent, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useInsets } from '../../hooks/useInsets';
 import { type Theme, useTheme } from '../../theme';
+import { useCommonText } from '../../config/commonText';
 
 /** Where the control that opened a dropdown sits on the screen, from `measureInWindow`. */
 export interface AnchorRect {
@@ -58,6 +59,7 @@ export interface DropdownProps {
 export function Dropdown({ visible, anchor, onClose, label, header, maxHeight: tallest, children }: DropdownProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useCommonText();
   const window = useWindowDimensions();
   const insets = useInsets();
   const keyboard = useKeyboardHeight();
@@ -100,7 +102,7 @@ export function Dropdown({ visible, anchor, onClose, label, header, maxHeight: t
         style={StyleSheet.absoluteFill}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel={`Close ${label}`}
+        accessibilityLabel={t('sheet.closeNamed', { title: label })}
         importantForAccessibility="no-hide-descendants"
       />
       <View

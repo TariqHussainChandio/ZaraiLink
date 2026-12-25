@@ -3,10 +3,25 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Banner, ListGroup, ListRow, ScreenScaffold, Skeleton, StatusBadge } from '../../common/components';
+import {
+  Banner,
+  ListGroup,
+  ListRow,
+  ScreenScaffold,
+  Skeleton,
+  StatusBadge,
+} from '../../common/components';
 import { StatTile } from '../../common/components/dashboards/StatTile';
-import { APP_TABS, HOME_ROUTES, ORDERS_ROUTES } from '../../common/constants/routes';
-import { useOrders, type OrderWithItems } from '../../common/orders';
+import {
+  APP_TABS,
+  HOME_ROUTES,
+  ORDERS_ROUTES,
+} from '../../common/constants/routes';
+import {
+  orderNeedsPayment,
+  useOrders,
+  type OrderWithItems,
+} from '../../common/orders';
 import { navigateInTab } from '../../navigation/navigateInTab';
 import type { HomeStackParamList } from '../../navigation/stacks/HomeNavigator';
 import { useAppTabNavigation } from '../../navigation/stacks/useAppTabNavigation';
@@ -16,9 +31,16 @@ import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { formatRs } from '../../utils/money';
 import { useNameTitle } from '../../hooks/useNameTitle';
+import { useBuyerText } from '../i18n/translations';
 
 // Orders still moving towards the buyer; a rejected, expired or refunded order is over, not in progress.
-const IN_PROGRESS = ['pending', 'confirmed', 'processing', 'ready', 'dispatched'];
+const IN_PROGRESS = [
+  'pending',
+  'confirmed',
+  'processing',
+  'ready',
+  'dispatched',
+];
 // The order list carries no payment record, so "waiting for payment" is the stage where the buyer can still pay
 // (the same rule as `canPay` on the order screen). Disease Advisory is farmer-only: buyers get no entry into it here.
 const AWAITING_PAYMENT = ['pending', 'confirmed'];
@@ -28,14 +50,23 @@ const AWAITING_PAYMENT = ['pending', 'confirmed'];
 export function BuyerDashboardScreen() {
   // D20: the app bar names whose account this is.
   useNameTitle();
+  const t = useBuyerText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const userId = useAuthStore(state => state.user?.id);
   const tabs = useAppTabNavigation();
-  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const saved = useWishlist(userId).length;
   const ordersQuery = useOrders('buyer', !!userId);
-  const { data: orders, isPending, isError, error, refetch, isRefetching } = ordersQuery;
+  const {
+    data: orders,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isRefetching,
+  } = ordersQuery;
 
   // Coming back to the dashboard shows orders placed or updated elsewhere.
   useFocusEffect(
@@ -44,12 +75,19 @@ export function BuyerDashboardScreen() {
     }, [userId, refetch]),
   );
 
-  const openOrder = (orderId: string) => navigateInTab(tabs, APP_TABS.Orders, ORDERS_ROUTES.OrderDetail, { orderId });
-  const allOrders = () => navigateInTab(tabs, APP_TABS.Orders, ORDERS_ROUTES.OrderHistory);
+  const openOrder = (orderId: string) =>
+    navigateInTab(tabs, APP_TABS.Orders, ORDERS_ROUTES.OrderDetail, {
+      orderId,
+    });
+  const allOrders = () =>
+    navigateInTab(tabs, APP_TABS.Orders, ORDERS_ROUTES.OrderHistory);
 
   // `orders` is undefined while loading or when the first load failed: figures are then unknown ("—"), never 0.
   const known = orders !== undefined;
-  const toPay = orders?.filter(o => AWAITING_PAYMENT.includes(o.status)) ?? [];
+  const toPay =
+    orders?.filter(
+      o => AWAITING_PAYMENT.includes(o.status) && orderNeedsPayment(o),
+    ) ?? [];
   const toConfirm = orders?.filter(o => o.status === 'dispatched') ?? [];
   const needsYou = [...toPay, ...toConfirm];
   const open = orders?.filter(o => IN_PROGRESS.includes(o.status)).length;
@@ -58,8 +96,14 @@ export function BuyerDashboardScreen() {
   const purchaseRow = (order: OrderWithItems) => (
     <ListRow
       key={order.id}
-      title={order.seller?.full_name || 'Unknown seller'}
-      meta={order.order_items.map(item => item.listing?.title).filter(Boolean).slice(0, 2).join(', ') || undefined}
+      title={order.seller?.full_name || t('dashboard.unknownSeller')}
+      meta={
+        order.order_items
+          .map(item => item.listing?.title)
+          .filter(Boolean)
+          .slice(0, 2)
+          .join(', ') || undefined
+      }
       trailing={<Text style={styles.price}>{formatRs(order.total)}</Text>}
       status={<StatusBadge kind="order" status={order.status} />}
       onPress={() => openOrder(order.id)}
@@ -67,32 +111,59 @@ export function BuyerDashboardScreen() {
   );
 
   return (
-    <ScreenScaffold onRefresh={refetch} refreshing={isRefetching && !isPending} testID="buyer-dashboard">
+    <ScreenScaffold
+      onRefresh={refetch}
+      refreshing={isRefetching && !isPending}
+      testID="buyer-dashboard"
+    >
       {isError ? (
-        <Banner tone="danger" title="Couldn't load your orders" actionLabel="Try again" onAction={refetch}>
+        <Banner
+          tone="danger"
+          title={t('dashboard.loadFailed')}
+          actionLabel={t('dashboard.tryAgain')}
+          onAction={refetch}
+        >
           {errorMessage(error)}
         </Banner>
       ) : null}
 
       {/* Every figure opens what it counts (D20). The wishlist is kept on the phone, so its count is always known. */}
       <View style={styles.tiles}>
-        <StatTile label="Open orders" value={known ? open : null} onPress={allOrders} />
-        <StatTile label="Purchases" value={known ? orders.length : null} onPress={allOrders} />
-        <StatTile label="Saved" value={saved} onPress={() => navigation.navigate(HOME_ROUTES.Wishlist)} />
+        <StatTile
+          label={t('dashboard.openOrders')}
+          value={known ? open : null}
+          onPress={allOrders}
+        />
+        <StatTile
+          label={t('dashboard.purchases')}
+          value={known ? orders.length : null}
+          onPress={allOrders}
+        />
+        <StatTile
+          label={t('dashboard.saved')}
+          value={saved}
+          onPress={() => navigation.navigate(HOME_ROUTES.Wishlist)}
+        />
       </View>
 
       {isPending ? (
         <Skeleton style={styles.skeleton} />
       ) : needsYou.length > 0 ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Needs you</Text>
+          <Text style={styles.sectionTitle}>{t('dashboard.needsYou')}</Text>
           <ListGroup>
             {needsYou.map(order => (
               <ListRow
                 key={order.id}
-                title={order.seller?.full_name || 'Unknown seller'}
-                meta={order.status === 'dispatched' ? 'Confirm when the goods arrive' : 'Open the order to pay'}
-                trailing={<Text style={styles.price}>{formatRs(order.total)}</Text>}
+                title={order.seller?.full_name || t('dashboard.unknownSeller')}
+                meta={
+                  order.status === 'dispatched'
+                    ? t('dashboard.confirmArrival')
+                    : t('dashboard.openToPay')
+                }
+                trailing={
+                  <Text style={styles.price}>{formatRs(order.total)}</Text>
+                }
                 status={<StatusBadge kind="order" status={order.status} />}
                 onPress={() => openOrder(order.id)}
               />
@@ -102,13 +173,17 @@ export function BuyerDashboardScreen() {
       ) : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Recent purchases</Text>
+        <Text style={styles.sectionTitle}>
+          {t('dashboard.recentPurchases')}
+        </Text>
         {isPending ? (
           <Skeleton style={styles.skeleton} />
         ) : !known ? null : orders.length === 0 ? (
-          <Text style={styles.empty}>No purchases yet. Your orders will show here.</Text>
+          <Text style={styles.empty}>{t('dashboard.noPurchases')}</Text>
         ) : (
-          <ListGroup>{orders.slice(0, 5).map(order => purchaseRow(order))}</ListGroup>
+          <ListGroup>
+            {orders.slice(0, 5).map(order => purchaseRow(order))}
+          </ListGroup>
         )}
       </View>
     </ScreenScaffold>

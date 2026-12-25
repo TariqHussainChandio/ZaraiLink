@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useRef, useState } from 'react';
 import { MARKETPLACE_ROUTES } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { BrowseScreen } from '../../common/marketplace/screens/BrowseScreen';
 import { CartScreen } from '../../common/orders/screens/CartScreen';
 import { CheckoutScreen } from '../../common/orders/screens/CheckoutScreen';
@@ -58,10 +59,10 @@ function useResumeCheckout(): boolean {
 
 // D20: a guest's market is the app's front door, so its bar carries the name, centred, rather than "Market".
 const GUEST_BROWSE_OPTIONS = { title: 'ZaraiLink', headerTitleAlign: 'center' } as const;
-const BROWSE_OPTIONS = { title: 'Market' } as const;
 
 // Renders the Market stack and reopens the cart when a guest's checkout was waiting.
 export function MarketplaceNavigator() {
+  const t = useCommonText();
   const resume = useResumeCheckout();
   const guest = useAuthStore(state => state.status !== 'authenticated');
   const resumed = useRef(false);
@@ -79,29 +80,29 @@ export function MarketplaceNavigator() {
       <Stack.Screen
         name={MARKETPLACE_ROUTES.Browse}
         component={BrowseScreen}
-        options={guest ? GUEST_BROWSE_OPTIONS : BROWSE_OPTIONS}
+        options={guest ? GUEST_BROWSE_OPTIONS : { title: t('nav.market') }}
       />
       <Stack.Screen
         name={MARKETPLACE_ROUTES.ListingDetail}
         component={ListingDetailScreen}
-        options={{ title: 'Listing' }}
+        options={{ title: t('nav.listing') }}
       />
       <Stack.Screen
         name={MARKETPLACE_ROUTES.CreateListing}
         component={CreateListingScreen}
-        options={{ title: 'New listing' }}
+        options={{ title: t('nav.newListing') }}
       />
       <Stack.Screen
         name={MARKETPLACE_ROUTES.EditListing}
         component={EditListingScreen}
-        options={{ title: 'Edit listing' }}
+        options={{ title: t('nav.editListing') }}
       />
-      <Stack.Screen name={MARKETPLACE_ROUTES.SellerProfile} component={SellerProfileScreen} options={{ title: 'Seller' }} />
-      <Stack.Screen name={MARKETPLACE_ROUTES.Cart} component={CartScreen} options={{ title: 'Cart' }} />
+      <Stack.Screen name={MARKETPLACE_ROUTES.SellerProfile} component={SellerProfileScreen} options={{ title: t('nav.seller') }} />
+      <Stack.Screen name={MARKETPLACE_ROUTES.Cart} component={CartScreen} options={{ title: t('nav.cart') }} />
       <Stack.Screen
         name={MARKETPLACE_ROUTES.Checkout}
         component={CheckoutScreen}
-        options={{ title: 'Checkout' }}
+        options={{ title: t('nav.checkout') }}
       />
     </Stack.Navigator>
   );

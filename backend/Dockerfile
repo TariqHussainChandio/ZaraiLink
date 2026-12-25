@@ -3,9 +3,10 @@
 # script lives in scripts/:
 #   docker build -f backend/Dockerfile -t zarailink-api .
 # The 9 MB checkpoint is not in git (finding C5). If backend/app/ai/checkpoints/model.pth is already on
-# disk (a local build) the fetch below sees a matching checksum and downloads nothing. Otherwise it needs a
-# token while the repo is private, passed as a build SECRET so it never lands in an image layer:
-#   docker build --secret id=gh_token,env=GH_TOKEN -f backend/Dockerfile -t zarailink-api .
+# disk (a local build) the fetch below sees a matching checksum and downloads nothing. Otherwise the build needs
+# MODEL_WEIGHTS_URL, a signed URL for the private ml-models bucket (a host such as Render passes its environment
+# variables to the build as build arguments):
+#   docker build --build-arg MODEL_WEIGHTS_URL=... -f backend/Dockerfile -t zarailink-api .
 
 FROM python:3.12-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.12.18 /uv /usr/local/bin/uv
@@ -23,7 +24,9 @@ COPY --chown=appuser:appuser backend/app ./app
 COPY --chown=appuser:appuser scripts/fetch_model_weights.py /app/scripts/fetch_model_weights.py
 ENV PATH="/app/backend/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER appuser
-RUN --mount=type=secret,id=gh_token,required=false,uid=1000     GH_TOKEN="$(cat /run/secrets/gh_token 2>/dev/null || true)" python /app/scripts/fetch_model_weights.py
+# An ARG, so it is only visible while building; the signed URL expires on its own.
+ARG MODEL_WEIGHTS_URL
+RUN python /app/scripts/fetch_model_weights.py
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"

@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import React from 'react';
 import { APP_TABS, GUEST_SIGN_IN_TAB } from '../../common/constants/routes';
+import { useCommonText } from '../../config/commonText';
 import { renderNoTabBar } from '../tabOptions';
 import { AuthNavigator } from './AuthNavigator';
 import { MarketplaceNavigator, type MarketplaceStackParamList } from './MarketplaceNavigator';
@@ -25,10 +26,11 @@ const Tab = createBottomTabNavigator<GuestTabParamList>();
 /** No role yet, so the shell draws in the brand accent (RoleScope's default). Browsing reads only public data: the
  * listings, categories, crops and reviews routes accept a request without a token (authorization_policy.json). */
 export function GuestNavigator() {
+  const t = useCommonText();
   return (
     <Tab.Navigator tabBar={renderNoTabBar} screenOptions={{ headerShown: false }}>
-      <Tab.Screen name={APP_TABS.Marketplace} component={MarketplaceNavigator} options={{ title: 'Market' }} />
-      <Tab.Screen name={GUEST_SIGN_IN_TAB} component={AuthNavigator} options={{ title: 'Account' }} />
+      <Tab.Screen name={APP_TABS.Marketplace} component={MarketplaceNavigator} options={{ title: t('nav.market') }} />
+      <Tab.Screen name={GUEST_SIGN_IN_TAB} component={AuthNavigator} options={{ title: t('nav.account') }} />
     </Tab.Navigator>
   );
 }

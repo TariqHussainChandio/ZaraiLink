@@ -71,8 +71,9 @@ Row-level security: **on**. Grants: anon: select; authenticated: delete, insert,
 | `slug` | text | no |  |
 | `icon` | text | yes |  |
 | `created_at` | timestamp with time zone | no | now() |
+| `name_ur` | text | yes |  |
 
-Constraints: `categories_pkey`: PRIMARY KEY (id); `categories_slug_key`: UNIQUE (slug).
+Constraints: `categories_name_ur_check`: CHECK (((char_length(btrim(name_ur)) >= 1) AND (char_length(btrim(name_ur)) <= 120))); `categories_pkey`: PRIMARY KEY (id); `categories_slug_key`: UNIQUE (slug).
 
 Indexes:
 - `CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)`
@@ -217,8 +218,9 @@ Row-level security: **on**. Grants: anon: select; authenticated: delete, insert,
 | `name` | text | no |  |
 | `category` | text | yes |  |
 | `created_at` | timestamp with time zone | no | now() |
+| `name_ur` | text | yes |  |
 
-Constraints: `crops_name_key`: UNIQUE (name); `crops_pkey`: PRIMARY KEY (id).
+Constraints: `crops_name_key`: UNIQUE (name); `crops_name_ur_check`: CHECK (((char_length(btrim(name_ur)) >= 1) AND (char_length(btrim(name_ur)) <= 120))); `crops_pkey`: PRIMARY KEY (id).
 
 Indexes:
 - `CREATE UNIQUE INDEX crops_name_key ON public.crops USING btree (name)`
@@ -243,8 +245,9 @@ Row-level security: **on**. Grants: anon: select; authenticated: delete, insert,
 | `code` | text | no |  |
 | `symbol` | text | no |  |
 | `name` | text | no |  |
+| `name_ur` | text | yes |  |
 
-Constraints: `currencies_code_key`: UNIQUE (code); `currencies_pkey`: PRIMARY KEY (id).
+Constraints: `currencies_code_key`: UNIQUE (code); `currencies_name_ur_check`: CHECK (((char_length(btrim(name_ur)) >= 1) AND (char_length(btrim(name_ur)) <= 120))); `currencies_pkey`: PRIMARY KEY (id).
 
 Indexes:
 - `CREATE UNIQUE INDEX currencies_code_key ON public.currencies USING btree (code)`
@@ -364,8 +367,15 @@ Row-level security: **on**. Grants: authenticated: select, update; service_role:
 | `reviewed_by` | uuid | yes |  |
 | `reviewed_at` | timestamp with time zone | yes |  |
 | `updated_at` | timestamp with time zone | no | now() |
+| `crop_ur` | text | yes |  |
+| `disease_ur` | text | yes |  |
+| `symptoms_ur` | text[] | no | '{}'::text[] |
+| `treatment_ur` | text[] | no | '{}'::text[] |
+| `precautions_ur` | text[] | no | '{}'::text[] |
+| `advisory_ur` | text | yes |  |
+| `review_status_ur` | text | no | 'pending_review'::text |
 
-Constraints: `disease_knowledge_advisory_check`: CHECK ((length(TRIM(BOTH FROM advisory)) > 0)); `disease_knowledge_crop_check`: CHECK ((length(TRIM(BOTH FROM crop)) > 0)); `disease_knowledge_disease_check`: CHECK ((length(TRIM(BOTH FROM disease)) > 0)); `disease_knowledge_pkey`: PRIMARY KEY (class_label); `disease_knowledge_review_status_check`: CHECK ((review_status = ANY (ARRAY['pending_review'::text, 'reviewed'::text]))); `disease_knowledge_reviewed_by_fkey`: FOREIGN KEY (reviewed_by) REFERENCES profiles(id) ON DELETE SET NULL.
+Constraints: `disease_knowledge_advisory_check`: CHECK ((length(TRIM(BOTH FROM advisory)) > 0)); `disease_knowledge_advisory_ur_check`: CHECK (((char_length(btrim(advisory_ur)) >= 1) AND (char_length(btrim(advisory_ur)) <= 4000))); `disease_knowledge_crop_check`: CHECK ((length(TRIM(BOTH FROM crop)) > 0)); `disease_knowledge_crop_ur_check`: CHECK (((char_length(btrim(crop_ur)) >= 1) AND (char_length(btrim(crop_ur)) <= 120))); `disease_knowledge_disease_check`: CHECK ((length(TRIM(BOTH FROM disease)) > 0)); `disease_knowledge_disease_ur_check`: CHECK (((char_length(btrim(disease_ur)) >= 1) AND (char_length(btrim(disease_ur)) <= 200))); `disease_knowledge_pkey`: PRIMARY KEY (class_label); `disease_knowledge_review_status_check`: CHECK ((review_status = ANY (ARRAY['pending_review'::text, 'reviewed'::text]))); `disease_knowledge_review_status_ur_check`: CHECK ((review_status_ur = ANY (ARRAY['pending_review'::text, 'reviewed'::text]))); `disease_knowledge_reviewed_by_fkey`: FOREIGN KEY (reviewed_by) REFERENCES profiles(id) ON DELETE SET NULL; `disease_knowledge_urdu_reviewed_has_text`: CHECK (((review_status_ur = 'pending_review'::text) OR (advisory_ur IS NOT NULL))).
 
 Indexes:
 - `CREATE INDEX disease_knowledge_reviewed_by_idx ON public.disease_knowledge USING btree (reviewed_by)`
@@ -376,7 +386,7 @@ Indexes:
 | `disease_knowledge_admin_update` | UPDATE | ( SELECT is_admin_aal2() AS is_admin_aal2) | ( SELECT is_admin_aal2() AS is_admin_aal2) |
 | `disease_knowledge_select_authenticated` | SELECT | true | - |
 
-Triggers: `a_guard_disease_knowledge_review`, `audit_disease_knowledge`, `set_disease_knowledge_updated_at`.
+Triggers: `a_guard_disease_knowledge_review`, `a_guard_disease_knowledge_urdu_review`, `audit_disease_knowledge`, `set_disease_knowledge_updated_at`.
 
 ### `disease_predictions`
 
@@ -1141,7 +1151,7 @@ Indexes:
 | `orders_select_participants` | SELECT | ((buyer_id = ( SELECT auth.uid() AS uid)) OR (seller_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)) | - |
 | `orders_update_participants` | UPDATE | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'disputed'::order_status)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['pending'::order_status, 'confirmed'::order_status, 'processing'::order_status, 'ready'::order_status])))) | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['refunded'::order_status, 'completed'::order_status]))) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'cancelled'::order_status))) |
 
-Triggers: `a_guard_orders_insert`, `a_guard_orders_update`, `apply_order_dispatch`, `audit_admin_write`, `check_stock_on_confirm`, `notify_new_order`, `notify_order_status_changed`, `record_order_history_insert`, `record_order_history_update`, `set_orders_updated_at`.
+Triggers: `a_guard_orders_insert`, `a_guard_orders_update`, `apply_order_dispatch`, `audit_admin_write`, `b_check_sandbox_payment_on_confirm`, `check_stock_on_confirm`, `notify_new_order`, `notify_order_status_changed`, `record_order_history_insert`, `record_order_history_update`, `set_orders_updated_at`, `settle_sandbox_payment_on_order_end`.
 
 ### `payment_transactions`
 
@@ -1197,7 +1207,7 @@ Indexes:
 | `payments_select_order_participants` | SELECT | ((buyer_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)))))) | - |
 | `payments_update_order_seller` | UPDATE | ((EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))))) AND ( SELECT is_account_approved() AS is_account_approved)) | ((EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))))) AND ( SELECT is_account_approved() AS is_account_approved)) |
 
-Triggers: `a_guard_payments_insert`, `a_guard_payments_update`, `notify_payment_status_changed`, `record_payment_event`, `set_payments_updated_at`.
+Triggers: `a_guard_payments_insert`, `a_guard_payments_update`, `b_guard_sandbox_payment_update`, `notify_payment_status_changed`, `record_payment_event`, `set_payments_updated_at`.
 
 ### `profiles`
 
@@ -1224,8 +1234,9 @@ Row-level security: **on**. Grants: anon: select; authenticated: insert, select,
 | `account_status_reason` | text | yes |  |
 | `account_status_changed_at` | timestamp with time zone | yes |  |
 | `application_submitted_at` | timestamp with time zone | yes |  |
+| `preferred_language` | text | no | 'en'::text |
 
-Constraints: `profiles_account_status_reason_check`: CHECK ((char_length(account_status_reason) <= 1000)); `profiles_id_fkey`: FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE; `profiles_pkey`: PRIMARY KEY (id).
+Constraints: `profiles_account_status_reason_check`: CHECK ((char_length(account_status_reason) <= 1000)); `profiles_id_fkey`: FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE; `profiles_pkey`: PRIMARY KEY (id); `profiles_preferred_language_check`: CHECK ((preferred_language = ANY (ARRAY['en'::text, 'ur'::text]))).
 
 Indexes:
 - `CREATE INDEX profiles_application_queue_idx ON public.profiles USING btree (role, application_submitted_at) WHERE ((account_status = 'pending'::account_status) AND (application_submitted_at IS NOT NULL))`
@@ -1290,8 +1301,10 @@ Row-level security: **on**. Grants: authenticated: insert, select, update.
 | `sort_order` | integer | no | 0 |
 | `created_at` | timestamp with time zone | no | now() |
 | `updated_at` | timestamp with time zone | no | now() |
+| `label_ur` | text | yes |  |
+| `description_ur` | text | yes |  |
 
-Constraints: `required_documents_code_check`: CHECK ((code ~ '^[a-z][a-z0-9_]{1,49}$'::text)); `required_documents_description_check`: CHECK ((char_length(description) <= 500)); `required_documents_label_check`: CHECK (((char_length(btrim(label)) >= 2) AND (char_length(btrim(label)) <= 120))); `required_documents_pkey`: PRIMARY KEY (id); `required_documents_role_code_key`: UNIQUE (role, code).
+Constraints: `required_documents_code_check`: CHECK ((code ~ '^[a-z][a-z0-9_]{1,49}$'::text)); `required_documents_description_check`: CHECK ((char_length(description) <= 500)); `required_documents_description_ur_check`: CHECK ((char_length(description_ur) <= 500)); `required_documents_label_check`: CHECK (((char_length(btrim(label)) >= 2) AND (char_length(btrim(label)) <= 120))); `required_documents_label_ur_check`: CHECK (((char_length(btrim(label_ur)) >= 2) AND (char_length(btrim(label_ur)) <= 120))); `required_documents_pkey`: PRIMARY KEY (id); `required_documents_role_code_key`: UNIQUE (role, code).
 
 Indexes:
 - `CREATE UNIQUE INDEX required_documents_pkey ON public.required_documents USING btree (id)`
@@ -1354,8 +1367,9 @@ Row-level security: **on**. Grants: anon: select; authenticated: delete, insert,
 | `code` | text | no |  |
 | `label` | text | no |  |
 | `applies_to` | text | yes |  |
+| `label_ur` | text | yes |  |
 
-Constraints: `units_code_key`: UNIQUE (code); `units_pkey`: PRIMARY KEY (id).
+Constraints: `units_code_key`: UNIQUE (code); `units_label_ur_check`: CHECK (((char_length(btrim(label_ur)) >= 1) AND (char_length(btrim(label_ur)) <= 120))); `units_pkey`: PRIMARY KEY (id).
 
 Indexes:
 - `CREATE UNIQUE INDEX units_code_key ON public.units USING btree (code)`
@@ -1409,6 +1423,7 @@ Triggers: `audit_admin_write`.
 | `available_stock(uuid[])` | TABLE(listing_id uuid, available numeric) | definer | search_path=public, pg_temp |
 | `caller_role()` | user_role | definer | search_path=public, pg_temp |
 | `check_inventory_default_location()` | trigger | definer | search_path=pg_catalog, pg_temp |
+| `check_sandbox_payment_on_confirm()` | trigger | definer | search_path=public, pg_temp |
 | `check_stock_on_confirm()` | trigger | definer | search_path=public, pg_temp |
 | `conversation_context_allowed(conversation_context,uuid,uuid)` | boolean | definer | search_path=public, pg_temp |
 | `create_notification(uuid,text,jsonb,boolean)` | void | definer | search_path=public, pg_temp |
@@ -1421,6 +1436,7 @@ Triggers: `audit_admin_write`.
 | `guard_consultations_insert()` | trigger | invoker | search_path="" |
 | `guard_consultations_update()` | trigger | invoker | search_path="" |
 | `guard_disease_knowledge_review()` | trigger | invoker | search_path="" |
+| `guard_disease_knowledge_urdu_review()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_experts_admin_update()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_experts_verification_status()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_inventory_default_location()` | trigger | invoker | search_path=pg_catalog, pg_temp |
@@ -1437,6 +1453,7 @@ Triggers: `audit_admin_write`.
 | `guard_profiles_role()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_reports_admin_update()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_reviews_update()` | trigger | invoker | search_path="" |
+| `guard_sandbox_payment_update()` | trigger | invoker | search_path="" |
 | `handle_new_user()` | trigger | definer | search_path=public, pg_temp |
 | `inventory_apply_movement(uuid,uuid,uuid,inventory_movement_direction,inventory_movement_source,numeric,text,uuid,uuid,uuid,uuid,uuid)` | uuid | definer | search_path=public, pg_temp |
 | `inventory_caller()` | uuid | definer | search_path=public, pg_temp |
@@ -1479,6 +1496,9 @@ Triggers: `audit_admin_write`.
 | `set_default_location(uuid)` | void | definer | search_path=pg_catalog, pg_temp |
 | `set_listings_seller_role()` | trigger | invoker | search_path=public, pg_temp |
 | `set_updated_at()` | trigger | invoker | search_path=public, pg_temp |
+| `settle_sandbox_payment_on_order_end()` | trigger | definer | search_path=public, pg_temp |
+| `settle_sandbox_payment(uuid,uuid,text,text,text)` | void | definer | search_path=public, pg_temp |
+| `start_sandbox_payment(uuid,uuid,text,text,text)` | void | definer | search_path=public, pg_temp |
 | `submit_application()` | account_status | definer | search_path=public, pg_temp |
 | `sync_order_subtotal()` | trigger | definer | search_path=public, pg_temp |
 | `transfer_stock(uuid,uuid,uuid,numeric,text)` | uuid | definer | search_path=public, pg_temp |

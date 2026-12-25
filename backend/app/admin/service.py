@@ -7,6 +7,7 @@ from app.admin import repository as repo
 from app.auth.dependencies import AuthenticatedUser, forget_profile
 from app.common import account_status
 from app.common.errors import AppHTTPException
+from app.common.language import Language
 from app.common.notifications import service as notifications
 from app.common.orders import service as orders_service
 from app.dealer import service as dealer_service
@@ -131,14 +132,15 @@ async def fetch_all_orders(user: AuthenticatedUser, status: str | None = None) -
 # service; the decision stays on decide_dealer_application() above.
 
 
-# Lists dealer applications, through the dealer module.
-async def fetch_dealer_applications(user: AuthenticatedUser, status: str) -> list[dict]:
-    return await dealer_service.fetch_applications_for_admin(user, status)
+# Lists dealer applications, through the dealer module, with the reference names (crops) in the admin's language (D21).
+# A display read only: no admin edit form is filled from it.
+async def fetch_dealer_applications(user: AuthenticatedUser, status: str, language: Language = "en") -> list[dict]:
+    return await dealer_service.fetch_applications_for_admin(user, status, language)
 
 
-# Returns one dealer application, through the dealer module.
-async def fetch_dealer_application(user: AuthenticatedUser, dealer_id: str) -> dict:
-    return await dealer_service.fetch_application_for_admin(user, dealer_id)
+# Returns one dealer application, through the dealer module, in the admin's language (D21).
+async def fetch_dealer_application(user: AuthenticatedUser, dealer_id: str, language: Language = "en") -> dict:
+    return await dealer_service.fetch_application_for_admin(user, dealer_id, language)
 
 
 # Returns a short-lived signed link to one dealer document.
@@ -254,16 +256,30 @@ async def fetch_disease_knowledge_entry(user: AuthenticatedUser, class_label: st
     return entry
 
 
-# Saves an edit; reviewed text that changes goes back to pending review.
+# The text each review signs off (D21): an English edit re-opens only the English review, an Urdu edit only the Urdu
+# one, as the two database guards do (guard_disease_knowledge_review, guard_disease_knowledge_urdu_review).
+ENGLISH_TEXT_FIELDS = frozenset({"crop", "disease", "symptoms", "treatment", "precautions", "advisory"})
+URDU_TEXT_FIELDS = frozenset({"crop_ur", "disease_ur", "symptoms_ur", "treatment_ur", "precautions_ur", "advisory_ur"})
+
+
+# The fields of `names` whose new value differs from the stored one.
+def _changed(fields: dict, previous: dict, names: frozenset[str]) -> bool:
+    return any(name in fields and fields[name] != previous.get(name) for name in names)
+
+
+# Saves an edit; reviewed text that changes goes back to pending review, per language.
 async def update_disease_knowledge(user: AuthenticatedUser, class_label: str, fields: dict) -> dict:
     if not fields:
         raise AppHTTPException(422, "Nothing to change", "validation_failed")
     previous = await fetch_disease_knowledge_entry(user, class_label)
     changes = dict(fields)
     # Reviewed text that is edited is no longer the text that was reviewed: it goes back to the queue, and the report
-    # shows it as unreviewed until an admin signs it off again.
-    if previous["review_status"] == "reviewed":
+    # shows it as unreviewed until an admin signs it off again. The edit form sends both languages on every save, so
+    # a field counts as edited only when its value differs: saving the Urdu must not re-open the English review.
+    if previous["review_status"] == "reviewed" and _changed(fields, previous, ENGLISH_TEXT_FIELDS):
         changes.update({"review_status": "pending_review", "reviewed_by": None, "reviewed_at": None})
+    if previous.get("review_status_ur") == "reviewed" and _changed(fields, previous, URDU_TEXT_FIELDS):
+        changes["review_status_ur"] = "pending_review"
     # The audit row is written atomically by the database trigger audit_disease_knowledge (20261022080000).
     return await repo.update_disease_knowledge(user.access_token, class_label, changes)
 
@@ -277,3 +293,16 @@ async def review_disease_knowledge(user: AuthenticatedUser, class_label: str) ->
         class_label,
         {"review_status": "reviewed", "reviewed_by": user.id, "reviewed_at": datetime.now(UTC).isoformat()},
     )
+
+
+async def review_disease_knowledge_urdu(user: AuthenticatedUser, class_label: str) -> dict:
+    """Signs off the Urdu advice of an entry (D21, BR-13), separately from the English: until then the farmer's Urdu
+    report says the advice has not been reviewed. There is no Urdu advice to review while `advisory_ur` is empty, which
+    the table's check disease_knowledge_urdu_reviewed_has_text also refuses; saying so first gives the admin a clear
+    409 instead of a database error. The table has no Urdu reviewer columns: who reviewed and when is the audit row."""
+    entry = await fetch_disease_knowledge_entry(user, class_label)  # a missing class is a 404 before any write
+    if not (entry.get("advisory_ur") or "").strip():
+        raise AppHTTPException(409, "There is no Urdu advice to review yet. Write the Urdu advisory first.", "conflict")
+    # The audit row ("AI Configuration Changed", review_status_ur pending_review -> reviewed, the admin as actor) is
+    # written atomically by the database trigger audit_disease_knowledge (20261022080000).
+    return await repo.review_disease_knowledge_urdu(user.access_token, class_label)

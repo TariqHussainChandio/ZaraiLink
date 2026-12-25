@@ -12,7 +12,8 @@ from app.database.supabase_client import get_service_role_client, get_user_scope
 ORDER_SELECT = (
     "*, order_items(*, listing:listings(title,unit)), "
     "buyer:profiles_public!orders_buyer_id_fkey(id,full_name), "
-    "seller:profiles_public!orders_seller_id_fkey(id,full_name)"
+    "seller:profiles_public!orders_seller_id_fkey(id,full_name), "
+    "payments(method,status,created_at)"
 )
 
 

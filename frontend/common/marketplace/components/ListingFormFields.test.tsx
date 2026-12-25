@@ -96,18 +96,18 @@ describe('ListingFormFields', () => {
     expect(screen.getByLabelText('Quantity available').props.value).toBe('');
   });
 
-  it('prefixes the price with Rs and names the unit it is per', async () => {
-    await renderWithQuery(<Harness defaults={{ ...listingFormDefaults, unit: 'bag' }} />);
+  it('prefixes the price with Rs and names the unit it is per, by its label (D21)', async () => {
+    await renderSettled(<Harness defaults={{ ...listingFormDefaults, unit: 'bag' }} />, () => expect(fetchUnits).toHaveBeenCalled());
     expect(screen.getByText('Rs')).toBeTruthy();
-    expect(screen.getAllByText('per bag').length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('per Bag')).length).toBeGreaterThan(0);
   });
 
   it('offers units from the reference list, without area units, instead of free text', async () => {
     await renderSettled(<Harness />, () => expect(fetchUnits).toHaveBeenCalled());
     await fireEvent.press(await screen.findByRole('button', { name: /Sold by/ }, { timeout: SHEET_TIMEOUT }));
-    expect(await screen.findByText('Kilogram (kg)', {}, { timeout: SHEET_TIMEOUT })).toBeTruthy();
-    expect(screen.getByText('Bag (bag)')).toBeTruthy();
-    expect(screen.queryByText('Acre (acre)')).toBeNull();
+    expect(await screen.findByText('Kilogram', {}, { timeout: SHEET_TIMEOUT })).toBeTruthy();
+    expect(screen.getByText('Bag')).toBeTruthy();
+    expect(screen.queryByText('Acre')).toBeNull();
   });
 
   it('keeps a unit saved before the list existed, so it does not read as nothing chosen', async () => {

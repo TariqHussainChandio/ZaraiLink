@@ -1,10 +1,11 @@
 // List rows and row groups: leading mark, title, details, status and trailing value.
-import { ChevronRight, type LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { type GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { statusMeta } from '../constants/status';
 import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
 import { Badge } from './Badge';
+import { NextIcon } from './directionalIcons';
 import { StatusBadge } from './StatusBadge';
 
 export interface ListRowProps {
@@ -68,7 +69,7 @@ export function ListRow({ title, meta, leading, trailing, status, onPress, acces
         {status ? <View style={styles.status}>{status}</View> : null}
       </View>
       {trailing ? <View style={styles.end}>{trailing}</View> : null}
-      {onPress ? <ChevronRight color={theme.colors.ink3} size={theme.size.iconButton} /> : null}
+      {onPress ? <NextIcon color={theme.colors.ink3} size={theme.size.iconButton} /> : null}
     </>
   );
   // One stop for TalkBack, tappable or not: without it a plain row was read in fragments, a word at a time, and a label

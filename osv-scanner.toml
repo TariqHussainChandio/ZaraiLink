@@ -72,3 +72,37 @@ version = "1.0.3"
 ignore = true
 effectiveUntil = 2026-12-15T00:00:00Z
 reason = "GHSA-hp3w-g68c-fv3c, no fixed release. Reached only through jest's coverage tooling (babel-plugin-istanbul -> js-yaml -> argparse), a test-time tool formatting its own messages; it never ships in the app bundle and never sees user input. Accepted by the maintainer on 2026-10-11. Lift when sprintf-js publishes a fix."
+
+# ---- Recorded 2026-12-26 (sandbox payments PR): fix needs a major bump, or does not exist; accepted by the maintainer ----
+
+[[PackageOverrides]]
+name = "css-what"
+ecosystem = "npm"
+version = "6.2.2"
+ignore = true
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff; fixed only in 8.1.0 (major). Reached through react-native-svg -> css-select@5; it parses CSS selectors from the app's own bundled SVG assets, never user input. Lift when react-native-svg moves to css-select 6."
+
+[[PackageOverrides]]
+name = "domutils"
+ecosystem = "npm"
+version = "3.2.2"
+ignore = true
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "Six GHSAs; fixed only in 4.1.0 (major). Reached through react-native-svg -> css-select@5 on the app's own bundled SVG assets, never user input. Lift when react-native-svg moves to css-select 6."
+
+[[PackageOverrides]]
+name = "parse5"
+ecosystem = "npm"
+version = "7.3.0"
+ignore = true
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "GHSA-wp8c-jm64-5g84; fixed only in 8.1.1 (major). Dev-only: jest-environment-jsdom's jsdom 20, a test-time tool that never ships in the app bundle. Lift when jest-environment-jsdom upgrades jsdom."
+
+[[PackageOverrides]]
+name = "pillow"
+ecosystem = "PyPI"
+version = "13.0.0"
+ignore = true
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "GHSA-rr9w-vmjp-9cg9, no fixed release. Concerns ImageMath, which the backend does not use; images are only decoded and resized. Lift when Pillow publishes a fix."

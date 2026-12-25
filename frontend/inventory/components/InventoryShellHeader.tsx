@@ -8,7 +8,7 @@ import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
 import { useBusinessName } from '../hooks/business';
 import { useStockAlerts } from '../hooks/inventory';
 import { useSelectedLocation } from '../hooks/location';
-import { LOCATION_KIND_LABELS } from '../types/inventory';
+import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryStackParamList } from '../types/navigation';
 import { useExitInventory } from './InventoryExit';
 import { SpokenRow } from './SpokenRow';
@@ -19,6 +19,7 @@ import { SpokenRow } from './SpokenRow';
  * Inner screens use the stack's inventory app bar.
  */
 export function InventoryShellHeader() {
+  const t = useInventoryText();
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
@@ -39,12 +40,12 @@ export function InventoryShellHeader() {
         actions={[
           {
             icon: TriangleAlert,
-            label: 'Stock alerts',
+            label: t('shellHeader.stockAlerts'),
             onPress: () => navigation.navigate(INVENTORY_ROUTES.Alerts),
             count: alerts.length,
-            countLabel: count => (count === 1 ? '1 product needs attention' : `${count} products need attention`),
+            countLabel: count => t('shellHeader.attention', { count }),
           },
-          { icon: LogOut, label: 'Back to ZaraiLink', onPress: exit },
+          { icon: LogOut, label: t('shared.backToZaraiLink'), onPress: exit },
         ]}
       />
       <Pressable
@@ -53,26 +54,34 @@ export function InventoryShellHeader() {
         disabled={!noLocation && locations.length === 0}
         accessibilityRole="button"
         accessibilityLabel={
-          location ? `Location: ${location.name}. Change location` : noLocation ? 'Add a location' : 'Loading locations'
+          location
+            ? t('shellHeader.changeLocation', { name: location.name })
+            : t(noLocation ? 'shellHeader.addLocation' : 'shellHeader.loadingLocations')
         }
         accessibilityState={{ disabled: !noLocation && locations.length === 0 }}
       >
         <MapPin color={accent.ink} size={theme.size.iconSm} />
         <Text style={styles.switcherText} numberOfLines={1}>
-          {location ? location.name : noLocation ? 'Add a location' : 'Loading locations'}
+          {location ? location.name : t(noLocation ? 'shellHeader.addLocation' : 'shellHeader.loadingLocations')}
         </Text>
         <ChevronDown color={theme.colors.ink2} size={theme.size.iconSm} />
       </Pressable>
-      <Sheet visible={choosing} onClose={() => setChoosing(false)} title="Location">
+      <Sheet visible={choosing} onClose={() => setChoosing(false)} title={t('shellHeader.sheetTitle')}>
         <ListGroup>
           {locations.map(item => (
             // The chosen location is read as selected, not only marked with a check (A8).
             <SpokenRow
               key={item.id}
-              label={[item.name, LOCATION_KIND_LABELS[item.kind], item.is_default ? 'default' : null].filter(Boolean).join(', ')}
+              label={[item.name, t(`locationKind.${item.kind}`), item.is_default ? t('shellHeader.defaultSpoken') : null]
+                .filter(Boolean)
+                .join(', ')}
               selected={item.id === location?.id}
               title={item.name}
-              meta={item.is_default ? `${LOCATION_KIND_LABELS[item.kind]} · Default` : LOCATION_KIND_LABELS[item.kind]}
+              meta={
+                item.is_default
+                  ? t('shellHeader.kindDefault', { kind: t(`locationKind.${item.kind}`) })
+                  : t(`locationKind.${item.kind}`)
+              }
               trailing={item.id === location?.id ? <Check color={accent.ink} size={theme.size.iconMd} /> : undefined}
               onPress={() => {
                 select(item.id);

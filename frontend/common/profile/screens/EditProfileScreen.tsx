@@ -14,15 +14,16 @@ import { pickFromLibrary, type PickedPhoto } from '../../../utils/photoPicker';
 import type { ProfileScreenProps } from '../../../navigation/stacks/ProfileNavigator';
 import { errorMessage } from '../../../utils/errorMessage';
 import { personNameSchema } from '../../validation/personName';
+import { type ProfileText, useProfileText } from '../i18n/translations';
 
-// Builds the form rules for the edit profile fields.
-function makeEditProfileSchema() {
+// Builds the form rules for the edit profile fields, at render time from `t` (D21).
+function makeEditProfileSchema(t: ProfileText) {
   return z.object({
     fullName: personNameSchema,
     phone: z
       .string()
       .nullable()
-      .refine(value => !value || isValidE164(value), 'Enter a phone number like 0300 1234567'),
+      .refine(value => !value || isValidE164(value), t('editProfile.phoneInvalid')),
     province: z.string(),
     city: z.string(),
     village: z.string(),
@@ -38,12 +39,13 @@ type EditProfileFormValues = z.infer<ReturnType<typeof makeEditProfileSchema>>;
 // Profile form filled from the saved profile; saves through the API.
 export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfile'>) {
   const theme = useTheme();
+  const t = useProfileText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const snackbar = useSnackbar();
   const { mutateAsync: updateProfile } = useUpdateProfile();
   const { mutateAsync: uploadAvatar } = useUploadAvatar();
   const { mutateAsync: upsertFarmerProfile } = useUpsertFarmerProfile();
-  const editProfileSchema = useMemo(() => makeEditProfileSchema(), []);
+  const editProfileSchema = useMemo(() => makeEditProfileSchema(t), [t]);
   const userId = useAuthStore(state => state.user?.id);
   const profile = useAuthStore(state => state.profile);
   const refreshProfile = useAuthStore(state => state.refreshProfile);
@@ -142,7 +144,7 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
       }
 
       await refreshProfile();
-      snackbar.show('Profile saved');
+      snackbar.show(t('editProfile.saved'));
       navigation.goBack();
     } catch (error) {
       setSaveError(errorMessage(error));
@@ -157,9 +159,9 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
       <FormCard>
         <View style={styles.photo}>
           <Avatar name={profile?.full_name} uri={avatarUri} role={profile?.role} size={theme.size.avatarLg} ring />
-          <Button label="Change photo" variant="secondary" size="sm" fullWidth={false} onPress={pickAvatar} />
+          <Button label={t('editProfile.changePhoto')} variant="secondary" size="sm" fullWidth={false} onPress={pickAvatar} />
         </View>
-        {photoError ? <Banner tone="danger" title="Couldn't choose that photo">{photoError}</Banner> : null}
+        {photoError ? <Banner tone="danger" title={t('editProfile.photoFailed')}>{photoError}</Banner> : null}
 
         <View>
           <Controller
@@ -168,8 +170,8 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
             render={({ field: { ref, onChange, onBlur, value } }) => (
               <TextField
                 ref={ref}
-                label="Full name"
-                helper="Letters only, with one space between names"
+                label={t('editProfile.fullName')}
+                helper={t('editProfile.fullNameHelper')}
                 autoComplete="name"
                 textContentType="name"
                 value={value}
@@ -183,7 +185,7 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
             control={control}
             name="phone"
             render={({ field: { onChange, value } }) => (
-              <PhoneInput label="Phone" value={value} onChange={onChange} error={errors.phone?.message} />
+              <PhoneInput label={t('editProfile.phone')} value={value} onChange={onChange} error={errors.phone?.message} />
             )}
           />
           <LocationPicker
@@ -198,7 +200,7 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
             render={({ field: { ref, onChange, onBlur, value } }) => (
               <TextField
                 ref={ref}
-                label="Village"
+                label={t('editProfile.village')}
                 optional
                 returnKeyType="next"
                 onSubmitEditing={() => setFocus('street')}
@@ -214,7 +216,7 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
             render={({ field: { ref, onChange, onBlur, value } }) => (
               <TextField
                 ref={ref}
-                label="Street address"
+                label={t('editProfile.street')}
                 optional
                 autoComplete="street-address"
                 value={value}
@@ -231,9 +233,9 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
                 name="experience"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextField
-                    label="Experience"
+                    label={t('editProfile.experience')}
                     optional
-                    placeholder="e.g. 8 years growing wheat and cotton"
+                    placeholder={t('editProfile.experiencePlaceholder')}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -245,9 +247,9 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
                 name="agriculturalInfo"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextField
-                    label="Agricultural information"
+                    label={t('editProfile.agriculturalInfo')}
                     optional
-                    placeholder="Practices, specialties, certifications, etc."
+                    placeholder={t('editProfile.agriculturalInfoPlaceholder')}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -261,9 +263,9 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
         </View>
 
         <FormErrorSummary errors={errors} submitted={submitCount > 0} />
-        {saveError ? <Banner tone="danger" title="Couldn't save your profile">{saveError}</Banner> : null}
+        {saveError ? <Banner tone="danger" title={t('editProfile.saveFailed')}>{saveError}</Banner> : null}
 
-        <Button label="Save profile" size="lg" loading={submitting} onPress={handleSubmit(onSubmit)} />
+        <Button label={t('editProfile.submit')} size="lg" loading={submitting} onPress={handleSubmit(onSubmit)} />
       </FormCard>
     </ScreenScaffold>
   );

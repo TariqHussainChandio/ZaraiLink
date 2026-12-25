@@ -33,11 +33,12 @@ export function productsTotal(items: CartItem[], listings: CartListings): number
   return items.reduce((sum, item) => sum + currentPrice(item, listings) * item.quantity, 0);
 }
 
-/** The seller's name and town for a card title, from whichever of their listings loaded. "Seller" when none did. */
-export function sellerLabel(group: SellerGroup, listings: CartListings): { name: string; city: string | null } {
+/** The seller's name and town for a card title, from whichever of their listings loaded; `fallbackName` (the translated
+ * "Seller") when none did. */
+export function sellerLabel(group: SellerGroup, listings: CartListings, fallbackName = 'Seller'): { name: string; city: string | null } {
   for (const item of group.items) {
     const listing = listings.get(item.listingId);
     if (listing?.owner?.full_name) return { name: listing.owner.full_name, city: listing.location?.city ?? null };
   }
-  return { name: 'Seller', city: null };
+  return { name: fallbackName, city: null };
 }

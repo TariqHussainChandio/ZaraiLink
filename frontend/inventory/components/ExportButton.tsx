@@ -6,11 +6,8 @@ import { Button, useToast } from '../../common/components';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useCreateExport } from '../hooks/inventory';
 import { isOfflineWrite } from '../hooks/mutation';
+import { useInventoryText } from '../i18n/translations';
 import type { ReportName, ReportRange } from '../types/inventory';
-
-// Messages shown when the export cannot run or the file cannot open.
-const OFFLINE = "You're offline. Connect to the internet to export this report.";
-const NOT_OPENED = "The file was made but this phone couldn't open it. Export it again to get a new link.";
 
 /**
  * "Export CSV": the server writes the report to the dealer's private exports folder and returns a signed link that
@@ -20,6 +17,7 @@ const NOT_OPENED = "The file was made but this phone couldn't open it. Export it
  * open says so instead of showing the system's error.
  */
 export function ExportButton({ report, range }: ExportButtonProps) {
+  const t = useInventoryText();
   const toast = useToast();
   const create = useCreateExport();
 
@@ -29,18 +27,19 @@ export function ExportButton({ report, range }: ExportButtonProps) {
     try {
       ({ url } = await create.mutateAsync({ report, from: range?.from ?? null, to: range?.to ?? null }));
     } catch (error) {
-      toast.error(isOfflineWrite(error) ? OFFLINE : inventoryErrorMessage(error));
+      toast.error(isOfflineWrite(error) ? t('exportButton.offline') : inventoryErrorMessage(error));
       return;
     }
     try {
       await Linking.openURL(url);
-      toast.success('Your file is ready. The link works for 10 minutes.');
+      toast.success(t('exportButton.ready'));
     } catch {
-      toast.error(NOT_OPENED);
+      // The file was made but the phone could not open its link.
+      toast.error(t('exportButton.notOpened'));
     }
   };
 
-  return <Button label="Export CSV" variant="secondary" icon={Download} loading={create.isPending} onPress={onExport} />;
+  return <Button label={t('exportButton.label')} variant="secondary" icon={Download} loading={create.isPending} onPress={onExport} />;
 }
 
 export interface ExportButtonProps {

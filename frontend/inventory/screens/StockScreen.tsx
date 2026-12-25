@@ -14,11 +14,13 @@ import { SpokenRow } from '../components/SpokenRow';
 import { useLocations, useStock } from '../hooks/inventory';
 import { useSelectedLocation } from '../hooks/location';
 import { useLookups } from '../hooks/lookups';
+import { useInventoryText } from '../i18n/translations';
 import type { StockOperation } from '../types/inventory';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
 /** The stock at the location chosen in the app bar, and the four operations that change it (SRDS §22–§23). */
 export function StockScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Stock>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { location } = useSelectedLocation();
@@ -45,13 +47,13 @@ export function StockScreen({ navigation }: InventoryScreenProps<typeof INVENTOR
     return (
       <View style={styles.screen}>
         {locations.data === undefined ? (
-          <ScreenState query={locations} errorTitle="Couldn't load your locations" />
+          <ScreenState query={locations} errorTitle={t('stock.locationsError')} />
         ) : (
           <EmptyState
             icon={MapPin}
-            title="No location yet"
-            description="Stock is kept per location. Add your shop or godown first."
-            actionLabel="Add location"
+            title={t('stock.noLocationTitle')}
+            description={t('stock.noLocationDescription')}
+            actionLabel={t('stock.addLocation')}
             onAction={() => navigation.navigate(INVENTORY_ROUTES.LocationForm, {})}
           />
         )}
@@ -68,30 +70,30 @@ export function StockScreen({ navigation }: InventoryScreenProps<typeof INVENTOR
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Section title="Operations">
+            <Section title={t('stock.operations')}>
               <QuickActions
                 actions={[
-                  { label: 'Stock in', onPress: () => operate('in') },
-                  { label: 'Stock out', onPress: () => operate('out') },
-                  { label: 'Adjust', onPress: () => operate('adjust') },
-                  { label: 'Transfer', onPress: () => operate('transfer') },
+                  { label: t('operations.in'), onPress: () => operate('in') },
+                  { label: t('operations.out'), onPress: () => operate('out') },
+                  { label: t('operations.adjust'), onPress: () => operate('adjust') },
+                  { label: t('operations.transfer'), onPress: () => operate('transfer') },
                 ]}
               />
             </Section>
-            <Text style={styles.overline}>{location ? `Stock at ${location.name}` : 'Stock'}</Text>
+            <Text style={styles.overline}>{t('stock.stockAt', { name: location.name })}</Text>
           </View>
         }
         renderItem={({ item: { level, product } }) => (
           <SpokenRow
             label={[
-              product?.name ?? 'Product',
+              product?.name ?? t('shared.product'),
               statusMeta('stock', stockStatus(level.quantity, product?.reorder_threshold ?? 0)).label,
               formatQuantity(level.quantity, product?.unit),
               product?.sku,
             ]
               .filter(Boolean)
               .join(', ')}
-            title={product?.name ?? 'Product'}
+            title={product?.name ?? t('shared.product')}
             meta={product ? product.sku : undefined}
             trailing={
               <View style={styles.end}>
@@ -110,11 +112,11 @@ export function StockScreen({ navigation }: InventoryScreenProps<typeof INVENTOR
           data ? (
             <EmptyState
               icon={Boxes}
-              title="Nothing stocked here yet"
-              description="Record a Stock In or receive a purchase into this location."
+              title={t('stock.emptyTitle')}
+              description={t('stock.emptyDescription')}
             />
           ) : (
-            <ScreenState query={result} errorTitle="Couldn't load the stock" />
+            <ScreenState query={result} errorTitle={t('stock.error')} />
           )
         }
       />

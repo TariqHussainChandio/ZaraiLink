@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel
 
+from app.common.language import Language
+
 
 class DeleteAccountRequest(BaseModel):
     # Re-authentication — the current password, not the access token, proves the
@@ -22,3 +24,7 @@ class ProfileUpdateRequest(BaseModel):
     village: str | None = None
     street: str | None = None
     notifications_enabled: bool | None = None
+    # D21: the language the person chose in the app, which their emails follow. Not nullable, so an explicit null is a
+    # 422 rather than a write the NOT NULL column refuses; the default only applies to the schema, because the router
+    # dumps with exclude_unset and an omitted field is never written.
+    preferred_language: Language = "en"

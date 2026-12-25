@@ -35,7 +35,7 @@ export function Snackbar({ message, action }: SnackbarProps) {
           accessibilityRole="button"
           accessibilityLabel={action.label}
         >
-          <Text style={styles.actionLabel}>{action.label}</Text>
+          <Text style={styles.actionLabel}>{theme.fitText(action.label)}</Text>
         </Pressable>
       ) : null}
     </View>

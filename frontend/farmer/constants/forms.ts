@@ -1,4 +1,5 @@
 // Farm and crop form helpers: area and date checks, growth stages and display formatting.
+import type { FarmerText } from '../i18n/translations';
 import type { FarmCropWithCrop } from '../types/farmer';
 
 // What the farm and crop forms accept (FA-22). Shared by both forms and by the lists that show the saved values.
@@ -6,6 +7,23 @@ import type { FarmCropWithCrop } from '../types/farmer';
 /** The stages a farmer picks from. The column is free text, so a stage saved before this list existed still shows (see
  * `growthStageOptions`). */
 const GROWTH_STAGES = ['Planned', 'Sown', 'Growing', 'Flowering', 'Ready to harvest', 'Harvested'] as const;
+
+/** The text key of each listed stage. The saved value stays the English word (the column is shared free text), so only
+ * the label is translated (D21). */
+const GROWTH_STAGE_KEYS: Record<(typeof GROWTH_STAGES)[number], string> = {
+  Planned: 'growthStage.planned',
+  Sown: 'growthStage.sown',
+  Growing: 'growthStage.growing',
+  Flowering: 'growthStage.flowering',
+  'Ready to harvest': 'growthStage.readyToHarvest',
+  Harvested: 'growthStage.harvested',
+};
+
+/** A stage in the reader's language; a stage that is not on the list is shown as it was saved. */
+function stageLabel(stage: string, t: FarmerText): string {
+  const key = GROWTH_STAGE_KEYS[stage as keyof typeof GROWTH_STAGE_KEYS];
+  return key ? t(key) : stage;
+}
 
 /** Digits with an optional decimal point: "2", "2.5". A comma is refused rather than guessed at: "2,5" and "1,200" read
  * differently in different places, and the old form saved neither (audit FA-22). */
@@ -23,9 +41,6 @@ export function parseArea(text: string): number | null {
   return trimmed === '' ? null : Number(trimmed);
 }
 
-/** Shown under every date box: dates are typed until the native picker is allowed (it is a native module). */
-export const DATE_HELPER = 'Type it as year-month-day, for example 2026-03-14';
-
 /** "2026-03-14" and a real calendar day: "2026-02-30" is refused, not rolled into March. */
 export function isValidDate(text: string): boolean {
   const trimmed = text.trim();
@@ -38,19 +53,36 @@ export function isValidDate(text: string): boolean {
 }
 
 /** The stage chips, plus the saved stage when it is not one of them, so editing an old record never drops it. */
-export function growthStageOptions(current: string): { value: string; label: string }[] {
-  const listed = GROWTH_STAGES.map(stage => ({ value: stage as string, label: stage }));
+export function growthStageOptions(current: string, t: FarmerText): { value: string; label: string }[] {
+  const listed = GROWTH_STAGES.map(stage => ({ value: stage as string, label: stageLabel(stage, t) }));
   return current && !GROWTH_STAGES.some(stage => stage === current) ? [{ value: current, label: current }, ...listed] : listed;
 }
 
-/** "10 Acre", or just "10" when the unit is not known; `null` when no area is recorded. */
-export function formatArea(area: number | null, unitCode: string | null, units: { code: string; label: string }[]): string | null {
+// A crop's name for display comes from the shared `cropLabel` (common/constants/crops.ts), so a consultation shows the
+// same Urdu name as the farm screens (D21).
+export { cropLabel } from '../../common/constants/crops';
+
+/** A unit of area by its code: acre, kanal and marla in the reader's language (ایکڑ، کنال، مرلہ), any other unit by the
+ * label the reference data gives it. */
+export function areaUnitLabel(code: string, label: string, t: FarmerText): string {
+  return t(`units.${code}`, { defaultValue: label });
+}
+
+/** "10 Acre", or just "10" when the unit is not known; `null` when no area is recorded. The figure keeps Western digits
+ * (plan-localization §4). */
+export function formatArea(
+  area: number | null,
+  unitCode: string | null,
+  units: { code: string; label: string }[],
+  t: FarmerText,
+): string | null {
   if (area === null) return null;
-  const unit = units.find(u => u.code === unitCode)?.label ?? unitCode;
+  const known = units.find(u => u.code === unitCode);
+  const unit = known ? areaUnitLabel(known.code, known.label, t) : unitCode;
   return [area.toLocaleString('en-PK'), unit].filter(Boolean).join(' ');
 }
 
 /** What a crop row says under its name: "Basmati · Flowering", or nothing yet. */
-export function cropMeta(crop: Pick<FarmCropWithCrop, 'variety' | 'growth_stage'>): string | undefined {
-  return [crop.variety, crop.growth_stage].filter(Boolean).join(' · ') || undefined;
+export function cropMeta(crop: Pick<FarmCropWithCrop, 'variety' | 'growth_stage'>, t: FarmerText): string | undefined {
+  return [crop.variety, crop.growth_stage ? stageLabel(crop.growth_stage, t) : null].filter(Boolean).join(' · ') || undefined;
 }

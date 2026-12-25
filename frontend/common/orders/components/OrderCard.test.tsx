@@ -54,7 +54,7 @@ describe('OrderCard', () => {
   it('reads the total and the status aloud from the row, in the status word', async () => {
     await render(<OrderCard order={order({ status: 'payment_failed' })} counterpartyName="Green Farms" onPress={() => {}} />);
     // The row is one TalkBack stop that reads every part of it: name, items and date, the status word, and the total.
-    expect(screen.getByRole('button').props.accessibilityLabel).toBe('Green Farms, 2 × Wheat seeds · 1 Jan, Payment failed, Rs 500');
+    expect(screen.getByRole('button').props.accessibilityLabel).toBe('Green Farms, 2 × Wheat seeds · 1 Jan, Payment failed, Rs 500');
     expect(screen.getByText('Rs 500')).toBeTruthy();
     expect(screen.getByText('Payment failed')).toBeTruthy();
   });

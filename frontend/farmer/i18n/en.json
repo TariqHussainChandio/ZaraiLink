@@ -1,0 +1,141 @@
+{
+  "field": {
+    "optional": "Optional"
+  },
+  "units": {
+    "acre": "Acre",
+    "kanal": "Kanal",
+    "marla": "Marla"
+  },
+  "growthStage": {
+    "planned": "Planned",
+    "sown": "Sown",
+    "growing": "Growing",
+    "flowering": "Flowering",
+    "readyToHarvest": "Ready to harvest",
+    "harvested": "Harvested"
+  },
+  "form": {
+    "dateHelper": "Type it as year-month-day, for example 2026-03-14",
+    "dateInvalid": "Use year-month-day, for example 2026-03-14",
+    "areaInvalid": "Enter the area as a number, for example 2.5",
+    "notes": "Notes",
+    "saveChanges": "Save changes"
+  },
+  "farmForm": {
+    "nameRequired": "Enter a farm name",
+    "unitRequired": "Choose the unit of the area",
+    "name": "Farm name",
+    "area": "Area",
+    "unit": "Unit of area",
+    "unitHelper": "Needed when you enter an area"
+  },
+  "createFarm": {
+    "submit": "Add farm",
+    "added": "Farm added",
+    "failed": "Couldn't add the farm. {{reason}}"
+  },
+  "cropForm": {
+    "loadFailed": "Couldn't load this crop",
+    "cropRequired": "Choose a crop",
+    "harvestBeforePlanting": "The harvest date cannot be before the planting date",
+    "saveFailed": "Couldn't save the crop. {{reason}}",
+    "updated": "Crop updated",
+    "added": "Crop added",
+    "removed": "Crop removed",
+    "crop": "Crop",
+    "cropPlaceholder": "Choose a crop",
+    "variety": "Variety",
+    "plantingDate": "Planting date",
+    "harvestDate": "Expected harvest date",
+    "area": "Area",
+    "areaOf": "Area of {{crop}}",
+    "growthStage": "Growth stage",
+    "remove": "Remove this crop",
+    "removeTitleNamed": "Remove {{crop}}?",
+    "removeTitle": "Remove this crop?",
+    "removeMessage": "It is taken off this farm's record. This cannot be undone.",
+    "removeConfirm": "Remove crop",
+    "keep": "Keep the crop"
+  },
+  "crops": {
+    "loadFailed": "Couldn't load the crops",
+    "emptyTitle": "No crops recorded",
+    "emptyDescription": "Add what is growing on this farm.",
+    "add": "Add crop",
+    "noCrop": "Crop not chosen",
+    "planted": "Planted {{date}}",
+    "noDetails": "No details yet"
+  },
+  "farmList": {
+    "add": "Add farm",
+    "loadFailed": "Couldn't load your farms",
+    "emptyTitle": "No farms yet",
+    "emptyDescription": "Add your farm to record its crops and get advice for them.",
+    "areaNotSet": "Area not set"
+  },
+  "farmDetail": {
+    "loadFailed": "Couldn't load this farm",
+    "saveFailed": "Couldn't save the farm. {{reason}}",
+    "updated": "Farm updated",
+    "deleted": "Farm deleted",
+    "cancel": "Cancel",
+    "delete": "Delete this farm",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteWithCrops_one": "Its {{count}} recorded crop is removed too. This cannot be undone.",
+    "deleteWithCrops_other": "Its {{count}} recorded crops are removed too. This cannot be undone.",
+    "deleteNoCrops": "This cannot be undone.",
+    "deleteConfirm": "Delete farm",
+    "keep": "Keep the farm",
+    "placeNotSet": "Place not set",
+    "areaOfLand": "{{area}} of land",
+    "areaNotSet": "Area not set",
+    "edit": "Edit farm",
+    "cropsTitle": "Crops on this farm"
+  },
+  "analytics": {
+    "loadFailed": "Couldn't load your analytics",
+    "summary": "{{amount}} in completed sales",
+    "sales": "Sales",
+    "salesNote": "From completed orders",
+    "orders": "Orders",
+    "ordersNote": "Received, any status",
+    "views": "Listing views",
+    "topTitle": "Top products by sales",
+    "empty": "No completed sales yet. Your best sellers will be ranked here.",
+    "rank": "{{rank}}. {{title}}",
+    "unitsSold_one": "{{count}} unit sold",
+    "unitsSold_other": "{{count}} units sold"
+  },
+  "dashboard": {
+    "loadFailed": "Couldn't load your numbers",
+    "tryAgain": "Try again",
+    "needsYou": "Needs you",
+    "ready_one": "{{count}} order ready to dispatch",
+    "ready_other": "{{count}} orders ready to dispatch",
+    "readyMeta": "Dispatch it from the order",
+    "pending_one": "{{count}} new order to confirm",
+    "pending_other": "{{count}} new orders to confirm",
+    "pendingMeta": "Buyers are waiting for your answer",
+    "consultations_one": "{{count}} open consultation",
+    "consultations_other": "{{count}} open consultations",
+    "consultationsMeta": "Check for an expert reply",
+    "sellCrop": "Sell crop",
+    "myOrders": "My orders",
+    "askExpert": "Ask an expert",
+    "messages": "Messages",
+    "yourNumbers": "Your numbers",
+    "farmsAndCrops": "Farms and crops",
+    "farmsAndCropsMeta": "{{farms}}, {{crops}}",
+    "farms_one": "{{count}} farm",
+    "farms_other": "{{count}} farms",
+    "crops_one": "{{count}} crop",
+    "crops_other": "{{count}} crops",
+    "myListings": "My listings",
+    "activeListings": "{{count}} active",
+    "analytics": "Analytics",
+    "scanTitle": "Is a crop sick?",
+    "scanBody": "Photograph a leaf for advice",
+    "takePhoto": "Take photo"
+  }
+}

@@ -1,5 +1,6 @@
 // Supabase MFA calls: add, confirm, remove and check an authenticator app.
 import { supabase } from '../../../services/supabase/client';
+import { authText } from '../i18n/translations';
 
 // P4 (4A.4/4B): admin MFA enrolment goes straight through the Supabase Auth SDK, the same way
 // every other auth operation in this app does (signup, signin, OTP, password reset) — FastAPI
@@ -49,7 +50,7 @@ export async function unenrollTotp(factorId: string): Promise<void> {
  */
 export async function verifySecondFactor(code: string): Promise<void> {
   const factorId = await getVerifiedTotpFactorId();
-  if (!factorId) throw new Error('No authenticator is set up for this account');
+  if (!factorId) throw new Error(authText('errors.noAuthenticator'));
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (error) throw error;
 }

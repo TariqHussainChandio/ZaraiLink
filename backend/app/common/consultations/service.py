@@ -14,6 +14,7 @@ from app.ai.schemas import DiseaseReport
 from app.auth.dependencies import AuthenticatedUser
 from app.common.consultations import repository as repo
 from app.common.errors import AppHTTPException
+from app.common.language import Language
 from app.expert import service as expert_service
 
 logger = logging.getLogger(__name__)
@@ -82,24 +83,25 @@ async def fetch_for_expert(user: AuthenticatedUser) -> list[dict]:
     return await repo.fetch_for_expert(user.access_token, user.id)
 
 
-# Returns one consultation, or 404 when it is missing or not visible.
-async def fetch_by_id(user: AuthenticatedUser, consultation_id: str) -> dict:
+# Returns one consultation, or 404 when it is missing or not visible. `language` is the attached AI report's language
+# (D21): the report's names, advice and disclaimer follow the request; the expert's own assessment is stored text.
+async def fetch_by_id(user: AuthenticatedUser, consultation_id: str, language: Language = "en") -> dict:
     consultation = await repo.get_by_id(user.access_token, consultation_id)
     if consultation is None:
         raise HTTPException(status_code=404, detail="Consultation not found")
     case_id = consultation.get("disease_case_id")
-    consultation["ai_report"] = await _ai_case_summary(user, case_id) if case_id else None
+    consultation["ai_report"] = await _ai_case_summary(user, case_id, language) if case_id else None
     return consultation
 
 
-async def _ai_case_summary(user: AuthenticatedUser, case_id: str) -> dict | None:
+async def _ai_case_summary(user: AuthenticatedUser, case_id: str, language: Language) -> dict | None:
     """The attached AI result for the expert to review (SRDS §34-§35), read with the caller's own token so the
     database decides whether this caller may see the case.
 
     Any failure gives None: the AI side (model, storage signing, a malformed report) must never break a consultation
     (SRDS §53.39), so the expert still sees the farmer's question and photos without the advisory report."""
     try:
-        case = await ai_service.fetch_case_report(user.access_token, case_id)
+        case = await ai_service.fetch_case_report(user.access_token, case_id, language)
         if case is None or not case.get("report"):
             return None
         report = DiseaseReport.model_validate(case["report"])

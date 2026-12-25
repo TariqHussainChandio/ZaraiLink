@@ -8,6 +8,7 @@ import { StatTile } from '../../common/components/dashboards/StatTile';
 import { useTheme, type Theme } from '../../theme';
 import { useAiActivity } from '../hooks/admin';
 import type { AiActivity } from '../types/ai';
+import { useAdminText } from '../i18n/translations';
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
 const count = new Intl.NumberFormat(undefined);
@@ -22,6 +23,7 @@ const sinceLabel = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: '
 export function AiActivityScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
   const query = useAiActivity();
   const { refetch } = query;
 
@@ -33,7 +35,7 @@ export function AiActivityScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScreenState query={query} errorTitle="Couldn't load AI activity">
+      <ScreenState query={query} errorTitle={t('aiActivity.failed')}>
         {data => <AiActivityBody data={data} />}
       </ScreenState>
     </View>
@@ -44,29 +46,30 @@ export function AiActivityScreen() {
 function AiActivityBody({ data }: { data: AiActivity }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const t = useAdminText();
   // Most recent day first.
   const days = [...data.days].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.intro}>
-        Last {data.window_days} days, since {sinceLabel.format(new Date(data.since))}.
+        {t('aiActivity.window', { days: data.window_days, since: sinceLabel.format(new Date(data.since)) })}
       </Text>
       <View style={styles.tiles}>
-        <StatTile label="Scans" value={data.scans} accent={theme.colors.module.ai} />
-        <StatTile label="Failed" value={data.failed} accent={theme.colors.module.ai} />
+        <StatTile label={t('aiActivity.scans')} value={data.scans} accent={theme.colors.module.ai} />
+        <StatTile label={t('aiActivity.failedScans')} value={data.failed} accent={theme.colors.module.ai} />
         <StatTile
-          label="Low confidence"
+          label={t('aiActivity.lowConfidence')}
           value={percent.format(data.low_confidence_share)}
-          note={`${count.format(data.low_confidence)} of ${count.format(data.predicted)} predictions`}
+          note={t('aiActivity.lowConfidenceNote', { low: count.format(data.low_confidence), predicted: count.format(data.predicted) })}
           accent={theme.colors.module.ai}
         />
-        <StatTile label="Expert referrals" value={data.referrals} accent={theme.colors.module.expert} />
+        <StatTile label={t('aiActivity.referrals')} value={data.referrals} accent={theme.colors.module.expert} />
       </View>
 
-      <Text style={styles.sectionTitle}>By day</Text>
+      <Text style={styles.sectionTitle}>{t('aiActivity.byDay')}</Text>
       {days.length === 0 ? (
-        <EmptyState title="No scans in this window" icon={ScanSearch} />
+        <EmptyState title={t('aiActivity.empty')} icon={ScanSearch} />
       ) : (
         <Card>
           {days.map(day => (
@@ -74,10 +77,10 @@ function AiActivityBody({ data }: { data: AiActivity }) {
               key={day.date}
               title={dayLabel.format(new Date(`${day.date}T00:00:00Z`))}
               meta={[
-                `${count.format(day.scans)} scans`,
-                `${count.format(day.failed)} failed`,
-                `${count.format(day.low_confidence)} low confidence`,
-                `${count.format(day.referrals)} referrals`,
+                t('aiActivity.day.scans', { n: count.format(day.scans) }),
+                t('aiActivity.day.failed', { n: count.format(day.failed) }),
+                t('aiActivity.day.lowConfidence', { n: count.format(day.low_confidence) }),
+                t('aiActivity.day.referrals', { n: count.format(day.referrals) }),
               ].join(' · ')}
             />
           ))}

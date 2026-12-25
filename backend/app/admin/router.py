@@ -6,6 +6,7 @@ from app.admin import service
 from app.admin.schemas import (
     AccountStatus,
     AdminQueues,
+    AdminRequiredDocument,
     AiActivity,
     AuditEventName,
     AuditEventNameEntry,
@@ -24,9 +25,10 @@ from app.admin.schemas import (
     UpdateUserRoleRequest,
 )
 from app.auth.dependencies import AuthenticatedUser, require_admin
+from app.common.language import Language, get_language
 from app.common.orders.schemas import OrderStatus, OrderWithItems
 from app.common.pagination import Page, paginate
-from app.common.schemas import AccountDecision, RequiredDocument, SignedUrl
+from app.common.schemas import AccountDecision, SignedUrl
 from app.dealer.schemas import DealerApplicationForAdmin
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
@@ -83,16 +85,22 @@ async def decide_dealer_application(
 
 @router.get("/dealer-applications", response_model=list[DealerApplicationForAdmin])
 async def list_dealer_applications(
-    status: AccountStatus = "pending", user: AuthenticatedUser = Depends(require_admin), page: Page = Depends(paginate)
+    status: AccountStatus = "pending",
+    user: AuthenticatedUser = Depends(require_admin),
+    page: Page = Depends(paginate),
+    language: Language = Depends(get_language),
 ) -> list[dict]:
-    """The dealer queue (SRDS §12): submitted applications waiting for a decision, oldest first, by default."""
-    return page.finish(await service.fetch_dealer_applications(user, status))
+    """The dealer queue (SRDS §12): submitted applications waiting for a decision, oldest first, by default. Crop names
+    follow the admin's language (D21); the read fills no edit form."""
+    return page.finish(await service.fetch_dealer_applications(user, status, language))
 
 
 # Returns one dealer application.
 @router.get("/dealer-applications/{dealer_id}", response_model=DealerApplicationForAdmin)
-async def get_dealer_application(dealer_id: str, user: AuthenticatedUser = Depends(require_admin)) -> dict:
-    return await service.fetch_dealer_application(user, dealer_id)
+async def get_dealer_application(
+    dealer_id: str, user: AuthenticatedUser = Depends(require_admin), language: Language = Depends(get_language)
+) -> dict:
+    return await service.fetch_dealer_application(user, dealer_id, language)
 
 
 @router.get("/dealer-applications/{dealer_id}/documents/{document_id}/url", response_model=SignedUrl)
@@ -103,14 +111,15 @@ async def get_dealer_document_url(
     return SignedUrl(url=await service.dealer_document_url(user, dealer_id, document_id))
 
 
-# Lists every required-document entry.
-@router.get("/required-documents", response_model=list[RequiredDocument])
+# Lists every required-document entry, English and Urdu raw: the source of the admin's bilingual edit form (D21), so it
+# never follows the request language.
+@router.get("/required-documents", response_model=list[AdminRequiredDocument])
 async def list_required_documents(user: AuthenticatedUser = Depends(require_admin)) -> list[dict]:
     return await service.fetch_required_documents(user)
 
 
 # Creates a required-document entry (audited, BR-15).
-@router.post("/required-documents", response_model=RequiredDocument, status_code=201)
+@router.post("/required-documents", response_model=AdminRequiredDocument, status_code=201)
 async def create_required_document(
     request: RequiredDocumentInput, user: AuthenticatedUser = Depends(require_admin)
 ) -> dict:
@@ -118,7 +127,7 @@ async def create_required_document(
 
 
 # Updates or retires a required-document entry (audited, BR-15).
-@router.patch("/required-documents/{document_id}", response_model=RequiredDocument)
+@router.patch("/required-documents/{document_id}", response_model=AdminRequiredDocument)
 async def update_required_document(
     document_id: str, request: RequiredDocumentUpdate, user: AuthenticatedUser = Depends(require_admin)
 ) -> dict:
@@ -185,7 +194,8 @@ async def get_ai_activity(user: AuthenticatedUser = Depends(require_admin)) -> d
 
 @router.get("/disease-knowledge", response_model=list[DiseaseKnowledgeEntry])
 async def list_disease_knowledge(user: AuthenticatedUser = Depends(require_admin)) -> list[dict]:
-    """The advisory text per model class, with its review state (SRDS §37). One row per class, so no paging."""
+    """The advisory text per model class, English and Urdu raw with a review state each (SRDS §37, D21). One row per
+    class, so no paging. The edit form's source, so it never follows the request language."""
     return await service.fetch_disease_knowledge(user)
 
 
@@ -199,11 +209,19 @@ async def get_disease_knowledge(class_label: str, user: AuthenticatedUser = Depe
 async def update_disease_knowledge(
     class_label: str, request: DiseaseKnowledgeUpdate, user: AuthenticatedUser = Depends(require_admin)
 ) -> dict:
-    """Edits the text; a reviewed entry goes back to pending review. Audited as AI Configuration Changed (BR-15)."""
+    """Edits the text in either language; an edited language that was reviewed goes back to pending review, the other
+    keeps its review. Audited as AI Configuration Changed (BR-15)."""
     return await service.update_disease_knowledge(user, class_label, request.model_dump(exclude_unset=True))
 
 
 @router.post("/disease-knowledge/{class_label}/review", response_model=DiseaseKnowledgeEntry)
 async def review_disease_knowledge(class_label: str, user: AuthenticatedUser = Depends(require_admin)) -> dict:
-    """Signs the entry off as reviewed by this admin. Audited as AI Configuration Changed (BR-15)."""
+    """Signs the English text off as reviewed by this admin. Audited as AI Configuration Changed (BR-15)."""
     return await service.review_disease_knowledge(user, class_label)
+
+
+@router.post("/disease-knowledge/{class_label}/review-urdu", response_model=DiseaseKnowledgeEntry)
+async def review_disease_knowledge_urdu(class_label: str, user: AuthenticatedUser = Depends(require_admin)) -> dict:
+    """Signs the Urdu advice off, on its own (D21, BR-13); 409 while there is no Urdu advisory. Audited as AI
+    Configuration Changed (BR-15)."""
+    return await service.review_disease_knowledge_urdu(user, class_label)

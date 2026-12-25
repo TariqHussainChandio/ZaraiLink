@@ -114,7 +114,7 @@ describe('ReferenceDataScreen', () => {
     mockFetchRows.mockResolvedValue([{ id: 'cur-2', code: 'USD', symbol: '$', name: 'US dollar' }]);
     await fireEvent.press(screen.getByRole('button', { name: 'Add currency' }));
 
-    expect(mockCreateRow).toHaveBeenCalledWith('currencies', { code: 'USD', symbol: '$', name: 'US dollar' });
+    expect(mockCreateRow).toHaveBeenCalledWith('currencies', { code: 'USD', symbol: '$', name: 'US dollar', name_ur: null });
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.referenceData.all });
     expect(await screen.findByText('USD — US dollar')).toBeTruthy();
   });
@@ -145,7 +145,7 @@ describe('ReferenceDataScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Symbol'), 'PKR');
     await fireEvent.press(screen.getByRole('button', { name: 'Save currency' }));
 
-    expect(mockUpdateRow).toHaveBeenCalledWith('currencies', 'cur-1', { code: 'PKR', symbol: 'PKR', name: 'Pakistani rupee' });
+    expect(mockUpdateRow).toHaveBeenCalledWith('currencies', 'cur-1', { code: 'PKR', symbol: 'PKR', name: 'Pakistani rupee', name_ur: null });
   });
 
   it('deletes a row only after a confirmation that names it', async () => {
@@ -172,5 +172,44 @@ describe('ReferenceDataScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
 
     expect(mockDeleteRow).not.toHaveBeenCalled();
+  });
+  it('edits a unit with its Urdu name beside the English one, the Urdu not required (D21)', async () => {
+    const kg = { id: 'unit-1', code: 'kg', label: 'Kilogram', label_ur: null, applies_to: 'weight' };
+    mockFetchRows.mockImplementation((table: string) => Promise.resolve(table === 'units' ? [kg] : []));
+    mockUpdateRow.mockResolvedValue({ ...kg, label_ur: 'کلوگرام' });
+    await renderWithQuery(<ReferenceDataScreen />, queryClient);
+    await screen.findByText('No currencies yet');
+    await fireEvent.press(screen.getByRole('button', { name: 'Units' }));
+
+    await fireEvent.press(await screen.findByText('Kilogram'));
+    await fireEvent.press(await screen.findByText('Edit unit'));
+    expect(screen.getByLabelText('Name').props.value).toBe('Kilogram');
+    expect(screen.getByLabelText('Name in Urdu').props.value).toBe('');
+    await fireEvent.changeText(screen.getByLabelText('Name in Urdu'), ' کلوگرام ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save unit' }));
+
+    expect(mockUpdateRow).toHaveBeenCalledWith('units', 'unit-1', {
+      code: 'kg',
+      label: 'Kilogram',
+      label_ur: 'کلوگرام',
+      applies_to: 'weight',
+    });
+  });
+
+  it('saves a unit with an empty Urdu name as null, so it falls back to English', async () => {
+    mockFetchRows.mockImplementation((table: string) => Promise.resolve(table === 'units' ? [] : []));
+    mockCreateRow.mockResolvedValue({ id: 'unit-2', code: 'mn', label: 'Maund', label_ur: null, applies_to: 'weight' });
+    await renderWithQuery(<ReferenceDataScreen />, queryClient);
+    await screen.findByText('No currencies yet');
+    await fireEvent.press(screen.getByRole('button', { name: 'Units' }));
+    await screen.findByText('No units yet');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a unit' }));
+    await fireEvent.changeText(screen.getByLabelText('Code'), 'mn');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Maund');
+    await fireEvent.changeText(screen.getByLabelText('Used for'), 'weight');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add unit' }));
+
+    expect(mockCreateRow).toHaveBeenCalledWith('units', { code: 'mn', label: 'Maund', label_ur: null, applies_to: 'weight' });
   });
 });

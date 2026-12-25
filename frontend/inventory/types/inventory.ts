@@ -99,13 +99,8 @@ export type MovementSource = Movement['source'];
 export type LocationKind = InventoryLocation['kind'];
 export type PurchaseStatus = Purchase['status'];
 
-// Display label of each location kind.
-export const LOCATION_KIND_LABELS: Record<LocationKind, string> = {
-  shop: 'Shop',
-  godown: 'Godown',
-  shelf: 'Shelf',
-  other: 'Other',
-};
+// Every location kind, in the order the form offers them; each one's words are `locationKind.<kind>` (D21).
+export const LOCATION_KINDS: readonly LocationKind[] = ['shop', 'godown', 'shelf', 'other'];
 
 // Every movement source, in the order the filters list them.
 export const MOVEMENT_SOURCES: readonly MovementSource[] = [

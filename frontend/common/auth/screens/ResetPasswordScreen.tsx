@@ -9,6 +9,7 @@ import { newPasswordSchema, PASSWORD_HELPER } from '../../validation/password';
 import { useAuthStore } from '../../../state/authStore';
 import { AuthScreen } from '../components/AuthScreen';
 import { mapPasswordFlowErrorMessage } from './mapAuthError';
+import { useAuthText } from '../i18n/translations';
 
 // Typed once, with Show: a second field would repeat nothing the person cannot already see.
 const resetPasswordSchema = z.object({ password: newPasswordSchema });
@@ -21,6 +22,7 @@ type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 // path picks up, flipping status to 'authenticated'; RootNavigator then swaps to the app shell with nothing more to do
 // here.
 export function ResetPasswordScreen() {
+  const t = useAuthText();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const updatePassword = useUpdatePassword();
   const toast = useToast();
@@ -40,21 +42,21 @@ export function ResetPasswordScreen() {
     setSubmitError(null);
     try {
       await updatePassword.mutateAsync(values.password);
-      toast.success('Password changed');
+      toast.success(t('resetPassword.changed'));
     } catch (error) {
-      setSubmitError(mapPasswordFlowErrorMessage(error, 'Could not update the password. Try again.'));
+      setSubmitError(mapPasswordFlowErrorMessage(error, t('resetPassword.failed')));
     }
   };
 
   return (
-    <AuthScreen title="Set a new password" subtitle="Choose a new password for your ZaraiLink account.">
+    <AuthScreen title={t('resetPassword.title')} subtitle={t('resetPassword.subtitle')}>
       <Controller
         control={control}
         name="password"
         render={({ field: { ref, onChange, onBlur, value } }) => (
           <TextField
             ref={ref}
-            label="New password"
+            label={t('resetPassword.newPassword')}
             helper={PASSWORD_HELPER}
             secureTextEntry
             autoCapitalize="none"
@@ -72,8 +74,8 @@ export function ResetPasswordScreen() {
 
       {submitError ? <Banner tone="danger" title={submitError} /> : null}
 
-      <Button label="Update password" size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
-      <Button label="Cancel" variant="quiet" fullWidth={false} onPress={signOut} />
+      <Button label={t('resetPassword.submit')} size="lg" loading={isSubmitting} onPress={handleSubmit(onSubmit)} />
+      <Button label={t('resetPassword.cancel')} variant="quiet" fullWidth={false} onPress={signOut} />
     </AuthScreen>
   );
 }

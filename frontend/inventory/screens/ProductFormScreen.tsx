@@ -11,37 +11,29 @@ import { optionalNumber, TEXT_LIMITS, toNumberOrNull } from '../components/formV
 import { makeScreenStyles } from '../components/screenStyles';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useProduct, useRemoveProduct, useSaveProduct } from '../hooks/inventory';
+import { type InventoryText, useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
-// Message for text that is too long.
-const tooLong = (max: number) => `Use at most ${max} characters`;
+// Validation rules for the form, built from the translate function so the messages are in the language shown (D21).
+function makeSchema(t: InventoryText) {
+  const tooLong = (max: number) => t('form.tooLong', { max });
+  return z.object({
+    name: z.string().trim().min(1, t('productForm.nameRequired')).max(TEXT_LIMITS.name, tooLong(TEXT_LIMITS.name)),
+    sku: z.string().trim().min(1, t('productForm.skuRequired')).max(TEXT_LIMITS.name, tooLong(TEXT_LIMITS.name)),
+    unit: z.string().trim().min(1, t('productForm.unitRequired')).max(TEXT_LIMITS.unit, tooLong(TEXT_LIMITS.unit)),
+    costPrice: optionalNumber(t),
+    sellingPrice: optionalNumber(t),
+    reorderThreshold: optionalNumber(t),
+    status: z.enum(['active', 'inactive']),
+  });
+}
 
-// Validation rules for the form.
-const schema = z.object({
-  name: z.string().trim().min(1, 'Enter the product name').max(TEXT_LIMITS.name, tooLong(TEXT_LIMITS.name)),
-  sku: z.string().trim().min(1, 'Enter a SKU or code for this product').max(TEXT_LIMITS.name, tooLong(TEXT_LIMITS.name)),
-  unit: z
-    .string()
-    .trim()
-    .min(1, 'Enter the unit you count it in, such as bag or kg')
-    .max(TEXT_LIMITS.unit, tooLong(TEXT_LIMITS.unit)),
-  costPrice: optionalNumber,
-  sellingPrice: optionalNumber,
-  reorderThreshold: optionalNumber,
-  status: z.enum(['active', 'inactive']),
-});
-
-type FormValues = z.infer<typeof schema>;
-
-// Active or inactive choices.
-const STATUS_OPTIONS = [
-  { id: 'active', label: 'Active' },
-  { id: 'inactive', label: 'Inactive (hidden from operations)' },
-];
+type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
 /** Adds a product or edits one. Stock is never typed here: it changes only through Stock In and the other operations,
  * so every quantity has a ledger line (SRDS §22). The reorder threshold is the product's own low-stock level (§24). */
 export function ProductFormScreen({ route, navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.ProductForm>) {
+  const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const productId = route.params?.productId;
@@ -52,6 +44,15 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const schema = useMemo(() => makeSchema(t), [t]);
+  // Active or inactive choices.
+  const statusOptions = useMemo(
+    () => [
+      { id: 'active', label: t('shared.active') },
+      { id: 'inactive', label: t('productForm.inactiveHidden') },
+    ],
+    [t],
+  );
 
   const {
     control,
@@ -93,7 +94,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
     };
     try {
       const saved = productId ? await save.mutateAsync({ id: productId, input }) : await save.mutateAsync({ input });
-      toast.success(productId ? 'Product saved' : 'Product added');
+      toast.success(t(productId ? 'productForm.saved' : 'productForm.added'));
       if (productId) navigation.goBack();
       else navigation.replace(INVENTORY_ROUTES.ProductDetail, { productId: saved.id });
     } catch (err) {
@@ -108,7 +109,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
     try {
       await remove.mutateAsync(productId);
       setConfirmingRemove(false);
-      toast.success('Product removed');
+      toast.success(t('productForm.removed'));
       navigation.popToTop();
     } catch (err) {
       setConfirmingRemove(false);
@@ -119,7 +120,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
   if (productId && !product) {
     return (
       <View style={styles.screen}>
-        <ScreenState query={result} errorTitle="Couldn't load this product" />
+        <ScreenState query={result} errorTitle={t('productForm.error')} />
       </View>
     );
   }
@@ -132,7 +133,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
           control={control}
           name="name"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextField label="Product name" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.name?.message} />
+            <TextField label={t('productForm.name')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.name?.message} />
           )}
         />
         <Controller
@@ -140,8 +141,8 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
           name="sku"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label="SKU"
-              helper="Your own code for this product; unique among your products."
+              label={t('productForm.sku')}
+              helper={t('productForm.skuHelp')}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -154,7 +155,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
           control={control}
           name="unit"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextField label="Unit" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.unit?.message} />
+            <TextField label={t('productForm.unit')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.unit?.message} />
           )}
         />
         <Controller
@@ -162,7 +163,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
           name="costPrice"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label="Cost price"
+              label={t('productForm.costPrice')}
               optional
               prefix="Rs"
               numeric
@@ -170,7 +171,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
-              helper="What one unit costs you; the dashboard values your stock with it."
+              helper={t('productForm.costHelp')}
               error={errors.costPrice?.message}
             />
           )}
@@ -180,7 +181,7 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
           name="sellingPrice"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label="Selling price"
+              label={t('productForm.sellingPrice')}
               optional
               prefix="Rs"
               numeric
@@ -197,14 +198,14 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
           name="reorderThreshold"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label="Reorder threshold"
+              label={t('productForm.reorderThreshold')}
               optional
               numeric
               keyboardType="decimal-pad"
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
-              helper="At or below this quantity the product shows as low stock."
+              helper={t('productForm.reorderHelp')}
               error={errors.reorderThreshold?.message}
             />
           )}
@@ -213,24 +214,24 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
           control={control}
           name="status"
           render={({ field: { onChange, value } }) => (
-            <SelectField label="Status" value={value} options={STATUS_OPTIONS} onSelect={onChange} searchable={false} />
+            <SelectField label={t('shared.status')} value={value} options={statusOptions} onSelect={onChange} searchable={false} />
           )}
         />
         {formError ? (
-          <Banner tone="danger" title="Not saved">
+          <Banner tone="danger" title={t('shared.notSaved')}>
             {formError}
           </Banner>
         ) : null}
-        <Button label={productId ? 'Save changes' : 'Add product'} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
+        <Button label={t(productId ? 'shared.saveChanges' : 'productForm.add')} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
         {productId ? (
-          <Button label="Remove product" variant="danger" onPress={() => setConfirmingRemove(true)} />
+          <Button label={t('productForm.remove')} variant="danger" onPress={() => setConfirmingRemove(true)} />
         ) : null}
       </FormCard>
       <ConfirmSheet
         visible={confirmingRemove}
-        title="Remove this product?"
-        message="Its listings are unlinked. A product with stock history is kept as inactive so the ledger still adds up."
-        confirmLabel="Remove product"
+        title={t('productForm.removeTitle')}
+        message={t('productForm.removeMessage')}
+        confirmLabel={t('productForm.remove')}
         destructive
         loading={remove.isPending}
         onConfirm={onRemove}

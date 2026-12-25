@@ -96,7 +96,7 @@ payments, error tracking, hosting, app stores, model-weight storage, domains, or
 | Native project | `npm run prebuild` regenerates `android/` from `app.config.ts`; `npm run prebuild:clean` starts it over |
 | Backend checks | `cd backend && uv run pytest` |
 | Database checks | `npx supabase test db` (pgTAP), `python scripts/ci/check_advisors.py`, `python scripts/check_migrations.py`, `python scripts/gen_schema_docs.py --check` |
-| Reality gate | `python scripts/check_reality.py --tools knip` and `cd backend && uv run python ../scripts/check_reality.py --tools ruff,ruff-format,mypy` |
+| Reality gate | `npm run reality` (`check_reality.py --tools knip,eslint,i18n-literals`, as CI runs it) and `cd backend && uv run python ../scripts/check_reality.py --tools ruff,ruff-format,mypy` |
 | Real-stack tests | see `docs/setup/DEVELOPMENT_SETUP.md` |
 
 Run the backend from `backend/`, not the repository root, or it loads the wrong `.env`. Run `npm` with
@@ -160,6 +160,9 @@ colour for a role comes from `useRoleAccent()`, which each shell sets, and a sta
 - Testing Library's `fireEvent` is async (since v13; the project is on v14). An un-awaited press overlaps the next `act()` and every later test in
   the file fails with "Unable to find", far from the cause.
 - Fast Refresh can leave a style change unapplied on the device. Before judging a layout fix, relaunch the app.
+- In Urdu, Android's line breaker can wrap Nastaliq that fits its box and hide the last word ("آرڈر دیں" showed as
+  "آرڈر"); Jest cannot see it. Draw short labels through the theme's `fitText`, or `numberOfLines={theme.singleLine}`
+  for a one-line label, and check the screen on the emulator.
 - A machine clock a few seconds behind Supabase's makes a just-issued access token look "not yet valid (iat)" to
   PyJWT, so every request straight after sign-in got a 401 and the app signed the user out, while older sessions
   kept working. `jwt_verifier.py` allows 30 seconds of skew (`CLOCK_SKEW_LEEWAY_SECONDS`); keep a leeway on any
