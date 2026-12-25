@@ -15,7 +15,14 @@ def _key() -> str:
 
 
 def _order_count(api_client, token) -> int:
-    return len(api_client("GET", "/api/v1/orders", token).json())
+    # The list is paged (100 a page) and the shared smoke buyer places more orders than that, so count every page.
+    total, offset = 0, 0
+    while True:
+        rows = api_client("GET", f"/api/v1/orders?limit=100&offset={offset}", token).json()
+        total += len(rows)
+        if len(rows) < 100:
+            return total
+        offset += 100
 
 
 def test_same_key_replays_the_original_orders_instead_of_creating_new_ones(world, api_client):
