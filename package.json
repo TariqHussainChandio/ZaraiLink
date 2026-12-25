@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "android": "expo run:android",
+    "android:release": "expo run:android --variant release --no-bundler",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "start": "expo start --dev-client",
@@ -91,11 +92,15 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
     "xcode": {
       "uuid": "^11.1.1"
     },
     "@expo/fingerprint": {
       "minimatch": "^11.0.1"
+    },
+    "@hey-api/shared": {
+      "semver": "^7.8.6"
     },
     "@hey-api/json-schema-ref-parser": {
       "js-yaml": "^4.3.2"

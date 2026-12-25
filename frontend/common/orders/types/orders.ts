@@ -46,6 +46,8 @@ export interface OrderWithItems extends Order {
   order_items: (OrderItem & { listing: { title: string; unit: string } | null })[];
   buyer: { id: string; full_name: string } | null;
   seller: { id: string; full_name: string } | null;
+  /** The order's payments (method, status, when), so a list can tell "still to pay" from paid. Absent from an older server. */
+  payments?: { method: string; status: string; created_at: string }[];
 }
 
 // One change in an order's status.

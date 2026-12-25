@@ -16,6 +16,9 @@ const schema = z.object({
   // D21 capability flag: '1' offers the Urdu language while Plan C is being built. Off by default, so a build without it
   // stays English and left to right, even on a phone set to Urdu (AGENTS.md rule 6: nothing half-built is shown).
   EXPO_PUBLIC_URDU_PREVIEW: z.enum(['0', '1']).default('0'),
+  // Capability flag for the wallet and card payment methods (JazzCash, Easypaisa, card). '1' offers them at checkout and
+  // needs the API started with PAYMENTS_MODE=sandbox; off by default, so a build without a payment gateway shows cash
+  // on delivery only (AGENTS.md rule 6: nothing that is not proven is shown).
 });
 
 // Expo replaces only the literal form `process.env.EXPO_PUBLIC_NAME` when it bundles. A

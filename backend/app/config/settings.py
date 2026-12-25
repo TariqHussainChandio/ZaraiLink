@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     # STARTTLS before signing in, as Gmail on port 587 requires.
     smtp_starttls: bool = True
 
+    # The payment gateway behind the wallet and card methods (common/payments/gateways). "sandbox" is the simulator: it
+    # settles a payment from the numbers the buyer enters and moves no money (BR-11). "off", the default, leaves cash on
+    # delivery as the only method, and the gateway routes answer 404. A real provider would be a third value.
+    payments_mode: Literal["off", "sandbox"] = "off"
+
     # Fails at startup if a Supabase setting is empty.
     @field_validator("supabase_url", "supabase_anon_key", "supabase_service_role_key")
     @classmethod

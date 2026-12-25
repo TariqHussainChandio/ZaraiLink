@@ -87,6 +87,9 @@ export const ORDERS_ROUTES = {
   PaymentMethod: 'PaymentMethod',
   PaymentProcessing: 'PaymentProcessing',
   PaymentResult: 'PaymentResult',
+  // The payment gateway's two steps (JazzCash, Easypaisa, card): the wallet number or card, then the one-time code.
+  PaymentGateway: 'PaymentGateway',
+  PaymentOtp: 'PaymentOtp',
   // Reviews (Module 11) live here for the same reason payments do — one flat stack per domain,
   // no nested navigator, and `WriteReviewScreen` is only ever reached from `OrderDetailScreen`.
   WriteReview: 'WriteReview',

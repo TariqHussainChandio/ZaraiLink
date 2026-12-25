@@ -83,8 +83,16 @@ class Order(BaseModel):
     admin_action_reason: str | None = None
 
 
+# The few fields of an order's payments the lists need, to tell an order that still wants paying from one that is paid.
+class OrderPaymentSummary(BaseModel):
+    method: str
+    status: str
+    created_at: str
+
+
 # An order with its items, buyer and seller attached.
 class OrderWithItems(Order):
+    payments: list[OrderPaymentSummary] = []
     order_items: list[OrderItemWithListing] = []
     buyer: OrderProfileRef | None = None
     seller: OrderProfileRef | None = None

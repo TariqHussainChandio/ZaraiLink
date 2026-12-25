@@ -18,10 +18,12 @@ export const SPECIALIZATION_LABELS: Record<ExpertSpecialization, string> = lazyT
   general_agriculture: 'specialization.general_agriculture',
 });
 
-// Labels for the two payment methods (cash on delivery, bank transfer).
+// Labels for the payment methods a buyer can choose.
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = lazyText({
   cod: 'paymentMethod.cod',
-  bank_transfer: 'paymentMethod.bank_transfer',
+  jazzcash: 'paymentMethod.jazzcash',
+  easypaisa: 'paymentMethod.easypaisa',
+  card: 'paymentMethod.card',
 });
 
 // The five dealer business types decided on 2026-10-04 (A3b; SRDS §7).

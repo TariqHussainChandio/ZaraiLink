@@ -976,6 +976,16 @@
    "farmer"
   ]
  },
+ "GET /api/v1/marketplace/listings/filter-options": {
+  "kind": "public",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
  "GET /api/v1/marketplace/listings/moderation": {
   "kind": "roles",
   "roles": [
@@ -994,16 +1004,6 @@
  },
  "DELETE /api/v1/marketplace/listings/{listing_id}": {
   "kind": "auth",
-  "roles": [
-   "admin",
-   "buyer",
-   "dealer",
-   "expert",
-   "farmer"
-  ]
- },
- "GET /api/v1/marketplace/listings/filter-options": {
-  "kind": "public",
   "roles": [
    "admin",
    "buyer",
@@ -1222,6 +1222,16 @@
    "farmer"
   ]
  },
+ "GET /api/v1/payments/methods": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
  "GET /api/v1/payments/{payment_id}": {
   "kind": "auth",
   "roles": [
@@ -1243,6 +1253,36 @@
   ]
  },
  "PATCH /api/v1/payments/{payment_id}/received": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/payments/{payment_id}/sandbox/check": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/payments/{payment_id}/sandbox/confirm": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/payments/{payment_id}/sandbox/start": {
   "kind": "auth",
   "roles": [
    "admin",

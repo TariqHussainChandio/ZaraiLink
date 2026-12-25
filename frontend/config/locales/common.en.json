@@ -211,7 +211,10 @@
   },
   "paymentMethod": {
     "bank_transfer": "Bank transfer",
-    "cod": "Cash on delivery"
+    "card": "Debit or credit card",
+    "cod": "Cash on delivery",
+    "easypaisa": "Easypaisa",
+    "jazzcash": "JazzCash"
   },
   "phone": {
     "complete": "That number is complete",

@@ -1,14 +1,18 @@
 {
   "methods": {
     "cod": "Cash on delivery",
-    "bank_transfer": "Bank transfer"
+    "bank_transfer": "Bank transfer",
+    "jazzcash": "JazzCash",
+    "easypaisa": "Easypaisa",
+    "card": "Debit or credit card"
   },
   "options": {
     "heading": "How will you pay?",
-    "bankUnavailable": "Not offered by this seller yet",
     "codDetailNamed": "Pay {{name}} in cash when you receive the goods.",
     "codDetail": "Pay the seller in cash when you receive the goods.",
-    "optionLabel": "{{title}}. {{detail}}"
+    "optionLabel": "{{title}}. {{detail}}",
+    "walletDetail": "Pay from your {{name}} mobile account.",
+    "cardDetail": "Pay with a debit or credit card."
   },
   "shared": {
     "payTo": "You pay {{name}} directly. ZaraiLink does not hold your money.",
@@ -19,22 +23,116 @@
     "confirmCod": "Confirm cash on delivery",
     "loadFailed": "Couldn't load this order",
     "startFailed": "Couldn't start the payment",
-    "heading": "Pay for this order"
+    "heading": "Pay for this order",
+    "continuePay": "Continue to payment"
   },
   "processing": {
     "codNext": "Pay the seller in cash when you receive the goods. The seller marks it paid then, and this screen updates.",
-    "transferNext": "The seller confirms once they have received your transfer, and this screen updates.",
     "loadFailed": "Couldn't load this payment",
-    "checkAgain": "Check again"
+    "checkAgain": "Check again",
+    "gatewayNext": "We are waiting for {{method}} to confirm your payment. This screen updates by itself.",
+    "gatewayPending": "This payment has not been paid yet. Continue to finish it.",
+    "continuePay": "Continue payment"
   },
   "result": {
     "loadFailed": "Couldn't load the payment",
     "updated": "This payment has been updated.",
-    "successful": { "title": "Payment confirmed", "description": "The seller confirmed they received your payment." },
-    "failed": { "title": "Payment not received", "description": "The seller marked this payment as not received. Message the seller from the order to sort it out." },
-    "cancelled": { "title": "Payment cancelled", "description": "This payment was cancelled with the order. Nothing is owed." },
-    "refunded": { "title": "Payment refunded", "description": "The seller returned this money to you directly. ZaraiLink never held it." },
-    "pending": { "title": "Waiting for the seller", "description": "The seller has not recorded this payment yet." },
-    "processing": { "title": "Waiting for the seller", "description": "The seller has not recorded this payment yet." }
+    "successful": {
+      "title": "Payment confirmed",
+      "description": "The seller confirmed they received your payment."
+    },
+    "failed": {
+      "title": "Payment not received",
+      "description": "The seller marked this payment as not received. Message the seller from the order to sort it out."
+    },
+    "cancelled": {
+      "title": "Payment cancelled",
+      "description": "This payment was cancelled with the order. Nothing is owed."
+    },
+    "refunded": {
+      "title": "Payment refunded",
+      "description": "The seller returned this money to you directly. ZaraiLink never held it."
+    },
+    "pending": {
+      "title": "Waiting for the seller",
+      "description": "The seller has not recorded this payment yet."
+    },
+    "processing": {
+      "title": "Waiting for the seller",
+      "description": "The seller has not recorded this payment yet."
+    },
+    "gateway": {
+      "successful": {
+        "title": "Payment received",
+        "description": "Your payment went through. The seller will accept your order next."
+      },
+      "failed": {
+        "title": "Payment not completed",
+        "description": "Your payment did not go through. Nothing was taken. You can try again or pay another way."
+      },
+      "cancelled": {
+        "title": "Payment cancelled",
+        "description": "This payment was cancelled with the order. Nothing is owed."
+      },
+      "refunded": {
+        "title": "Payment refunded",
+        "description": "This order did not go ahead, so the payment has been refunded to your account."
+      },
+      "pending": {
+        "title": "Payment not finished",
+        "description": "This payment has not been paid yet."
+      },
+      "processing": {
+        "title": "Waiting for confirmation",
+        "description": "We are waiting for the payment to be confirmed."
+      }
+    }
+  },
+  "gateway": {
+    "walletHelp": "Enter the mobile number of your {{method}} account. We will send a code to confirm the payment.",
+    "mobileLabel": "Mobile number",
+    "mobileHelper": "For example 0300 1234567",
+    "cardHelp": "Enter your card details. We will send a code to confirm the payment.",
+    "cardNumber": "Card number",
+    "expiry": "Expiry (MM/YY)",
+    "cvc": "Security code",
+    "sendCode": "Send code",
+    "startFailed": "Couldn't send the code",
+    "cardIncomplete": "Enter the full card number.",
+    "cardLuhn": "This card number looks wrong. Check each digit.",
+    "expiryMonth": "The month must be between 01 and 12.",
+    "expiryPast": "This card has expired.",
+    "expiryIncomplete": "Enter the expiry as MM/YY.",
+    "cvcIncomplete": "The security code has 3 or 4 digits."
+  },
+  "otp": {
+    "intro": "We sent a 6-digit code to {{to}}.",
+    "hint": "Use {{code}} to continue.",
+    "label": "6-digit code",
+    "confirm": "Confirm payment",
+    "wrong": "That code is not right. Check it and try again.",
+    "failed": "Couldn't confirm the payment"
+  },
+  "receipt": {
+    "title": "Receipt",
+    "reference": "Reference",
+    "method": "Method",
+    "account": "Account",
+    "history": "Payment history",
+    "tryAgain": "Try again",
+    "reason": {
+      "declined": "The payment was declined.",
+      "insufficient_funds": "There are not enough funds in the account."
+    },
+    "events": {
+      "sandbox_authorised": "Payment started",
+      "sandbox_captured": "Payment completed",
+      "sandbox_declined": "Payment declined",
+      "sandbox_pending": "Waiting for confirmation",
+      "sandbox_refunded": "Refunded to you",
+      "sandbox_cancelled": "Payment cancelled",
+      "manual_confirmation": "Seller recorded the payment",
+      "manual_failure": "Seller marked it as not received"
+    }
   }
 }
