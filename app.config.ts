@@ -48,7 +48,7 @@ function allowCleartextForLocalRelease(): boolean {
 const config: ExpoConfig = {
   name: 'ZaraiLink',
   slug: 'zarailink',
-  version: '1.0.0',
+  version: '1.2.0',
   // Custom URL scheme for deep links (zarailink://...). Expo registers it as an intent filter.
   scheme: 'zarailink',
   // No over-the-air updates yet: they arrive with EAS Update in the release phase (P12). Saying so keeps
