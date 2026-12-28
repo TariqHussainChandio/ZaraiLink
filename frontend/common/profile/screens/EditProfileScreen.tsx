@@ -4,9 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
-import { Avatar, Banner, Button, FormCard, TextField, LocationPicker, PhoneInput, ScreenScaffold, isValidE164, useSnackbar } from '../../components';
+import { Avatar, Banner, Button, StickyActionBar, TextField, LocationPicker, PhoneInput, ScreenScaffold, isValidE164, useSnackbar } from '../../components';
 import { FormErrorSummary } from '../../auth';
 import { COUNTRY } from '../../constants/locations';
+import { digitsOnly } from '../../marketplace';
 import { useFarmerProfile, useUpdateProfile, useUploadAvatar, useUpsertFarmerProfile } from '../hooks/profile';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
@@ -15,6 +16,9 @@ import type { ProfileScreenProps } from '../../../navigation/stacks/ProfileNavig
 import { errorMessage } from '../../../utils/errorMessage';
 import { personNameSchema } from '../../validation/personName';
 import { type ProfileText, useProfileText } from '../i18n/translations';
+
+// The server's limit (profiles.delivery_charge).
+const MAX_DELIVERY_CHARGE = 100_000;
 
 // Builds the form rules for the edit profile fields, at render time from `t` (D21).
 function makeEditProfileSchema(t: ProfileText) {
@@ -31,6 +35,8 @@ function makeEditProfileSchema(t: ProfileText) {
     // Farmer-only (§8.1); left blank/unused for other roles and only persisted for farmers.
     experience: z.string(),
     agriculturalInfo: z.string(),
+    // Sellers only (BR-09, D23): what one delivered order costs, in whole rupees; empty is free delivery.
+    deliveryCharge: z.string().refine(value => Number(value) <= MAX_DELIVERY_CHARGE, t('editProfile.deliveryChargeMax')),
   });
 }
 
@@ -76,6 +82,7 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
       street: profile?.street ?? '',
       experience: '',
       agriculturalInfo: '',
+      deliveryCharge: profile?.delivery_charge ? String(profile.delivery_charge) : '',
     },
   });
 
@@ -92,6 +99,7 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
     }));
   }, [farmerProfile, reset]);
 
+  const sells = profile?.role === 'farmer' || profile?.role === 'dealer';
   const province = watch('province');
   const city = watch('city');
 
@@ -134,6 +142,7 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
         village: values.village || null,
         street: values.street || null,
         avatar_url: avatarUrl,
+        ...(sells ? { delivery_charge: Number(values.deliveryCharge) } : {}),
       });
 
       if (profile?.role === 'farmer') {
@@ -154,9 +163,13 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
   };
 
   return (
-    // D20: the form is a centred card, as sign-up and the listing forms are.
-    <ScreenScaffold centred>
-      <FormCard>
+    <ScreenScaffold
+      footer={
+        <StickyActionBar>
+          <Button label={t('editProfile.submit')} size="lg" loading={submitting} onPress={handleSubmit(onSubmit)} />
+        </StickyActionBar>
+      }
+    >
         <View style={styles.photo}>
           <Avatar name={profile?.full_name} uri={avatarUri} role={profile?.role} size={theme.size.avatarLg} ring />
           <Button label={t('editProfile.changePhoto')} variant="secondary" size="sm" fullWidth={false} onPress={pickAvatar} />
@@ -226,6 +239,30 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
             )}
           />
 
+          {sells ? (
+            <Controller
+              control={control}
+              name="deliveryCharge"
+              render={({ field: { ref, onChange, onBlur, value } }) => (
+                <TextField
+                  ref={ref}
+                  label={t('editProfile.deliveryCharge')}
+                  helper={t('editProfile.deliveryChargeHelper')}
+                  error={errors.deliveryCharge?.message}
+                  optional
+                  prefix="Rs"
+                  numeric
+                  keyboardType="number-pad"
+                  placeholder="0"
+                  value={value}
+                  // Digits only, so a pasted "1,500" is 1500 and never 0 (MK-04).
+                  onChangeText={text => onChange(digitsOnly(text))}
+                  onBlur={onBlur}
+                />
+              )}
+            />
+          ) : null}
+
           {profile?.role === 'farmer' ? (
             <>
               <Controller
@@ -265,8 +302,6 @@ export function EditProfileScreen({ navigation }: ProfileScreenProps<'EditProfil
         <FormErrorSummary errors={errors} submitted={submitCount > 0} />
         {saveError ? <Banner tone="danger" title={t('editProfile.saveFailed')}>{saveError}</Banner> : null}
 
-        <Button label={t('editProfile.submit')} size="lg" loading={submitting} onPress={handleSubmit(onSubmit)} />
-      </FormCard>
     </ScreenScaffold>
   );
 }

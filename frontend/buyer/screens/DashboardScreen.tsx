@@ -25,8 +25,8 @@ import {
 import { navigateInTab } from '../../navigation/navigateInTab';
 import type { HomeStackParamList } from '../../navigation/stacks/HomeNavigator';
 import { useAppTabNavigation } from '../../navigation/stacks/useAppTabNavigation';
+import { HomeSearch, HomeShelves, useWishlist } from '../../common/marketplace';
 import { useAuthStore } from '../../state/authStore';
-import { useWishlist } from '../../state/wishlistStore';
 import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { formatRs } from '../../utils/money';
@@ -35,18 +35,20 @@ import { useBuyerText } from '../i18n/translations';
 
 // Orders still moving towards the buyer; a rejected, expired or refunded order is over, not in progress.
 const IN_PROGRESS = [
+  'awaiting_payment',
   'pending',
   'confirmed',
   'processing',
   'ready',
   'dispatched',
+  'delivered',
 ];
 // The order list carries no payment record, so "waiting for payment" is the stage where the buyer can still pay
 // (the same rule as `canPay` on the order screen). Disease Advisory is farmer-only: buyers get no entry into it here.
-const AWAITING_PAYMENT = ['pending', 'confirmed'];
+const AWAITING_PAYMENT = ['awaiting_payment', 'pending', 'confirmed'];
 
-/** The buyer's home: their figures, what needs them (orders to pay, goods to confirm), then recent purchases. The market
- * is a tab of its own, so the home carries no "find products" card (D20). */
+/** The buyer's home, a shop front (U3): search, what needs them (orders to pay, goods to confirm), the market's banners,
+ * categories and rows, then their own figures and recent purchases. */
 export function BuyerDashboardScreen() {
   // D20: the app bar names whose account this is.
   useNameTitle();
@@ -57,7 +59,7 @@ export function BuyerDashboardScreen() {
   const tabs = useAppTabNavigation();
   const navigation =
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
-  const saved = useWishlist(userId).length;
+  const saved = useWishlist().query.data?.length;
   const ordersQuery = useOrders('buyer', !!userId);
   const {
     data: orders,
@@ -88,9 +90,19 @@ export function BuyerDashboardScreen() {
     orders?.filter(
       o => AWAITING_PAYMENT.includes(o.status) && orderNeedsPayment(o),
     ) ?? [];
-  const toConfirm = orders?.filter(o => o.status === 'dispatched') ?? [];
+  const toConfirm =
+    orders?.filter(o => o.status === 'dispatched' || (o.status === 'delivered' && !o.received_at)) ?? [];
   const needsYou = [...toPay, ...toConfirm];
   const open = orders?.filter(o => IN_PROGRESS.includes(o.status)).length;
+
+  // What this buyer has received before, newest first, offered again.
+  const boughtIds = [
+    ...new Set(
+      (orders ?? [])
+        .filter(o => o.status === 'completed')
+        .flatMap(o => o.order_items.flatMap(item => (item.listing_id ? [item.listing_id] : []))),
+    ),
+  ].slice(0, 8);
 
   // One row in "Recent purchases": seller, items, total and status; opens the order.
   const purchaseRow = (order: OrderWithItems) => (
@@ -99,7 +111,7 @@ export function BuyerDashboardScreen() {
       title={order.seller?.full_name || t('dashboard.unknownSeller')}
       meta={
         order.order_items
-          .map(item => item.listing?.title)
+          .map(item => item.title ?? item.listing?.title)
           .filter(Boolean)
           .slice(0, 2)
           .join(', ') || undefined
@@ -115,6 +127,7 @@ export function BuyerDashboardScreen() {
       onRefresh={refetch}
       refreshing={isRefetching && !isPending}
       testID="buyer-dashboard"
+      header={<HomeSearch />}
     >
       {isError ? (
         <Banner
@@ -126,6 +139,27 @@ export function BuyerDashboardScreen() {
           {errorMessage(error)}
         </Banner>
       ) : null}
+
+      {/* What needs the buyer comes first; then the shop; their own figures and history close the page (U3). */}
+      {!isPending && needsYou.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t('dashboard.needsYou')}</Text>
+          <ListGroup>
+            {needsYou.map(order => (
+              <ListRow
+                key={order.id}
+                title={order.seller?.full_name || t('dashboard.unknownSeller')}
+                meta={order.status === 'dispatched' ? t('dashboard.confirmArrival') : t('dashboard.openToPay')}
+                trailing={<Text style={styles.price}>{formatRs(order.total)}</Text>}
+                status={<StatusBadge kind="order" status={order.status} />}
+                onPress={() => openOrder(order.id)}
+              />
+            ))}
+          </ListGroup>
+        </View>
+      ) : null}
+
+      <HomeShelves boughtIds={boughtIds} />
 
       {/* Every figure opens what it counts (D20). The wishlist is kept on the phone, so its count is always known. */}
       <View style={styles.tiles}>
@@ -145,32 +179,6 @@ export function BuyerDashboardScreen() {
           onPress={() => navigation.navigate(HOME_ROUTES.Wishlist)}
         />
       </View>
-
-      {isPending ? (
-        <Skeleton style={styles.skeleton} />
-      ) : needsYou.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('dashboard.needsYou')}</Text>
-          <ListGroup>
-            {needsYou.map(order => (
-              <ListRow
-                key={order.id}
-                title={order.seller?.full_name || t('dashboard.unknownSeller')}
-                meta={
-                  order.status === 'dispatched'
-                    ? t('dashboard.confirmArrival')
-                    : t('dashboard.openToPay')
-                }
-                trailing={
-                  <Text style={styles.price}>{formatRs(order.total)}</Text>
-                }
-                status={<StatusBadge kind="order" status={order.status} />}
-                onPress={() => openOrder(order.id)}
-              />
-            ))}
-          </ListGroup>
-        </View>
-      ) : null}
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>

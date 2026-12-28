@@ -1,7 +1,7 @@
 // Card for one review: reviewer, stars, date and comment.
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Avatar, Banner, Card } from '../../components';
+import React, { useMemo, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Avatar, Banner, Card, PhotoViewer } from '../../components';
 import { RatingStars } from './RatingStars';
 import { useTheme, type Theme } from '../../../theme';
 import { useReviewsText } from '../i18n/translations';
@@ -18,6 +18,8 @@ export function ReviewCard({ review }: { review: ReviewWithBuyer }) {
   const t = useReviewsText();
   const name = review.buyer?.full_name || t('card.aBuyer');
   const date = formatDay(review.created_at);
+  const photos = review.photo_urls ?? [];
+  const [viewing, setViewing] = useState<number | null>(null);
   // The review read as one TalkBack stop: who, how many stars, when, and what they said, instead of an avatar, a name,
   // a date and five stars in turn (A8 finding).
   const label = [
@@ -49,12 +51,27 @@ export function ReviewCard({ review }: { review: ReviewWithBuyer }) {
         </View>
         {review.comment ? <Text style={styles.comment}>{review.comment}</Text> : null}
       </View>
+      {photos.length > 0 ? (
+        <View style={styles.photos}>
+          {photos.map((uri, index) => (
+            <Pressable
+              key={uri}
+              onPress={() => setViewing(index)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={t('card.photo', { number: index + 1, count: photos.length })}
+            >
+              <Image source={{ uri }} style={styles.photo} accessibilityIgnoresInvertColors />
+            </Pressable>
+          ))}
+          <PhotoViewer visible={viewing !== null} onClose={() => setViewing(null)} photos={photos.map(uri => ({ uri }))} initialIndex={viewing ?? 0} />
+        </View>
+      ) : null}
     </Card>
   );
 }
 
 // Builds the styles from the theme.
-function makeStyles({ colors, space, typography }: Theme) {
+function makeStyles({ colors, space, typography, size, radius }: Theme) {
   return StyleSheet.create({
     card: {
       marginBottom: space[3],
@@ -62,6 +79,8 @@ function makeStyles({ colors, space, typography }: Theme) {
     hidden: {
       marginBottom: space[2],
     },
+    photos: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
+    photo: { width: size.photoMd, height: size.photoMd, borderRadius: radius.sm, backgroundColor: colors.surfaceSunken },
     header: {
       flexDirection: 'row',
       alignItems: 'center',

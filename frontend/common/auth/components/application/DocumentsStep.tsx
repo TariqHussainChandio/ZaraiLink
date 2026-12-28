@@ -3,11 +3,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { Plus } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
-import { Banner, Button, Card, ConfirmSheet, DocumentTile, StatusBadge } from '../../../components';
+import { Banner, Button, Card, ConfirmSheet, DocumentTile, PhotoViewer, StatusBadge } from '../../../components';
 import { useTheme, type Theme } from '../../../../theme';
-import { pickApplicationDocument } from '../../../../utils/documentPicker';
+import { pickApplicationDocument, type PickedDocument } from '../../../../utils/documentPicker';
 import { errorMessage } from '../../../../utils/errorMessage';
-import { useApplicationDocuments, useAttachDocument, useRemoveDocument, useRequiredDocuments } from '../../hooks/application';
+import { useApplicationDocuments, useAttachDocument, useDocumentUrl, useRemoveDocument, useRequiredDocuments } from '../../hooks/application';
 import type { ApplicationDocument, ApplicationRole } from '../../types/application';
 import { FormSkeleton, StepActions } from './StepParts';
 import { useAuthText } from '../../i18n/translations';
@@ -17,6 +17,9 @@ export interface DocumentsStepProps {
   userId: string | undefined;
   /** False while the application is under review: the files are shown, nothing changes. */
   editable: boolean;
+  /** An approved account (Settings, My documents): files are added or updated, each confirmed first, and none is
+   * removed. An update is a newer file beside the earlier one. Nothing is marked "Needed": the account is approved. */
+  keepFiles?: boolean;
   onDone?: () => void;
   /** Present when the step is in the wizard: Back goes to the details. */
   onBack?: () => void;
@@ -28,7 +31,7 @@ export interface DocumentsStepProps {
  * straight into the applicant's own folder of their role's bucket, and is then attached through the API. The phone keeps
  * nothing of it afterwards.
  */
-export function DocumentsStep({ role, userId, editable, onDone, onBack }: DocumentsStepProps) {
+export function DocumentsStep({ role, userId, editable, keepFiles = false, onDone, onBack }: DocumentsStepProps) {
   const theme = useTheme();
   const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -36,11 +39,15 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
   const documents = useApplicationDocuments(role);
   const attach = useAttachDocument(role, userId);
   const remove = useRemoveDocument(role);
+  const documentUrl = useDocumentUrl(role);
   const [busyFor, setBusyFor] = useState<string | null>(null);
   // An upload that failed is told inside the card of the document it was for, where the person is looking.
   const [failures, setFailures] = useState<Record<string, string>>({});
   const [removing, setRemoving] = useState<ApplicationDocument | null>(null);
   const [cameraBlocked, setCameraBlocked] = useState(false);
+  const [sending, setSending] = useState<{ file: PickedDocument; requiredDocumentId: string } | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [openFailure, setOpenFailure] = useState<string | null>(null);
 
   // "Take photo" does nothing once Android has stopped asking (the picker answers an empty result, like a cancel), so the
   // person is told why and sent to the setting. `canAskAgain` is false only after a refusal Android will not ask about
@@ -74,19 +81,41 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
     return groups;
   }, [documents.data]);
 
-  // Picks a file, uploads and attaches it, and shows any error in that document's card.
-  const add = async (requiredDocumentId: string) => {
-    setFailures(current => ({ ...current, [requiredDocumentId]: '' }));
+  // Uploads and attaches a picked file, and shows any error in that document's card.
+  const send = async (file: PickedDocument, requiredDocumentId: string) => {
     try {
-      const file = await pickApplicationDocument();
-      checkCamera();
-      if (!file) return;
       setBusyFor(requiredDocumentId);
       await attach.mutateAsync({ file, requiredDocumentId });
     } catch (error) {
       setFailures(current => ({ ...current, [requiredDocumentId]: errorMessage(error) }));
     } finally {
       setBusyFor(null);
+    }
+  };
+
+  // A photo opens in the zoomable viewer; a PDF in the phone's own reader, which does it better than an image view can.
+  const view = async (document: ApplicationDocument) => {
+    setOpenFailure(null);
+    try {
+      const url = await documentUrl.mutateAsync(document.id);
+      if (document.mime_type?.startsWith('image/')) setPhoto(url);
+      else await Linking.openURL(url);
+    } catch (error) {
+      setOpenFailure(errorMessage(error));
+    }
+  };
+
+  // Picks a file. Where it cannot be taken back afterwards, it is sent only once the person has confirmed it.
+  const add = async (requiredDocumentId: string) => {
+    setFailures(current => ({ ...current, [requiredDocumentId]: '' }));
+    try {
+      const file = await pickApplicationDocument();
+      checkCamera();
+      if (!file) return;
+      if (keepFiles) setSending({ file, requiredDocumentId });
+      else await send(file, requiredDocumentId);
+    } catch (error) {
+      setFailures(current => ({ ...current, [requiredDocumentId]: errorMessage(error) }));
     }
   };
 
@@ -110,7 +139,13 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
   const other = byRequirement.get(null) ?? [];
   return (
     <View style={styles.list}>
-      {editable ? (
+      {keepFiles ? <Text style={styles.hint}>{t('documents.keptHint')}</Text> : null}
+      {openFailure ? (
+        <Banner tone="danger" title={t('documents.openFailed')}>
+          {openFailure}
+        </Banner>
+      ) : null}
+      {editable && !keepFiles ? (
         <View style={styles.intro}>
           <Text style={styles.progress}>{t('documents.progress', { added, total: mustHave.length })}</Text>
           <Text style={styles.hint}>{t('documents.hint')}</Text>
@@ -129,7 +164,7 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
           <Card key={requirement.id}>
             <View style={styles.header}>
               <Text style={styles.title}>{requirement.label}</Text>
-              <StatusBadge kind="document" status={status} size="sm" />
+              {keepFiles && status === 'needed' ? null : <StatusBadge kind="document" status={status} size="sm" />}
             </View>
             {requirement.description ? <Text style={styles.description}>{requirement.description}</Text> : null}
             {files.length ? (
@@ -140,8 +175,11 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
                     fileName={file.file_name}
                     mimeType={file.mime_type}
                     sizeBytes={file.size_bytes}
-                    onRemove={editable ? () => setRemoving(file) : undefined}
-                    busy={remove.isPending && remove.variables === file.id}
+                    addedAt={file.created_at}
+                    onView={() => view(file)}
+                    onRemove={editable && !keepFiles ? () => setRemoving(file) : undefined}
+                    onUpdate={keepFiles ? () => add(requirement.id) : undefined}
+                    busy={(remove.isPending && remove.variables === file.id) || busyFor === requirement.id}
                   />
                 ))}
               </View>
@@ -178,7 +216,9 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
                 fileName={file.file_name}
                 mimeType={file.mime_type}
                 sizeBytes={file.size_bytes}
-                onRemove={editable ? () => setRemoving(file) : undefined}
+                addedAt={file.created_at}
+                onView={() => view(file)}
+                onRemove={editable && !keepFiles ? () => setRemoving(file) : undefined}
                 busy={remove.isPending && remove.variables === file.id}
               />
             ))}
@@ -186,6 +226,21 @@ export function DocumentsStep({ role, userId, editable, onDone, onBack }: Docume
         </Card>
       ) : null}
       {onDone ? <StepActions onBack={onBack} primaryLabel={t('documents.continueToReview')} onPrimary={onDone} /> : null}
+
+      <ConfirmSheet
+        visible={sending !== null}
+        onClose={() => setSending(null)}
+        title={t('documents.sendTitle')}
+        message={t('documents.sendMessage', { name: sending?.file.fileName ?? '' })}
+        confirmLabel={t('documents.sendConfirm')}
+        keepLabel={t('documents.sendCancel')}
+        onConfirm={async () => {
+          if (!sending) return;
+          // Not awaited: the question closes, and the card it came from shows the upload.
+          send(sending.file, sending.requiredDocumentId);
+        }}
+      />
+      <PhotoViewer visible={photo !== null} onClose={() => setPhoto(null)} photos={photo ? [{ uri: photo }] : []} />
 
       <ConfirmSheet
         visible={removing !== null}

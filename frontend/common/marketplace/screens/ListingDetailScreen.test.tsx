@@ -2,10 +2,18 @@ import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { ListingDetailScreen } from './ListingDetailScreen';
-import { fetchListingById, recordListingView } from '../services/listingsService';
+import { Share } from 'react-native';
+import {
+  fetchListingById,
+  fetchRelatedListings,
+  fetchSellerSummary,
+  fetchWishlist,
+  recordListingView,
+} from '../services/listingsService';
 import { findOrCreateConversation } from '../../messaging/services/messagingService';
 import { fetchReviewsForListing } from '../../reviews/services/reviewsService';
 import { useAuthStore } from '../../../state/authStore';
+import { formatRs } from '../../../utils/money';
 import { useCartStore } from '../../../state/cartStore';
 import { APP_TABS, MARKETPLACE_ROUTES, MESSAGING_ROUTES } from '../../constants/routes';
 import type { ListingWithRelations } from '../types/marketplace';
@@ -27,6 +35,11 @@ jest.mock('@react-navigation/native', () => {
 jest.mock('../services/listingsService', () => ({
   fetchListingById: jest.fn(),
   recordListingView: jest.fn(),
+  fetchRelatedListings: jest.fn(),
+  fetchSellerSummary: jest.fn(),
+  fetchWishlist: jest.fn(),
+  mergeWishlist: jest.fn(),
+  setWishlisted: jest.fn(),
 }));
 jest.mock('../../messaging/services/messagingService', () => ({
   findOrCreateConversation: jest.fn(),
@@ -77,10 +90,10 @@ const review: ReviewWithBuyer = {
   buyer: { id: 'buyer-1', full_name: 'Ali Khan', avatar_url: null },
 };
 
-function makeProps() {
+function makeProps(manage?: boolean) {
   return {
     navigation: { navigate: jest.fn() },
-    route: { params: { listingId: 'listing-1' } },
+    route: { params: { listingId: 'listing-1', manage } },
   } as unknown as MarketplaceScreenProps<'ListingDetail'>;
 }
 
@@ -91,6 +104,10 @@ beforeEach(() => {
   mockFetchReviewsForListing.mockReset().mockResolvedValue([]);
   mockTabNavigate.mockReset();
   useCartStore.setState({ items: [] });
+  useAuthStore.setState({ user: null, role: 'buyer' });
+  (fetchRelatedListings as jest.Mock).mockReset().mockResolvedValue({ same_seller: [], similar: [] });
+  (fetchSellerSummary as jest.Mock).mockReset().mockResolvedValue(null);
+  (fetchWishlist as jest.Mock).mockReset().mockResolvedValue([]);
 });
 
 describe('ListingDetailScreen', () => {
@@ -105,7 +122,7 @@ describe('ListingDetailScreen', () => {
     expect(screen.getByLabelText('Rs 100, per kg')).toBeTruthy();
     expect(screen.getByText('Certified high-yield seeds')).toBeTruthy();
     expect(screen.getByText('Green Farms')).toBeTruthy();
-    expect(screen.getAllByText('Sargodha').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Sargodha/).length).toBeGreaterThan(0);
     expect(screen.getByText('Ali Khan')).toBeTruthy();
     expect(mockRecordListingView).toHaveBeenCalledWith('listing-1');
   });
@@ -149,10 +166,10 @@ describe('ListingDetailScreen', () => {
     expect(await screen.findByText('Wheat seeds')).toBeTruthy();
   });
 
-  it('shows Edit listing in the bar for the owner, with no quantity or cart', async () => {
+  it('shows Edit listing to the owner who came from My listings, with no quantity or cart', async () => {
     useAuthStore.setState({ user: { id: 'seller-1' } as never });
     mockFetchListingById.mockResolvedValue(listing());
-    const props = makeProps();
+    const props = makeProps(true);
 
     await renderWithQuery(<ListingDetailScreen {...props} />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Edit listing' }));
@@ -162,6 +179,17 @@ describe('ListingDetailScreen', () => {
     expect(screen.queryByRole('button', { name: 'One more kg' })).toBeNull();
     // An owner cannot cold-message people from their own listing (A5); they answer in the asker's thread.
     expect(screen.queryByRole('button', { name: 'Message seller' })).toBeNull();
+  });
+
+  it('offers the owner nothing to press when the listing was opened from anywhere else', async () => {
+    useAuthStore.setState({ user: { id: 'seller-1' } as never });
+    mockFetchListingById.mockResolvedValue(listing());
+
+    await renderWithQuery(<ListingDetailScreen {...makeProps()} />);
+
+    expect(await screen.findByText('Wheat seeds')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit listing' })).toBeNull();
+    expect(screen.queryByText(/Add to cart/)).toBeNull();
   });
 
   it('shows the stock word, never the listing quantity as stock (A4, SRDS §15)', async () => {
@@ -224,7 +252,71 @@ describe('ListingDetailScreen', () => {
 
     expect(await screen.findByText('1 × Wheat seeds added to cart')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'View cart' }));
+    // A buyer has a Cart tab; other roles open the cart inside the market (below).
+    expect(mockTabNavigate).toHaveBeenCalledWith(APP_TABS.Cart);
+  });
+
+  it('shows the delivery estimate, the seller\'s rating and size of shop, and the seller\'s specifications (U2)', async () => {
+    useAuthStore.setState({ user: { id: 'buyer-1' } as never });
+    mockFetchListingById.mockResolvedValue(
+      listing({ delivery_days: 3, rating_avg: 4.5, rating_count: 2, specifications: [{ label: 'Germination', value: '90%' }] }),
+    );
+    (fetchSellerSummary as jest.Mock).mockResolvedValue({ rating_avg: 4.2, rating_count: 5, active_listings: 7, member_since: '2026-01-01' });
+
+    await renderWithQuery(<ListingDetailScreen {...makeProps()} />);
+
+    expect(await screen.findByText('Usually delivered in 3 days')).toBeTruthy();
+    expect(screen.getByText('Germination')).toBeTruthy();
+    expect(screen.getByText('90%')).toBeTruthy();
+    expect(screen.getByText('4.5')).toBeTruthy();
+    expect(await screen.findByText('★ 4.2 (5) · 7 listings · See their shop')).toBeTruthy();
+  });
+
+  it('says nothing about delivery when the seller gave no estimate', async () => {
+    useAuthStore.setState({ user: { id: 'buyer-1' } as never });
+    mockFetchListingById.mockResolvedValue(listing());
+    await renderWithQuery(<ListingDetailScreen {...makeProps()} />);
+    await screen.findByText('Wheat seeds');
+    expect(screen.queryByText(/Usually delivered/)).toBeNull();
+  });
+
+  it('Buy now puts the chosen quantity in the cart and goes straight to it', async () => {
+    useAuthStore.setState({ user: { id: 'farmer-1' } as never, role: 'farmer' });
+    mockFetchListingById.mockResolvedValue(listing());
+    const props = makeProps();
+    await renderWithQuery(<ListingDetailScreen {...props} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Buy now' }));
+    expect(useCartStore.getState().items).toEqual([expect.objectContaining({ listingId: 'listing-1', quantity: 1 })]);
     expect(props.navigation.navigate).toHaveBeenCalledWith(MARKETPLACE_ROUTES.Cart);
+  });
+
+  it('lists more from the seller and similar listings, and opens one on top of this page', async () => {
+    useAuthStore.setState({ user: { id: 'buyer-1' } as never });
+    mockFetchListingById.mockResolvedValue(listing());
+    (fetchRelatedListings as jest.Mock).mockResolvedValue({
+      same_seller: [listing({ id: 'listing-2', title: 'Maize seeds' })],
+      similar: [listing({ id: 'listing-3', title: 'Rice seeds', owner_id: 'seller-2' })],
+    });
+    const push = jest.fn();
+    const props = makeProps();
+    Object.assign(props.navigation, { push });
+
+    await renderWithQuery(<ListingDetailScreen {...props} />);
+
+    expect(await screen.findByRole('header', { name: 'More from this seller' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Similar listings' })).toBeTruthy();
+    await fireEvent.press(screen.getByText('Rice seeds'));
+    expect(push).toHaveBeenCalledWith(MARKETPLACE_ROUTES.ListingDetail, { listingId: 'listing-3' });
+  });
+
+  it('shares the name, price and town', async () => {
+    useAuthStore.setState({ user: { id: 'buyer-1' } as never });
+    mockFetchListingById.mockResolvedValue(listing({ location: { country: null, province: null, city: 'Okara' } }));
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await renderWithQuery(<ListingDetailScreen {...makeProps()} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Share this listing' }));
+    expect(share).toHaveBeenCalledWith({ message: `Wheat seeds · ${formatRs(100)} per kg · Okara · on ZaraiLink` });
+    share.mockRestore();
   });
 
   it('shows every photo in a pager ("1 of 3") and opens them full screen (MK-07)', async () => {

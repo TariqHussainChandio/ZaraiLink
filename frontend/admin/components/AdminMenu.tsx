@@ -1,12 +1,12 @@
-// Admin: the drop-down side menu of admin screens, grouped, with waiting-queue counts.
+// Admin: the side drawer of admin screens (U8), grouped, with waiting-queue counts, and the button that opens it.
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import type { DrawerContentComponentProps } from '@react-navigation/drawer';
+import { DrawerActions, getFocusedRouteNameFromRoute, useNavigation } from '@react-navigation/native';
 import {
+  Images,
   BadgeCheck,
   BarChart3,
   Bell,
-  ChevronDown,
-  ChevronUp,
   ClipboardList,
   FileText,
   Flag,
@@ -27,11 +27,11 @@ import {
   Tags,
   Users,
 } from 'lucide-react-native';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Animated, type GestureResponderEvent, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { IconButton } from '../../common/components';
 import { ADMIN_HOME_ROUTES, ADMIN_TABS, PROFILE_ROUTES } from '../../common/constants/routes';
 import { useInsets } from '../../hooks/useInsets';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { navigateInTab } from '../../navigation/navigateInTab';
 import type { AdminTabParamList } from '../../navigation/stacks/AdminNavigator';
 import { useAuthStore } from '../../state/authStore';
@@ -54,7 +54,7 @@ interface MenuItem {
 }
 
 interface MenuGroup {
-  /** The group's text key under `menu.groups` (also its identity in the open set). */
+  /** The group's text key under `menu.groups`. */
   title: string;
   items: MenuItem[];
 }
@@ -122,6 +122,7 @@ const GROUPS: MenuGroup[] = [
     title: 'setup',
     items: [
       { label: 'categories', icon: Tags, route: ADMIN_HOME_ROUTES.Categories, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Categories) },
+      { label: 'banners', icon: Images, route: ADMIN_HOME_ROUTES.Banners, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.Banners) },
       { label: 'referenceData', icon: List, route: ADMIN_HOME_ROUTES.ReferenceData, go: t => navigateInTab(t, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ReferenceData) },
       { label: 'diseaseKnowledge', icon: Leaf, route: ADMIN_HOME_ROUTES.DiseaseKnowledge, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.DiseaseKnowledge) },
       { label: 'aiActivity', icon: Sparkles, route: ADMIN_HOME_ROUTES.AiActivity, go: t => navigateInTab(t, ADMIN_TABS.Home, ADMIN_HOME_ROUTES.AiActivity) },
@@ -142,141 +143,84 @@ const GROUPS: MenuGroup[] = [
   },
 ];
 
-/** The group holding the screen the admin is on starts open; the others start closed, so the menu fits one screen. */
-function groupOf(route: string): string {
-  return GROUPS.find(group => group.items.some(item => item.route === route))?.title ?? 'overview';
-}
+/** The screen each area starts on, for an area the admin has not moved inside yet. */
+const AREA_ROOT: Record<string, string> = {
+  [ADMIN_TABS.Home]: ADMIN_HOME_ROUTES.Dashboard,
+  [ADMIN_TABS.Approvals]: ADMIN_HOME_ROUTES.Approvals,
+  [ADMIN_TABS.Moderation]: ADMIN_HOME_ROUTES.ModerationHub,
+  [ADMIN_TABS.Audit]: ADMIN_HOME_ROUTES.AuditLogs,
+  [ADMIN_TABS.Profile]: PROFILE_ROUTES.ViewProfile,
+};
 
 /**
- * The admin's menu (D19, a dropdown since D20): every admin screen in one place, grouped, each group opening and closing,
- * with what is waiting beside the queues. It drops down from the Menu bar under the app bar (`top` is where that bar
- * ends) as a card over the screen; a tap outside, the bar again or the back gesture closes it. There is no bottom bar:
- * this is how the admin moves between areas.
+ * The admin's menu (D19; a side drawer since U8): every admin screen in one place, grouped, with what is waiting beside
+ * the queues. It slides in from the Menu button or the screen's edge; a tap outside or Back closes it. There is no bottom
+ * bar: this is how the admin moves between areas.
  */
-export function AdminMenu({ onClose, currentRoute, top }: { onClose: () => void; currentRoute: string; top: number }) {
+export function AdminDrawerContent({ state, navigation }: DrawerContentComponentProps) {
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
   const t = useAdminText();
   const insets = useInsets();
-  const window = useWindowDimensions();
-  const maxHeight = window.height - top - insets.bottom - theme.space[4];
-  const reduceMotion = useReducedMotion();
-  const tabs = useNavigation().getParent<Tabs>();
-  const signOut = useAuthStore(state => state.signOut);
+  const signOut = useAuthStore(store => store.signOut);
   const queues = useAdminQueues();
-  const [open, setOpen] = useState<Set<string>>(() => new Set([groupOf(currentRoute)]));
-  // Mounted only while open (AdminMenuBar), so every opening starts here: closed groups but the current one, and the
-  // drop from under the bar (none with reduced motion).
-  const [slide] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
+  const area = state.routes[state.index]!;
+  const currentRoute = getFocusedRouteNameFromRoute(area) ?? AREA_ROOT[area.name];
 
-  useEffect(() => {
-    if (reduceMotion) return;
-    Animated.timing(slide, {
-      toValue: 1,
-      duration: theme.motion.duration.base,
-      easing: theme.motion.easing.decelerate,
-      useNativeDriver: true,
-    }).start();
-  }, [reduceMotion, slide, theme.motion]);
-
-  // Opens or closes one menu group.
-  const toggle = (title: string) =>
-    setOpen(previous => {
-      const next = new Set(previous);
-      if (next.has(title)) next.delete(title);
-      else next.add(title);
-      return next;
-    });
-
-  // Closes the menu and goes to the chosen screen.
+  // Closes the drawer and goes to the chosen screen.
   const choose = (item: MenuItem) => {
-    onClose();
-    item.go(tabs as Tabs);
+    navigation.closeDrawer();
+    item.go(navigation as unknown as Tabs);
   };
 
-  const translateY = slide.interpolate({ inputRange: [0, 1], outputRange: [-theme.space[4], 0] });
-
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable
-        testID="admin-menu-backdrop"
-        style={[StyleSheet.absoluteFill, styles.scrim]}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={t('menu.close')}
-        importantForAccessibility="no-hide-descendants"
-      />
-      <Animated.View
-        style={[styles.panel, { top, maxHeight, opacity: slide, transform: [{ translateY }] }]}
-        accessibilityViewIsModal
-        accessibilityLabel={t('menu.label')}
-      >
-        <ScrollView contentContainerStyle={styles.body}>
-          {GROUPS.map(group => {
-            const expanded = open.has(group.title);
-            const groupTitle = t(`menu.groups.${group.title}`);
-            const waiting = queues.data ? group.items.reduce((sum, item) => sum + (item.count?.(queues.data) ?? 0), 0) : 0;
+    <ScrollView
+      contentContainerStyle={[styles.body, { paddingTop: insets.top + theme.space[3], paddingBottom: insets.bottom + theme.space[3] }]}
+      accessibilityLabel={t('menu.label')}
+    >
+      {GROUPS.map(group => (
+        <View key={group.title} style={styles.group}>
+          <Text style={styles.groupTitle} accessibilityRole="header">
+            {t(`menu.groups.${group.title}`)}
+          </Text>
+          {group.items.map(item => {
+            const current = item.route === currentRoute;
+            const count = queues.data && item.count ? item.count(queues.data) : 0;
+            const Icon = item.icon;
+            const label = t(`menu.items.${item.label}`);
             return (
-              <View key={group.title} style={styles.group}>
-                <Pressable
-                  style={styles.groupHead}
-                  onPress={() => toggle(group.title)}
-                  android_ripple={{ color: theme.colors.ripple }}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded }}
-                  accessibilityLabel={waiting > 0 ? t('menu.waiting', { name: groupTitle, count: waiting }) : groupTitle}
-                >
-                  <Text style={styles.groupTitle}>{groupTitle}</Text>
-                  {!expanded && waiting > 0 ? <Count value={waiting} styles={styles} /> : null}
-                  {expanded ? (
-                    <ChevronUp color={theme.colors.ink2} size={theme.size.iconMd} />
-                  ) : (
-                    <ChevronDown color={theme.colors.ink2} size={theme.size.iconMd} />
-                  )}
-                </Pressable>
-                {expanded
-                  ? group.items.map(item => {
-                      const current = item.route === currentRoute;
-                      const count = queues.data && item.count ? item.count(queues.data) : 0;
-                      const Icon = item.icon;
-                      const label = t(`menu.items.${item.label}`);
-                      return (
-                        <Pressable
-                          key={item.label}
-                          style={[styles.item, current && styles.itemCurrent]}
-                          onPress={() => choose(item)}
-                          android_ripple={{ color: theme.colors.ripple }}
-                          accessibilityRole="menuitem"
-                          accessibilityState={{ selected: current }}
-                          accessibilityLabel={count > 0 ? t('menu.waiting', { name: label, count }) : label}
-                        >
-                          <Icon color={current ? accent.ink : theme.colors.ink2} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
-                          <Text style={current ? styles.itemLabelCurrent : styles.itemLabel}>{label}</Text>
-                          {count > 0 ? <Count value={count} styles={styles} /> : null}
-                        </Pressable>
-                      );
-                    })
-                  : null}
-              </View>
+              <Pressable
+                key={item.label}
+                style={[styles.item, current && styles.itemCurrent]}
+                onPress={() => choose(item)}
+                android_ripple={{ color: theme.colors.ripple }}
+                accessibilityRole="menuitem"
+                accessibilityState={{ selected: current }}
+                accessibilityLabel={count > 0 ? t('menu.waiting', { name: label, count }) : label}
+              >
+                <Icon color={current ? accent.ink : theme.colors.ink2} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
+                <Text style={current ? styles.itemLabelCurrent : styles.itemLabel}>{label}</Text>
+                {count > 0 ? <Count value={count} styles={styles} /> : null}
+              </Pressable>
             );
           })}
-          <Pressable
-            style={styles.item}
-            onPress={() => {
-              onClose();
-              signOut();
-            }}
-            android_ripple={{ color: theme.colors.ripple }}
-            accessibilityRole="menuitem"
-            accessibilityLabel={t('menu.signOut')}
-          >
-            <LogOut color={theme.colors.ink2} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
-            <Text style={styles.itemLabel}>{t('menu.signOut')}</Text>
-          </Pressable>
-        </ScrollView>
-      </Animated.View>
-    </Modal>
+        </View>
+      ))}
+      <Pressable
+        style={styles.item}
+        onPress={() => {
+          navigation.closeDrawer();
+          signOut();
+        }}
+        android_ripple={{ color: theme.colors.ripple }}
+        accessibilityRole="menuitem"
+        accessibilityLabel={t('menu.signOut')}
+      >
+        <LogOut color={theme.colors.ink2} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
+        <Text style={styles.itemLabel}>{t('menu.signOut')}</Text>
+      </Pressable>
+    </ScrollView>
   );
 }
 
@@ -289,94 +233,36 @@ function Count({ value, styles }: { value: number; styles: ReturnType<typeof mak
   );
 }
 
-/** The admin's Menu button (D20), in the left corner under the Overview's app bar: the menu's name and what is waiting
- * across the queues. Pressing it drops the menu down from its lower edge. */
-export function AdminMenuBar() {
-  const theme = useTheme();
-  const accent = useRoleAccent();
-  const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
+/** The Menu button in the left corner of each admin area's first screen: opens the drawer, and counts what is waiting. */
+export function AdminMenuButton() {
   const t = useAdminText();
-  const route = useRoute();
-  const queues = useAdminQueues();
-  const [barHeight, setBarHeight] = useState(0);
-  const [top, setTop] = useState<number | null>(null);
-  const q = queues.data;
+  const navigation = useNavigation();
+  const q = useAdminQueues().data;
   const waiting = q ? q.pending_dealer_applications + q.pending_expert_applications + q.open_reports + q.disputed_orders : 0;
-  const open = top !== null;
-  // Opens the menu below the bar, or closes it if it is already open.
-  const toggle = (event: GestureResponderEvent) => {
-    if (open) {
-      setTop(null);
-      return;
-    }
-    // Where the bar ends on the screen, which the menu's modal also fills: the touch's place on the screen, less its place
-    // within the bar, is the bar's top. (measureInWindow on the bar never called back on a Redmi phone.)
-    const { pageY, locationY } = event.nativeEvent;
-    setTop(pageY - locationY + barHeight);
-  };
   return (
-    <>
-      <View style={styles.menuRow}>
-        <Pressable
-          style={styles.menuBar}
-          onLayout={layout => setBarHeight(layout.nativeEvent.layout.height)}
-          onPress={toggle}
-          android_ripple={{ color: theme.colors.ripple }}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          accessibilityLabel={waiting > 0 ? t('menu.waiting', { name: t('menu.button'), count: waiting }) : t('menu.button')}
-        >
-          <Menu color={accent.ink} size={theme.size.iconMd} strokeWidth={theme.size.iconStroke} />
-          <Text style={styles.menuBarLabel}>{t('menu.button')}</Text>
-          {waiting > 0 ? <Count value={waiting} styles={styles} /> : null}
-        </Pressable>
-      </View>
-      {open ? <AdminMenu onClose={() => setTop(null)} currentRoute={route.name} top={top} /> : null}
-    </>
+    <IconButton
+      icon={Menu}
+      label={t('menu.button')}
+      count={waiting}
+      countLabel={count => t('menu.waitingCount', { count })}
+      onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+    />
   );
 }
 
 // Builds the menu's styles from the theme and the admin accent colour.
-function makeStyles({ colors, space, size, radius, typography, components, shadows, borders }: Theme, accent: Accent) {
+function makeStyles({ colors, space, size, radius, typography, components }: Theme, accent: Accent) {
   const { menu } = components;
   return StyleSheet.create({
-    scrim: { backgroundColor: colors.scrim },
-    // A card under the Menu bar, inset from the screen's edges, as long as its open groups (scrolling past the screen).
-    panel: {
-      position: 'absolute',
-      left: space[2],
-      right: space[2],
-      backgroundColor: colors.surface,
-      borderRadius: radius.md,
-      overflow: 'hidden',
-      ...shadows.elev2,
-    },
-    // D20: a button in the left corner under the bar, not a bar across the screen.
-    // The icon lines up with the screen margin: the row's inset plus the button's own padding make space[4].
-    menuRow: { flexDirection: 'row', paddingHorizontal: space[1], paddingTop: space[3] },
-    menuBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space[2],
-      minHeight: size.touchMin,
-      paddingHorizontal: space[3],
-      borderRadius: radius.sm,
-      // No border (D20): the icon and the word on the field. A background from the start, the field's own colour, so the
-      // press highlight keeps its corners on Android.
-      backgroundColor: colors.ground,
-    },
-    menuBarLabel: { ...typography.bodyStrong, color: colors.ink },
-    body: { paddingVertical: space[2], gap: menu.groupGap },
+    body: { gap: space[3], paddingHorizontal: space[2] },
     group: { gap: menu.groupGap },
-    groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: size.touchMin, paddingHorizontal: menu.padding },
-    groupTitle: { ...typography.bodyStrong, flex: 1, color: colors.ink },
+    groupTitle: { ...typography.caption, color: colors.ink2, paddingHorizontal: menu.padding },
     item: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: space[3],
       minHeight: size.touchMin,
       paddingHorizontal: menu.padding,
-      marginHorizontal: space[2],
       borderRadius: radius.sm,
       // A background from the start, so the highlight keeps its corners on Android (Learned the hard way).
       backgroundColor: colors.surface,

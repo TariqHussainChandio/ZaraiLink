@@ -27,6 +27,8 @@ from typing import get_args
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
+from order_moves import move_body
 from pydantic import ValidationError
 from route_walk import api_routes
 
@@ -64,6 +66,9 @@ COVERED = {
     ("POST", "/api/v1/marketplace/categories"),  # category_changed (create)
     ("PATCH", "/api/v1/marketplace/categories/{category_id}"),  # category_changed (update)
     ("DELETE", "/api/v1/marketplace/categories/{category_id}"),  # category_changed (delete)
+    ("POST", "/api/v1/marketplace/banners"),  # reference_data_changed (create)
+    ("PATCH", "/api/v1/marketplace/banners/{banner_id}"),  # reference_data_changed (update)
+    ("DELETE", "/api/v1/marketplace/banners/{banner_id}"),  # reference_data_changed (delete)
     ("PATCH", "/api/v1/marketplace/listings/{listing_id}/status"),  # product_moderated
     ("PATCH", "/api/v1/reviews/{review_id}/hide"),  # review_moderated (hide)
     ("PATCH", "/api/v1/reviews/{review_id}/restore"),  # review_moderated (restore)
@@ -154,13 +159,13 @@ def _order(api_client, world, *moves: tuple[str, str]) -> str:
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     order_id = checkout.json()[0]["id"]
     for actor, to_status in moves:
         token = world.farmer.token if actor == "seller" else world.buyer.token
-        moved = api_client("PATCH", f"/api/v1/orders/{order_id}/status", token, json={"to": to_status})
+        moved = api_client("PATCH", f"/api/v1/orders/{order_id}/status", token, json=move_body(to_status))
         assert moved.status_code == 204, moved.text
     return order_id
 
@@ -170,7 +175,8 @@ TO_COMPLETED = (
     ("seller", "processing"),
     ("seller", "ready"),
     ("seller", "dispatched"),
-    ("seller", "completed"),
+    ("seller", "delivered"),
+    ("buyer", "completed"),
 )
 
 
@@ -287,6 +293,26 @@ def test_reference_data_writes_are_audited(world, api_client):
     with _one_audit_row(world.admin.id, "reference_data_changed", _rows_for_target(row_id), change="update"):
         assert _patch(api_client, world, path, label="Audit 2").status_code == 204
     with _one_audit_row(world.admin.id, "reference_data_changed", _rows_for_target(row_id), change="delete"):
+        assert api_client("DELETE", path, world.admin.token).status_code == 204
+
+
+def test_banner_writes_are_audited_and_only_the_admin_makes_them(world, api_client):
+    banner = {"title": "Audit banner", "image_url": "https://example.test/b.jpg", "is_active": False}
+    refused = api_client("POST", "/api/v1/marketplace/banners", world.farmer.token, json=banner)
+    assert refused.status_code == 403, refused.text
+    created = api_client("POST", "/api/v1/marketplace/banners", world.admin.token, json=banner)
+    assert created.status_code == 200, created.text
+    banner_id = created.json()["id"]
+    # The create's row is checked after the fact: its target id only exists once the row does.
+    rows = _audit_rows(target_id=f"eq.{banner_id}")
+    assert [(r["action"], r["actor_id"], r["metadata"]["change"]) for r in rows] == [
+        ("reference_data_changed", world.admin.id, "create")
+    ]
+    path = f"/api/v1/marketplace/banners/{banner_id}"
+    with _one_audit_row(world.admin.id, "reference_data_changed", _rows_for_target(banner_id), change="update"):
+        changed = _patch(api_client, world, path, title="Audit banner 2")
+        assert changed.status_code == 200, changed.text
+    with _one_audit_row(world.admin.id, "reference_data_changed", _rows_for_target(banner_id), change="delete"):
         assert api_client("DELETE", path, world.admin.token).status_code == 204
 
 

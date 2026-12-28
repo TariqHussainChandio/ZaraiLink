@@ -1,5 +1,5 @@
 // Vertical timeline of an order's steps with the time each was reached.
-import { Ban, Check, Gavel, Hourglass, Receipt, TriangleAlert, X, type LucideIcon } from 'lucide-react-native';
+import { Ban, Check, Gavel, Hourglass, PackageX, Receipt, TriangleAlert, Undo2, X, type LucideIcon } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { statusMeta } from '../constants/status';
@@ -15,6 +15,7 @@ const STEPS: [OrderStatus, string][] = [
   ['processing', 'timeline.processing'],
   ['ready', 'timeline.ready'],
   ['dispatched', 'timeline.dispatched'],
+  ['delivered', 'timeline.delivered'],
   ['completed', 'timeline.completed'],
 ];
 
@@ -23,6 +24,8 @@ const STOPS: Partial<Record<OrderStatus, { label: string; icon: LucideIcon; soli
   rejected: { label: 'timeline.rejected', icon: Ban, solid: true },
   expired: { label: 'timeline.expired', icon: Hourglass, solid: false },
   payment_failed: { label: 'timeline.payment_failed', icon: TriangleAlert, solid: true },
+  delivery_failed: { label: 'timeline.delivery_failed', icon: PackageX, solid: false },
+  returned: { label: 'timeline.returned', icon: Undo2, solid: false },
 };
 
 // After completion a buyer may dispute the order, and an admin settles it for the buyer (`refunded`) or closes it as
@@ -63,7 +66,13 @@ export function OrderTimeline({ status, reachedAt = {} }: OrderTimelineProps) {
   } else if (after) {
     // Disputed or refunded: the whole path was done first. An open dispute is the current step; a refund closes it, so
     // a refunded order's dispute is past and neutral.
-    STEPS.forEach(step => rows.push(reached(step)));
+    // A contested failed delivery never reached the steps after dispatch.
+    if (reachedAt.delivery_failed) {
+      STEPS.filter(([s]) => reachedAt[s]).forEach(step => rows.push(reached(step)));
+      rows.push({ state: 'ended', label: t('timeline.delivery_failed'), time: reachedAt.delivery_failed, icon: PackageX });
+    } else {
+      STEPS.forEach(step => rows.push(reached(step)));
+    }
     after.forEach(([s, key, icon]) => rows.push({ state: status === 'disputed' ? 'flagged' : 'ended', label: t(key), time: reachedAt[s], icon }));
   } else if (current >= 0) {
     STEPS.forEach(([s, key], i) => {

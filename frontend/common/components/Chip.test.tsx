@@ -75,8 +75,8 @@ describe('ChipRow', () => {
     expect(onChange).toHaveBeenCalledWith('resolved');
   });
 
-  it('wraps onto a second line when every option must stay visible, instead of scrolling sideways', async () => {
-    await render(<ChipRow options={options} value="all" onChange={() => {}} wrap />);
+  it('wraps onto a second line by default, so no option is off the edge of the screen', async () => {
+    await render(<ChipRow options={options} value="all" onChange={() => {}} />);
     expect(screen.getByRole('button', { name: 'Resolved' })).toBeTruthy();
     // A horizontally scrolling row renders as a scroll view at its root; a wrapping one is a plain view.
     expect(screen.toJSON()).toMatchObject({ type: 'View' });

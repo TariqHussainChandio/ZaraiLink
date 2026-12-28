@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 
 import httpx
+from checkout_bodies import COLLECT
 from conftest import DEALER_APPLICATION
 
 FIXTURES = Path(__file__).resolve().parents[4] / "frontend" / "services" / "api" / "__fixtures__" / "problems.json"
@@ -56,7 +57,7 @@ def test_every_error_kind_matches_its_recorded_fixture(world, api_client, make_a
     observed["insufficient_role"] = _observe(api_client("GET", "/api/v1/dealer/inventory", world.buyer.token))
     observed["not_found"] = _observe(api_client("GET", f"/api/v1/orders/{uuid.uuid4()}", world.buyer.token))
     observed["validation_failed"] = _observe(
-        api_client("POST", "/api/v1/orders/checkout", world.buyer.token, json={"cart_items": "nope"})
+        api_client("POST", "/api/v1/orders/checkout", world.buyer.token, json={**COLLECT, "cart_items": "nope"})
     )
     # Its own listing with a fixed quantity, so the refusal does not depend on the order the tests run in. Since B3 the
     # message names the listing, never the stock figure (verifier F3).
@@ -71,7 +72,7 @@ def test_every_error_kind_matches_its_recorded_fixture(world, api_client, make_a
             "POST",
             "/api/v1/orders/checkout",
             world.buyer.token,
-            json={"cart_items": [{"listing_id": short_listing, "quantity": 100000}]},
+            json={**COLLECT, "cart_items": [{"listing_id": short_listing, "quantity": 100000}]},
         )
     )
     key = {"Idempotency-Key": f"contract-{uuid.uuid4().hex}"}
@@ -79,7 +80,7 @@ def test_every_error_kind_matches_its_recorded_fixture(world, api_client, make_a
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
         headers=key,
     )
     observed["idempotency_key_reused"] = _observe(
@@ -87,7 +88,7 @@ def test_every_error_kind_matches_its_recorded_fixture(world, api_client, make_a
             "POST",
             "/api/v1/orders/checkout",
             world.buyer.token,
-            json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 2}]},
+            json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 2}]},
             headers=key,
         )
     )

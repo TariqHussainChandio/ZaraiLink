@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from postgrest import CountMethod
+
 from app.common.pagination import page_range
 from app.common.rows import as_rows, first_row
 from app.database.supabase_client import get_service_role_client, get_user_scoped_client
@@ -9,11 +11,12 @@ from app.database.supabase_client import get_service_role_client, get_user_scope
 # buyer/seller read profiles_public (20260923080100_profiles_public_view.sql), not profiles
 # directly — profiles' own RLS only lets a caller see their own row, so a buyer could never see
 # the seller's name on their own order (and vice versa) otherwise.
+# `deadline_at` and `dispute_until` are computed fields (20261228090000): the dates the database itself enforces.
 ORDER_SELECT = (
-    "*, order_items(*, listing:listings(title,unit)), "
+    "*, deadline_at, dispute_until, order_items(*, listing:listings(title,unit)), "
     "buyer:profiles_public!orders_buyer_id_fkey(id,full_name), "
     "seller:profiles_public!orders_seller_id_fkey(id,full_name), "
-    "payments(method,status,created_at)"
+    "payments(method,status,created_at), order_return:order_returns(*), refund:order_refunds(*)"
 )
 
 
@@ -40,33 +43,40 @@ async def get_available_stock(listing_ids: list[str]) -> list[dict]:
     return as_rows(response)
 
 
-# Inserts one order; the delivery charge is its own column (BR-09).
-async def insert_order(
-    access_token: str, buyer_id: str, seller_id: str, subtotal: float, delivery_charge: float
-) -> dict:
-    # N1 fix: insert() has no .select() on the pinned postgrest-py client — the write's own
-    # returning=representation default already includes the full row.
+async def place_orders(
+    access_token: str,
+    items: list[dict],
+    details: dict[str, Any],
+    checkout_key: str | None,
+    expected_totals: dict | None,
+) -> list[dict]:
+    """The whole checkout in one database transaction (place_orders, 20261227080000_checkout_integrity.sql), run as the
+    buyer so row-level security and the insert guards apply."""
     client = await get_user_scoped_client(access_token)
-    response = (
-        await client.table("orders")
-        .insert(
-            {
-                "buyer_id": buyer_id,
-                "seller_id": seller_id,
-                "status": "pending",
-                "product_subtotal": subtotal,
-                "delivery_charge": delivery_charge,
-            }
-        )
+    response = await client.rpc(
+        "place_orders",
+        {
+            "p_items": items,
+            "p_details": details,
+            "p_checkout_key": checkout_key,
+            "p_expected_totals": expected_totals,
+        },
+    ).execute()
+    return as_rows(response)
+
+
+# The orders an earlier attempt with this key already placed.
+async def fetch_orders_by_checkout_key(access_token: str, buyer_id: str, checkout_key: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    response = await (
+        client.table("orders")
+        .select("*")
+        .eq("buyer_id", buyer_id)
+        .eq("checkout_key", checkout_key)
+        .order("order_number")
         .execute()
     )
-    return first_row(response)
-
-
-# Inserts the items of an order.
-async def insert_order_items(access_token: str, order_id: str, items: list[dict[str, Any]]) -> None:
-    client = await get_user_scoped_client(access_token)
-    await client.table("order_items").insert([{"order_id": order_id, **item} for item in items]).execute()
+    return as_rows(response)
 
 
 # Lists the user's orders as buyer or as seller.
@@ -84,12 +94,30 @@ async def fetch_orders_for_user(access_token: str, user_id: str, as_: str) -> li
     return as_rows(response)
 
 
+# How many of the user's orders are in any of these statuses: a count only, no rows.
+async def count_orders(access_token: str, user_id: str, as_: str, statuses: tuple[str, ...]) -> int:
+    column = "buyer_id" if as_ == "buyer" else "seller_id"
+    client = await get_user_scoped_client(access_token)
+    response = await (
+        client.table("orders")
+        .select("id", count=CountMethod.exact, head=True)
+        .eq(column, user_id)
+        .in_("status", list(statuses))
+        .execute()
+    )
+    return response.count or 0
+
+
 # Lists all orders (admin), optionally by status.
-async def fetch_all_orders(access_token: str, status: str | None = None) -> list[dict]:
+async def fetch_all_orders(
+    access_token: str, status: str | None = None, stalled_since: str | None = None, stalled: tuple[str, ...] = ()
+) -> list[dict]:
     client = await get_user_scoped_client(access_token)
     query = client.table("orders").select(ORDER_SELECT)
     if status:
         query = query.eq("status", status)
+    if stalled_since:
+        query = query.in_("status", list(stalled)).lt("updated_at", stalled_since)
     response = await query.order("created_at", desc=True).range(*page_range()).execute()
     return as_rows(response)
 
@@ -116,17 +144,40 @@ async def fetch_order_status_history(access_token: str, order_id: str) -> list[d
     return as_rows(response)
 
 
-# Sets an order's status (with an admin reason when settling a dispute).
+# Sets an order's status, with the participant's reason or the admin's (settling a dispute).
 async def update_order_status(
-    access_token: str, order_id: str, status: str, admin_action_reason: str | None = None
+    access_token: str,
+    order_id: str,
+    status: str,
+    admin_action_reason: str | None = None,
+    status_reason: str | None = None,
 ) -> None:
-    # admin_action_reason goes only with an admin's dispute resolution: guard_orders_update refuses it from anyone else
-    # and without a status change, so it always explains the move it was written with.
+    # A reason goes only with the change it explains: guard_orders_update refuses it otherwise.
     fields = {"status": status}
     if admin_action_reason is not None:
         fields["admin_action_reason"] = admin_action_reason
+    if status_reason is not None:
+        fields["status_reason"] = status_reason
     client = await get_user_scoped_client(access_token)
     await client.table("orders").update(fields).eq("id", order_id).execute()
+
+
+# The seller hands the goods over, with or without the cash (mark_delivered, 20261228090000_order_lifecycle.sql).
+async def mark_delivered(access_token: str, order_id: str, cash_collected: bool) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.rpc("mark_delivered", {"p_order_id": order_id, "p_cash_collected": cash_collected}).execute()
+
+
+# Records the storage place a dealer sends an order from; the dispatch trigger reads it.
+async def set_dispatch_location(access_token: str, order_id: str, location_id: str) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.rpc("set_dispatch_location", {"p_order_id": order_id, "p_location_id": location_id}).execute()
+
+
+# The buyer confirms the goods arrived; a paid order completes (confirm_receipt, same migration).
+async def confirm_receipt(access_token: str, order_id: str) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.rpc("confirm_receipt", {"p_order_id": order_id}).execute()
 
 
 # Cancels an order as an admin, with a reason.
@@ -143,15 +194,31 @@ async def cancel_order_as_admin(access_token: str, order_id: str, reason: str) -
     return first_row(response)
 
 
-# Finds the user's pending orders older than the cutoff.
-async def fetch_stale_pending_order_ids(access_token: str, user_id: str, cutoff_iso: str) -> list[str]:
+# A return or refund function (20261228130000_order_returns.sql), run as the caller: each checks who they are.
+async def call_order_function(access_token: str, name: str, params: dict[str, Any]) -> None:
     client = await get_user_scoped_client(access_token)
-    response = await (
-        client.table("orders")
-        .select("id")
-        .eq("status", "pending")
-        .lt("created_at", cutoff_iso)
-        .or_(f"buyer_id.eq.{user_id},seller_id.eq.{user_id}")
-        .execute()
-    )
-    return [row["id"] for row in as_rows(response)]
+    await client.rpc(name, params).execute()
+
+
+# The caller's cart, each line with its problem if it has one (cart_lines, 20261228140000_cart.sql).
+async def fetch_cart(access_token: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    return as_rows(await client.rpc("cart_lines", {}).execute())
+
+
+async def set_cart_line(access_token: str, user_id: str, listing_id: str, quantity: int, accept_price: bool) -> None:
+    row: dict[str, Any] = {"user_id": user_id, "listing_id": listing_id, "quantity": quantity}
+    if accept_price:
+        row["seen_price"] = 0  # any change makes the database stamp the current price
+    client = await get_user_scoped_client(access_token)
+    await client.table("cart_items").upsert(row, on_conflict="user_id,listing_id").execute()
+
+
+async def delete_cart_line(access_token: str, user_id: str, listing_id: str) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.table("cart_items").delete().eq("user_id", user_id).eq("listing_id", listing_id).execute()
+
+
+async def merge_cart(access_token: str, items: list[dict]) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.rpc("merge_cart", {"p_items": items}).execute()

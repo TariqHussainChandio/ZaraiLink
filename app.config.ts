@@ -16,15 +16,16 @@ function resolveVersionCode(): number {
 }
 
 // The weights the theme uses (frontend/theme/typography.ts), resolved inside their @expo-google-fonts packages: Atkinson
-// Hyperlegible Next for everything read, Barlow Semi Condensed for titles and figures (D15, Rate Board). The expo-font
+// Hyperlegible Next for everything read, Bricolage Grotesque for titles and figures (D29). The expo-font
 // plugin below embeds them as Android font families, so a style's fontWeight picks the file.
 const FONT_FILES = {
   next400: require.resolve('@expo-google-fonts/atkinson-hyperlegible-next/400Regular/AtkinsonHyperlegibleNext_400Regular.ttf'),
   next500: require.resolve('@expo-google-fonts/atkinson-hyperlegible-next/500Medium/AtkinsonHyperlegibleNext_500Medium.ttf'),
   next600: require.resolve('@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold/AtkinsonHyperlegibleNext_600SemiBold.ttf'),
   next700: require.resolve('@expo-google-fonts/atkinson-hyperlegible-next/700Bold/AtkinsonHyperlegibleNext_700Bold.ttf'),
-  board600: require.resolve('@expo-google-fonts/barlow-semi-condensed/600SemiBold/BarlowSemiCondensed_600SemiBold.ttf'),
-  board700: require.resolve('@expo-google-fonts/barlow-semi-condensed/700Bold/BarlowSemiCondensed_700Bold.ttf'),
+  board600: require.resolve('@expo-google-fonts/bricolage-grotesque/600SemiBold/BricolageGrotesque_600SemiBold.ttf'),
+  board700: require.resolve('@expo-google-fonts/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf'),
+  board800: require.resolve('@expo-google-fonts/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf'),
   // D21: Noto Nastaliq Urdu sets the Urdu text in the script style Pakistani readers expect.
   urdu400: require.resolve('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
   urdu500: require.resolve('@expo-google-fonts/noto-nastaliq-urdu/500Medium/NotoNastaliqUrdu_500Medium.ttf'),
@@ -53,8 +54,15 @@ const config: ExpoConfig = {
   // No over-the-air updates yet: they arrive with EAS Update in the release phase (P12). Saying so keeps
   // the expo-updates package out of the build.
   updates: { enabled: false },
+  // D29: the Furrow Z mark, drawn by scripts/gen_app_icons.py.
+  icon: './frontend/assets/images/icon.png',
   android: {
     package: 'com.zarailink',
+    adaptiveIcon: {
+      foregroundImage: './frontend/assets/images/adaptive-foreground.png',
+      monochromeImage: './frontend/assets/images/adaptive-monochrome.png',
+      backgroundColor: '#4F6428',
+    },
     versionCode: resolveVersionCode(),
     // MASVS-STORAGE: keep app data out of Google Drive auto-backup.
     allowBackup: false,
@@ -68,6 +76,8 @@ const config: ExpoConfig = {
   plugins: [
     // Local development builds: adds the launcher and dev menu to debug builds only.
     'expo-dev-client',
+    'expo-image',
+    ['expo-splash-screen', { image: './frontend/assets/images/splash-icon.png', imageWidth: 180, backgroundColor: '#4F6428' }],
     // P4 (4B.1): the Supabase session (access + refresh token) is stored here instead of plain
     // AsyncStorage — Android Keystore / iOS Keychain backed, so it's encrypted at rest with no
     // extra key-management code needed (frontend/services/supabase/client.ts's storage adapter).
@@ -78,7 +88,7 @@ const config: ExpoConfig = {
     // D21: English and Urdu. RTL is allowed so Urdu can lay out right to left; the app itself decides the direction
     // from the chosen language (frontend/state/languageStore.ts), not from the phone's language alone.
     ['expo-localization', { supportsRTL: true, supportedLocales: ['en', 'ur'] }],
-    // D15 (Rate Board): the design system's faces, embedded at build time so text never flashes in a fallback font.
+    // D15, D29: the design system's faces, embedded at build time so text never flashes in a fallback font.
     // Declared as Android font families with one file per weight, so a style's `fontWeight` picks the file
     // natively (frontend/theme/typography.ts names the families).
     [
@@ -96,10 +106,11 @@ const config: ExpoConfig = {
               ],
             },
             {
-              fontFamily: 'BarlowSemiCondensed',
+              fontFamily: 'BricolageGrotesque',
               fontDefinitions: [
                 { path: FONT_FILES.board600, weight: 600 },
                 { path: FONT_FILES.board700, weight: 700 },
+                { path: FONT_FILES.board800, weight: 800 },
               ],
             },
             {

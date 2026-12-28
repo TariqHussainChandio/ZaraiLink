@@ -3,8 +3,10 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { ListGroup, ListRow, StatusBadge } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
+import { ItemThumb } from './ItemThumb';
 import { useOrdersText, type OrdersText } from '../i18n/translations';
 import type { OrderWithItems } from '../types/orders';
+import { orderNumberLabel } from '../utils/orderNumber';
 import { formatDay } from '../../../utils/dates';
 import { formatAmount, formatRs } from '../../../utils/money';
 
@@ -17,7 +19,7 @@ export interface OrderCardProps {
 
 /** What was bought, in a line: "3 × Urea, 2 × Wheat seed". "2 items" hid it. Past two lines it counts the rest. */
 function itemsSummary(t: OrdersText, order: OrderWithItems): string {
-  const parts = order.order_items.map(item => `${formatAmount(item.quantity)} × ${item.listing?.title ?? t('shared.listingRemoved')}`);
+  const parts = order.order_items.map(item => `${formatAmount(item.quantity)} × ${item.title ?? item.listing?.title ?? t('shared.listingRemoved')}`);
   const separator = t('card.separator');
   return parts.length > 2 ? t('card.more', { items: parts.slice(0, 2).join(separator), count: parts.length - 2 }) : parts.join(separator);
 }
@@ -32,8 +34,9 @@ export function OrderCard({ order, counterpartyName, onPress }: OrderCardProps) 
   return (
     <ListGroup>
       <ListRow
+        leading={<ItemThumb uri={order.order_items[0]?.image_url} />}
         title={counterpartyName}
-        meta={`${itemsSummary(t, order)} · ${formatDay(order.created_at)}`}
+        meta={`${orderNumberLabel(order.order_number)} · ${itemsSummary(t, order)} · ${formatDay(order.created_at)}`}
         trailing={<Text style={styles.total}>{formatRs(order.total)}</Text>}
         status={<StatusBadge kind="order" status={order.status} />}
         onPress={onPress}

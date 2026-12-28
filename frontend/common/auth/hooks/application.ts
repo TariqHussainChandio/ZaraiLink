@@ -6,6 +6,7 @@ import {
   attachDocument,
   fetchApplicationDocuments,
   fetchDealerApplication,
+  fetchDocumentUrl,
   fetchRequiredDocuments,
   removeDocument,
   saveDealerApplication,
@@ -59,6 +60,11 @@ export function useAttachDocument(role: ApplicationRole, userId: string | undefi
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.application.documents(role) }),
   });
+}
+
+// A link to one file, asked for at the moment it is opened: it expires, so it is never cached.
+export function useDocumentUrl(role: ApplicationRole) {
+  return useMutation({ mutationFn: (documentId: string) => fetchDocumentUrl(role, documentId) });
 }
 
 // Removes an attached document and refreshes the list.

@@ -12,13 +12,16 @@ import { PaymentOtpScreen } from '../../common/payments/screens/PaymentOtpScreen
 import { PaymentProcessingScreen } from '../../common/payments/screens/PaymentProcessingScreen';
 import { PaymentResultScreen } from '../../common/payments/screens/PaymentResultScreen';
 import { WriteReviewScreen } from '../../common/reviews/screens/WriteReviewScreen';
+import { ReceiptScreen } from '../../common/orders/screens/ReceiptScreen';
 import { homeActions } from '../headerActions';
 import { stackOptionsWithActions } from '../stackHeader';
 
 export type OrdersStackParamList = {
   [ORDERS_ROUTES.OrderHistory]: undefined;
   [ORDERS_ROUTES.OrderDetail]: { orderId: string };
-  [ORDERS_ROUTES.PaymentMethod]: { orderId: string };
+  [ORDERS_ROUTES.Receipt]: { orderId: string };
+  // `change`: the order already has an open payment and the buyer wants to pay another way.
+  [ORDERS_ROUTES.PaymentMethod]: { orderId: string; change?: boolean };
   [ORDERS_ROUTES.PaymentProcessing]: { paymentId: string };
   [ORDERS_ROUTES.PaymentResult]: { paymentId: string };
   [ORDERS_ROUTES.PaymentGateway]: { paymentId: string };
@@ -48,6 +51,11 @@ export function OrdersNavigator() {
         name={ORDERS_ROUTES.OrderDetail}
         component={OrderDetailScreen}
         options={{ title: t('nav.order') }}
+      />
+      <Stack.Screen
+        name={ORDERS_ROUTES.Receipt}
+        component={ReceiptScreen}
+        options={{ title: t('nav.receipt') }}
       />
       <Stack.Screen
         name={ORDERS_ROUTES.PaymentMethod}

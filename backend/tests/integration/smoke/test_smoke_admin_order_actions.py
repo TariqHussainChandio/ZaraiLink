@@ -17,6 +17,8 @@ import os
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
+from order_moves import walk
 
 LOCAL_URL = os.environ.get("LOCAL_SUPABASE_URL", "")
 SERVICE_KEY = os.environ.get("LOCAL_SUPABASE_SERVICE_ROLE_KEY", "")
@@ -54,15 +56,12 @@ def order_in(world, api_client):
             "POST",
             "/api/v1/orders/checkout",
             world.buyer.token,
-            json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+            json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
         )
         assert checkout.status_code == 200, checkout.text
         order_id = checkout.json()[0]["id"]
-        path = ["confirmed", "processing", "ready", "dispatched", "completed", "disputed"]
-        for to_status in path[: path.index(status) + 1] if status != "pending" else []:
-            actor = world.buyer if to_status == "disputed" else world.farmer
-            moved = api_client("PATCH", f"/api/v1/orders/{order_id}/status", actor.token, json={"to": to_status})
-            assert moved.status_code == 204, moved.text
+        if status != "pending":
+            walk(api_client, order_id, world.farmer.token, world.buyer.token, to=status)
         assert _status(api_client, world, order_id) == status
         return order_id
 
@@ -130,7 +129,7 @@ def test_the_admin_may_cancel_from_every_status_before_dispatch(world, api_clien
     assert [row["metadata"]["change"] for row in _audit_rows(order_id)] == ["cancel"]
 
 
-@pytest.mark.parametrize("status", ["dispatched", "completed", "disputed"])
+@pytest.mark.parametrize("status", ["dispatched", "delivered", "completed", "disputed"])
 def test_nothing_is_cancelled_once_it_has_left_the_seller(world, api_client, order_in, status):
     # D5: the goods have left the seller. The API says so (422); the database would refuse it again.
     order_id = order_in(status)
@@ -185,19 +184,20 @@ def test_only_an_admin_with_a_second_factor_resolves_a_dispute_and_it_is_audited
     assert rows[0]["new_state"] == {"status": "completed", "admin_action_reason": SETTLE_REASON}
 
 
-def test_a_reason_from_a_participant_is_refused_and_changes_nothing(world, api_client, order_in):
-    # Refused rather than dropped (and guard_orders_update would refuse it from a non-admin too): the order does not
-    # move, no reason is stored, nothing is audited. Without the reason, the same move goes through.
-    order_id = order_in("completed")
+def test_a_participants_reason_is_never_recorded_as_the_admins(world, api_client, order_in):
+    # A move that takes no reason refuses one rather than dropping it; a dispute's reason is the buyer's complaint
+    # (status_reason), not an administrative reason, and nothing is audited.
+    order_id = order_in("delivered")
     path = f"/api/v1/orders/{order_id}/status"
-    refused = api_client("PATCH", path, world.buyer.token, json={"to": "disputed", "reason": "I say so"})
+    refused = api_client("PATCH", path, world.buyer.token, json={"to": "completed", "reason": "I say so"})
     assert refused.status_code == 422, refused.text
     assert refused.json()["code"] == "validation_failed"
-    order = api_client("GET", f"/api/v1/orders/{order_id}", world.buyer.token).json()
-    assert order["status"] == "completed"
-    assert order["admin_action_reason"] is None
+    assert _status(api_client, world, order_id) == "delivered"
+    disputed = api_client("PATCH", path, world.buyer.token, json={"to": "disputed", "reason": "Bags were torn"})
+    assert disputed.status_code == 204, disputed.text
+    order = api_client("GET", f"/api/v1/orders/{order_id}", world.farmer.token).json()
+    assert (order["status_reason"], order["admin_action_reason"]) == ("Bags were torn", None)
     assert _audit_rows(order_id) == []
-    assert api_client("PATCH", path, world.buyer.token, json={"to": "disputed"}).status_code == 204
 
 
 def test_a_dispute_resolves_only_to_completed_or_refunded(world, api_client, order_in):

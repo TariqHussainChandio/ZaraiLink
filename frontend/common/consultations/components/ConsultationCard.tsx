@@ -1,7 +1,7 @@
 // List card for one consultation, with accept and decline buttons for the expert.
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, StatusBadge } from '../../components';
+import { Button, Card, Photo, StatusBadge } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
 import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationWithRelations } from '../../../expert';
@@ -25,12 +25,14 @@ export interface ConsultationCardProps {
   onPress: () => void;
   /** The expert's Accept and Decline, for a request still waiting for an answer. */
   actions?: ConsultationCardActions;
+  /** The signed link of the first photo sent with the request (U7). */
+  photoUrl?: string;
 }
 
 // Joins a count with the singular or plural word, e.g. "1 photo", "3 photos".
 
 /** One consultation: what it is about, who with, how urgent, how long ago, and how many photos came with it. */
-export function ConsultationCard({ consultation, counterpartyName, onPress, actions }: ConsultationCardProps) {
+export function ConsultationCard({ consultation, counterpartyName, onPress, actions, photoUrl }: ConsultationCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const t = useConsultationsText();
@@ -68,11 +70,15 @@ export function ConsultationCard({ consultation, counterpartyName, onPress, acti
         android_ripple={{ color: theme.colors.ripple }}
         style={styles.body}
       >
-        <Text style={styles.subject}>{consultation.subject}</Text>
-        <Text style={styles.meta}>{details}</Text>
-        <View style={styles.badges}>
-          {showStatus ? <StatusBadge kind="consultation" status={consultation.status} /> : null}
-          {active ? <PriorityBadge priority={consultation.priority} /> : null}
+        {/* Decorative: the spoken label says how many photos came with it. */}
+        {photoUrl ? <Photo uri={photoUrl} style={styles.photo} accessible={false} importantForAccessibility="no" /> : null}
+        <View style={styles.words}>
+          <Text style={styles.subject}>{consultation.subject}</Text>
+          <Text style={styles.meta}>{details}</Text>
+          <View style={styles.badges}>
+            {showStatus ? <StatusBadge kind="consultation" status={consultation.status} /> : null}
+            {active ? <PriorityBadge priority={consultation.priority} /> : null}
+          </View>
         </View>
       </Pressable>
       {actions ? (
@@ -103,10 +109,12 @@ export function ConsultationCard({ consultation, counterpartyName, onPress, acti
 }
 
 // Builds the styles from the theme.
-function makeStyles({ colors, space, typography }: Theme) {
+function makeStyles({ colors, space, size, radius, typography }: Theme) {
   return StyleSheet.create({
     card: { overflow: 'hidden' },
-    body: { padding: space[4], gap: space[1] },
+    body: { flexDirection: 'row', padding: space[4], gap: space[3] },
+    photo: { width: size.thumb, height: size.thumb, borderRadius: radius.sm, backgroundColor: colors.surfaceSunken },
+    words: { flex: 1, minWidth: 0, gap: space[1] },
     subject: { ...typography.bodyStrong, color: colors.ink },
     meta: { ...typography.caption, color: colors.ink2 },
     badges: {

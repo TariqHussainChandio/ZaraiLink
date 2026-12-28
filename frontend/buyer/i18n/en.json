@@ -19,6 +19,7 @@
     "count_one": "{{count}} saved listing",
     "count_other": "{{count}} saved listings",
     "pricePer": "{{price}} per {{unit}}",
-    "remove": "Remove {{title}}"
+    "remove": "Remove {{title}}",
+    "loadFailed": "Couldn't load your wishlist"
   }
 }

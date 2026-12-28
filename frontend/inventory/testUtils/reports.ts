@@ -9,7 +9,7 @@ const PERIOD = { from: '2026-10-01', to: '2026-10-31', generated_at: '2026-10-31
 export const REPORTS: PeriodReports = {
   'stock-summary': {
     ...PERIOD,
-    total_quantity: 32,
+    totals: [{ unit: 'bag', quantity: 32 }],
     rows: [
       {
         product_id: 'prod-urea',
@@ -55,6 +55,8 @@ export const REPORTS: PeriodReports = {
   },
   'movements-by-source': {
     ...PERIOD,
+    units: ['bag'],
+    unit: 'bag',
     rows: [
       { source: 'RESTOCK', movements: 1, in: 30, out: 0, net: 30 },
       { source: 'PURCHASE', movements: 1, in: 12, out: 0, net: 12 },
@@ -90,12 +92,14 @@ export const REPORTS: PeriodReports = {
   'supplier-purchases': {
     ...PERIOD,
     total_purchases: 1,
-    total_quantity: 12,
+    totals: [{ unit: 'bag', quantity: 12 }],
     total_cost: 37200,
-    rows: [{ supplier_id: 'sup-1', supplier_name: 'Engro Fertilizers', purchases: 1, quantity: 12, cost: 37200, lines_without_cost: 0 }],
+    rows: [{ supplier_id: 'sup-1', supplier_name: 'Engro Fertilizers', purchases: 1, quantities: [{ unit: 'bag', quantity: 12 }], cost: 37200, lines_without_cost: 0 }],
   },
   'sales-split': {
     ...PERIOD,
+    units: ['bag'],
+    unit: 'bag',
     marketplace_total: 3,
     local_total: 4,
     by_day: [
@@ -106,6 +110,8 @@ export const REPORTS: PeriodReports = {
   },
   analytics: {
     ...PERIOD,
+    units: ['bag'],
+    unit: 'bag',
     trend: [
       { date: '2026-10-02', in: 30, out: 0 },
       { date: '2026-10-10', in: 0, out: 4 },

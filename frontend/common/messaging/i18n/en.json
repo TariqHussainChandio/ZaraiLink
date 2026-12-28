@@ -56,7 +56,22 @@
     "photoFrom": "Photo {{index}} of {{total}} from {{name}}",
     "emptyTitle": "No messages yet",
     "emptyDescription": "Write the first message to {{name}}.",
-    "failure": "Couldn't load messages"
+    "failure": "Couldn't load messages",
+    "quick": {
+      "order": {
+        "arrive": "When will it arrive?",
+        "onWay": "It is on the way.",
+        "received": "I have received it.",
+        "thanks": "Thank you."
+      },
+      "listing": {
+        "available": "Is this still available?",
+        "charge": "What is the delivery charge?",
+        "yes": "Yes, it is available.",
+        "thanks": "Thank you."
+      }
+    },
+    "aboutOrder": "Order {{number}}"
   },
   "conversationList": {
     "emptyTitle": "No conversations yet",

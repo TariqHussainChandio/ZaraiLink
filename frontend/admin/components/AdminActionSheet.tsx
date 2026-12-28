@@ -55,7 +55,7 @@ export function AdminActionSheet({ action, onClose }: Props) {
             onPress: () => {
               undo().then(
                 () => snackbar.show(t('actionSheet.undone')),
-                error => snackbar.show(errorMessage(error)),
+                error => snackbar.show(errorMessage(error), undefined, 'error'),
               );
             },
           }

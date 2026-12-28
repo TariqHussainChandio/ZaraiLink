@@ -454,7 +454,7 @@ select is(tests.at_commit(tests.fx('PWB'), format('update public.inventory_locat
 select is(tests.at_commit(tests.fx('PWA'), format('update public.inventory_locations set name = ''Main godown'' where id = %s', tests.l('LA2'))),
   'n:1', 'A renames the default');
 select is(tests.at_commit(tests.fx('PWA'), format('update public.inventory_locations set is_active = false where id = %s', tests.l('LA1'))),
-  'n:1', 'A deactivates a location that is no longer the default');
+  'err:23514', 'a former default that still holds stock cannot be closed (D30, 20261229140000_inventory_correct)');
 
 -- A dealer's first location must be the default, and the default goes only with the last location
 select tests.expect(tests.fx('PWC'),

@@ -25,7 +25,7 @@ describe('SkeletonCard image', () => {
     const card = Array.isArray(tree) ? tree[0] : tree;
     const image = card?.children?.[0];
     if (!image || typeof image === 'string') throw new Error('the card skeleton has no image block');
-    expect(StyleSheet.flatten(image.props.style).height).toBe(lightTheme.size.photoLg);
+    expect(StyleSheet.flatten(image.props.style).height).toBe(lightTheme.size.cardImage);
   });
 });
 

@@ -133,9 +133,10 @@ export function fetchAuditLogsPage(
   });
 }
 
-/** Platform-wide order overview: every order, not scoped to the caller, or only the disputed ones. Admin-only. */
-export function fetchOrdersPage(offset: number, status?: 'disputed'): Promise<AdminPage<OrderWithItems>> {
-  return apiFetchPage('/api/v1/admin/orders', { query: { status, ...pageQuery(offset) } });
+/** Platform-wide order overview: every order, not scoped to the caller, or only the disputed or the overdue ones (open and
+ * unmoved for days). Admin-only. */
+export function fetchOrdersPage(offset: number, status?: 'disputed', overdue?: boolean): Promise<AdminPage<OrderWithItems>> {
+  return apiFetchPage('/api/v1/admin/orders', { query: { status, overdue, ...pageQuery(offset) } });
 }
 
 /** Every listing for moderation, hidden and sold ones too. The route belongs to the marketplace API (admin-only there). */

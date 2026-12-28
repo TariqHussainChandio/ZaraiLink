@@ -20,6 +20,7 @@ from app.inventory.schemas import (
     PurchaseInput,
     PurchaseItemInput,
     PurchaseUpdateInput,
+    SendLine,
     StockInInput,
     StockOutInput,
     SupplierInput,
@@ -33,7 +34,7 @@ QUANTITY_MODELS = [
     (StockInInput, IDS),
     (StockOutInput, {**IDS, "source": "LOCAL_SALE"}),
     (AdjustmentInput, {**IDS, "direction": "in", "reason": "Count"}),
-    (TransferInput, {"product_id": "p", "from_location_id": "a", "to_location_id": "b"}),
+    (SendLine, {"product_id": "p"}),
     (PurchaseItemInput, IDS),
 ]
 
@@ -165,7 +166,11 @@ TEXT_FIELDS = [
     (StockInInput, {**IDS, "quantity": 1}, ["reason"]),
     (StockOutInput, {**IDS, "quantity": 1, "source": "LOCAL_SALE"}, ["reason"]),
     (AdjustmentInput, {**IDS, "quantity": 1, "direction": "in", "reason": "Count"}, ["reason"]),
-    (TransferInput, {"product_id": "p", "from_location_id": "a", "to_location_id": "b", "quantity": 1}, ["reason"]),
+    (
+        TransferInput,
+        {"from_location_id": "a", "to_location_id": "b", "lines": [{"product_id": "p", "quantity": 1}]},
+        ["vehicle"],
+    ),
 ]
 
 

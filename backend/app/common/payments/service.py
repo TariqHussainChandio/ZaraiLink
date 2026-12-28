@@ -1,23 +1,20 @@
-"""Payment service: start, confirm and fail payments (no escrow or wallet, BR-11)."""
+"""Payment service: start and confirm payments (no escrow or wallet, BR-11)."""
 
-import logging
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from postgrest.exceptions import APIError
 
 from app.auth.dependencies import AuthenticatedUser
-from app.common.orders import service as orders_service
+from app.common.errors import AppHTTPException
 from app.common.payments import repository as repo
 from app.common.payments.gateways import sandbox
 from app.common.payments.schemas import GATEWAY_METHODS, SandboxStartRequest
 from app.config.settings import get_settings
 
-logger = logging.getLogger(__name__)
-
 # A payment can only be decided while it is still open, and an order can only be paid while it can still be fulfilled.
 OPEN_PAYMENT_STATUSES = ("pending", "processing")
-PAYABLE_ORDER_STATUSES = ("pending", "confirmed")
+PAYABLE_ORDER_STATUSES = ("awaiting_payment", "pending", "confirmed")
 DEAD_ORDER_STATUSES = ("cancelled", "rejected", "expired")
 
 
@@ -55,6 +52,18 @@ def offered_methods() -> list[str]:
     return ["cod"]
 
 
+# The order of this buyer that can still be paid this way, or the refusal.
+async def _payable_order(user: AuthenticatedUser, order_id: str, method: str) -> dict:
+    order = await repo.get_order_for_payment(user.access_token, order_id)
+    if order is None or order["buyer_id"] != user.id:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if order["status"] not in PAYABLE_ORDER_STATUSES:
+        raise HTTPException(status_code=409, detail=f"An order that is {order['status']} cannot be paid")
+    if method in GATEWAY_METHODS and get_settings().payments_mode != "sandbox":
+        raise HTTPException(status_code=409, detail="This payment method is not available")
+    return order
+
+
 async def initiate_payment(user: AuthenticatedUser, order_id: str, method: str) -> dict:
     """
     The client supplies only `order_id` and `method` — never an amount. The payable amount is
@@ -63,15 +72,24 @@ async def initiate_payment(user: AuthenticatedUser, order_id: str, method: str) 
     `buyer_id = auth.uid()`, not that `order_id` actually belonged to that buyer or that any
     client-supplied amount matched the order — both gaps are closed here.
     """
-    order = await repo.get_order_for_payment(user.access_token, order_id)
-    if order is None or order["buyer_id"] != user.id:
-        raise HTTPException(status_code=404, detail="Order not found")
-    if order["status"] not in PAYABLE_ORDER_STATUSES:
-        raise HTTPException(status_code=409, detail=f"An order that is {order['status']} cannot be paid")
-    if method in GATEWAY_METHODS and get_settings().payments_mode != "sandbox":
-        raise HTTPException(status_code=409, detail="This payment method is not available")
+    order = await _payable_order(user, order_id, method)
+    try:
+        return await repo.insert_payment(user.access_token, order_id, user.id, order["total"], method)
+    except APIError as exc:
+        # The time to pay ran out, or a second open payment.
+        if exc.code in ("23514", "23505"):
+            raise HTTPException(status_code=409, detail=exc.message) from exc
+        raise
 
-    return await repo.insert_payment(user.access_token, order_id, user.id, order["total"], method)
+
+async def change_payment_method(user: AuthenticatedUser, order_id: str, method: str) -> dict:
+    """Pays an order another way while nothing has been paid: the open payment is closed and a new one opened. Changing
+    an unpaid order to cash on delivery sends it to the seller."""
+    await _payable_order(user, order_id, method)
+    try:
+        return await repo.change_payment_method(user.access_token, order_id, method)
+    except APIError as exc:
+        raise _gateway_refusal(exc) from exc
 
 
 # Returns one payment, or 404.
@@ -103,39 +121,13 @@ async def mark_payment_received(user: AuthenticatedUser, payment_id: str) -> dic
     _assert_payment_open(payment, order)
 
     # The payment event (`manual_confirmation`) is written by a database trigger from this status change.
-    return await repo.update_payment_status(user.access_token, payment_id, "successful")
-
-
-async def mark_payment_failed(user: AuthenticatedUser, payment_id: str, reason: str | None) -> dict:
-    """
-    Mirrors the frontend's original cross-domain behavior: if the order hasn't moved past
-    `confirmed` yet, a payment failure also auto-transitions it to `payment_failed`. Calls
-    `orders_service.update_order_status` directly (in-process — one FastAPI monolith, rule 32),
-    which re-derives the order's real current status and re-checks the transition itself rather
-    than this layer assuming it's still valid.
-
-    This is a genuine read-then-write dependency chain (fetch payment -> fetch order -> update
-    payment -> conditionally transition the order) — left fully sequential, not a candidate for
-    concurrency the way _assert_available's two independent reads were.
-    """
-    payment = await repo.fetch_payment_by_id(user.access_token, payment_id)
-    if payment is None:
-        raise HTTPException(status_code=404, detail="Payment not found")
-    order = await repo.get_order_for_payment(user.access_token, payment["order_id"])
-    order = _assert_seller(user, order)
-    _assert_not_gateway_payment(payment)
-    _assert_payment_open(payment, order)
-
-    # The payment event (`manual_failure`) is written by a database trigger from this status change. The free-text
-    # `reason` in the request is not stored in the database any more (the app never sends one); it goes to the log.
-    if reason:
-        logger.info("payment %s marked failed by seller: %s", payment_id, reason)
-    updated = await repo.update_payment_status(user.access_token, payment_id, "failed")
-
-    if order["status"] in ("pending", "confirmed"):
-        await orders_service.update_order_status(user, order["id"], "payment_failed")
-
-    return updated
+    try:
+        return await repo.update_payment_status(user.access_token, payment_id, "successful")
+    except APIError as exc:
+        # Cash on delivery is recorded from delivery on (guard_payments_update).
+        if exc.code == "23514":
+            raise HTTPException(status_code=409, detail=exc.message) from exc
+        raise
 
 
 # ── the payment gateway (wallets and card): start, confirm with the one-time code, check again ─────────────────
@@ -154,6 +146,9 @@ def _gateway_refusal(exc: APIError) -> HTTPException:
     status = {"42501": 403, "P0002": 404, "23514": 409, "22023": 422}.get(exc.code or "")
     if status is None:
         raise exc
+    # The app offers to send a new code, so it must tell this refusal from the other 409s.
+    if "code has expired" in (exc.message or ""):
+        return AppHTTPException(409, "The code has expired. Send a new one.", "code_expired")
     return HTTPException(status_code=status, detail=exc.message)
 
 
@@ -217,8 +212,8 @@ async def _settle(
 
 
 async def sandbox_confirm(user: AuthenticatedUser, payment_id: str, otp: str) -> dict:
-    """Second step: the one-time code. A wrong code changes nothing; the right one lets the gateway answer with the
-    outcome it decided in the first step (paid, declined, or no answer yet)."""
+    """Second step: the one-time code. The right one lets the gateway answer with the outcome it decided in the first
+    step (paid, declined, or no answer yet). A wrong one is counted, and the fifth fails the payment."""
     payment = await _own_gateway_payment(user, payment_id)
     if payment["status"] != "processing":
         raise HTTPException(status_code=409, detail=f"This payment is {payment['status']}, so it cannot be confirmed")
@@ -227,7 +222,13 @@ async def sandbox_confirm(user: AuthenticatedUser, payment_id: str, otp: str) ->
     if authorised is None:
         raise HTTPException(status_code=409, detail="Start the payment first")
     if not sandbox.otp_matches(otp):
-        raise HTTPException(status_code=422, detail="Incorrect code")
+        try:
+            left = await repo.record_sandbox_wrong_code(payment_id, user.id)
+        except APIError as exc:
+            raise _gateway_refusal(exc) from exc
+        if left == 0:
+            return await repo.fetch_payment_by_id(user.access_token, payment_id) or {}
+        raise HTTPException(status_code=422, detail=f"Incorrect code. {left} tries left.")
     scenario = (authorised.get("payload") or {}).get("scenario")
     if scenario == "success":
         return await _settle(user, payment_id, "successful", sandbox.new_reference(), None)

@@ -89,8 +89,11 @@
     "remove": "ہٹائیں",
     "removeNamed": "{{name}} ہٹائیں",
     "view": "دیکھیں",
+    "update": "تبدیل کریں",
+    "updateNamed": "{{name}} تبدیل کریں",
     "viewNamed": "{{name}} دیکھیں",
-    "working": "کام ہو رہا ہے…"
+    "working": "کام ہو رہا ہے…",
+    "added": "{{date}} کو شامل کی گئی"
   },
   "error": {
     "checkFields": "{{fields}} دیکھیں، پھر دوبارہ کوشش کریں۔",
@@ -126,9 +129,11 @@
     "sign_in_again": "آپ کا اکاؤنٹ منظور ہو گیا ہے۔ جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
     "timeout": "بہت دیر ہو رہی ہے۔ انٹرنیٹ چیک کریں، پھر کوشش کریں۔",
     "token_invalid": "آپ کا سیشن اب درست نہیں رہا۔ دوبارہ سائن اِن کریں۔",
+    "code_expired": "اس کوڈ کی مدت ختم ہو گئی ہے۔ نیا کوڈ بھیجیں۔",
     "unauthenticated": "جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
     "unknown": "یہ کام نہیں ہوا۔ دوبارہ کوشش کریں۔",
-    "validation_failed": "کچھ معلومات درست نہیں۔ انہیں دیکھیں اور دوبارہ کوشش کریں۔"
+    "validation_failed": "کچھ معلومات درست نہیں۔ انہیں دیکھیں اور دوبارہ کوشش کریں۔",
+    "checkout_changed": "قیمت یا ڈیلیوری چارج بدل گیا ہے۔ رقم دیکھ کر دوبارہ کوشش کریں۔"
   },
   "errorKind": {
     "auth": "جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
@@ -155,7 +160,7 @@
   "nav": {
     "account": "اکاؤنٹ",
     "addCrop": "فصل شامل کریں",
-    "ai": "اے آئی",
+    "ai": "فصل کی جانچ",
     "analytics": "تجزیہ",
     "analyticsUnavailable": "تجزیہ دستیاب نہیں",
     "analyticsUnavailableDescription": "اس کردار کے لیے تجزیہ دستیاب نہیں ہے۔",
@@ -203,7 +208,9 @@
     "twoStepVerification": "دو مرحلوں والی تصدیق",
     "wishlist": "پسندیدہ",
     "writeAReview": "رائے لکھیں",
-    "yourApplication": "آپ کی درخواست"
+    "yourApplication": "آپ کی درخواست",
+    "receipt": "رسید",
+    "myDocuments": "میری دستاویزات"
   },
   "offline": {
     "body": "اپنا انٹرنیٹ چیک کریں۔ کھولے گئے صفحے پرانے ہو سکتے ہیں، اور انٹرنیٹ واپس آنے تک تبدیلیاں محفوظ نہیں ہوں گی۔",
@@ -350,9 +357,12 @@
       "PURCHASE": "خریداری",
       "RESTOCK": "نیا اسٹاک",
       "TRANSFER": "منتقلی",
-      "ZARAILINK_ORDER": "منڈی کا آرڈر"
+      "SUPPLIER_RETURN": "سپلائر کو واپس",
+      "ZARAILINK_ORDER": "منڈی کا آرڈر",
+      "ZARAILINK_RETURN": "منڈی سے واپسی"
     },
     "order": {
+      "awaiting_payment": "ادائیگی باقی",
       "cancelled": "منسوخ",
       "completed": "مکمل",
       "confirmed": "تصدیق ہو گئی",
@@ -364,7 +374,10 @@
       "processing": "تیاری جاری ہے",
       "ready": "روانگی کے لیے تیار",
       "refunded": "خریدار کے حق میں فیصلہ",
-      "rejected": "مسترد"
+      "rejected": "مسترد",
+      "delivered": "پہنچا دیا گیا",
+      "delivery_failed": "ڈیلیوری ناکام",
+      "returned": "واپس شدہ"
     },
     "payment": {
       "cancelled": "منسوخ",
@@ -375,6 +388,7 @@
       "successful": "ادا ہو گیا"
     },
     "purchase": {
+      "part_received": "کچھ مال آ گیا",
       "cancelled": "منسوخ",
       "draft": "مسودہ",
       "received": "وصول ہو گیا"
@@ -427,7 +441,10 @@
     "rejected": "فروخت کنندہ نے مسترد کیا",
     "spokenCurrent": "موجودہ مرحلہ",
     "spokenDone": "مکمل",
-    "spokenTodo": "ابھی باقی"
+    "spokenTodo": "ابھی باقی",
+    "delivered": "پہنچا دیا گیا",
+    "delivery_failed": "ڈیلیوری ناکام",
+    "returned": "سامان واپس ہوا"
   },
   "toast": {
     "dismiss": "پیغام ہٹائیں"
@@ -440,5 +457,10 @@
     "nameSpaces": "ناموں کے درمیان صرف ایک خالی جگہ رکھیں",
     "nameTooLong": "زیادہ سے زیادہ {{count}} حروف استعمال کریں",
     "passwordHelper": "کم از کم {{count}} حروف استعمال کریں، جن میں حروف اور ہندسے دونوں ہوں"
+  },
+  "date": {
+    "choose": "تاریخ چنیں",
+    "optionalLabel": "{{label}} (اختیاری)",
+    "clear": "{{label}} صاف کریں"
   }
 }

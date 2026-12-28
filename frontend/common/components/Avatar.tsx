@@ -49,6 +49,7 @@ function makeStyles({ colors, typography }: Theme) {
   return StyleSheet.create({
     image: { backgroundColor: colors.surfaceSunken },
     fallback: { alignItems: 'center', justifyContent: 'center' },
-    initials: { fontFamily: typography.label.fontFamily, fontWeight: typography.title.fontWeight },
+    // The figure face in both languages: Nastaliq's sloping baseline drops initials off the circle's centre.
+    initials: { fontFamily: typography.figure.fontFamily, fontWeight: typography.title.fontWeight },
   });
 }

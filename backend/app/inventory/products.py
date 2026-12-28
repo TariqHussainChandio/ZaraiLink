@@ -2,13 +2,15 @@
 link from a listing the dealer owns to the product whose stock it sells (D8).
 """
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.auth.dependencies import AuthenticatedUser, require_dealer
 from app.common.pagination import Page, paginate
 from app.inventory import repository as repo
 from app.inventory.errors import stock_errors
-from app.inventory.schemas import ListingLinkInput, ProductInput, ProductUpdateInput, ProductView
+from app.inventory.schemas import ListingLinkInput, MinimumInput, ProductInput, ProductUpdateInput, ProductView
 
 PRODUCTS = "inventory_products"
 
@@ -21,8 +23,11 @@ router = APIRouter()
 def product_view(row: dict, default_location_id: str | None) -> dict:
     """A product row with its embedded stock and listings (repository.PRODUCT_SELECT) made into a ProductView."""
     stock = [{"location_id": s["location_id"], "quantity": float(s["quantity"])} for s in row.get("stock") or []]
-    view = {k: v for k, v in row.items() if k not in ("stock", "listings")}
+    view = {k: v for k, v in row.items() if k not in ("stock", "listings", "minimums")}
     view["stock"] = stock
+    view["minimums"] = [
+        {"location_id": m["location_id"], "min_quantity": float(m["min_quantity"])} for m in row.get("minimums") or []
+    ]
     view["total_quantity"] = sum(s["quantity"] for s in stock)
     view["default_location_quantity"] = sum(s["quantity"] for s in stock if s["location_id"] == default_location_id)
     view["listings"] = row.get("listings") or []
@@ -65,6 +70,19 @@ async def create_product(user: AuthenticatedUser, fields: dict, threshold_given:
 async def update_product(user: AuthenticatedUser, product_id: str, fields: dict) -> dict:
     if fields:
         await repo.update_row(user.access_token, PRODUCTS, product_id, fields)
+    return await get_product(user, product_id)
+
+
+async def set_minimum(user: AuthenticatedUser, product_id: str, location_id: str, minimum: float | None) -> dict:
+    """The minimum of one product at one place (D30 W3); None goes back to the product's own reorder level."""
+    await get_product(user, product_id)
+    if await repo.fetch_row(user.access_token, "inventory_locations", location_id) is None:
+        raise HTTPException(status_code=404, detail="Location not found")
+    if minimum is None:
+        await repo.delete_reorder_rule(user.access_token, product_id, location_id)
+    else:
+        with stock_errors():
+            await repo.upsert_reorder_rule(user.access_token, user.id, product_id, location_id, minimum)
     return await get_product(user, product_id)
 
 
@@ -147,3 +165,11 @@ async def remove_product_listing(
     product_id: str, listing_id: str, user: AuthenticatedUser = Depends(require_dealer)
 ) -> dict:
     return await unlink_listing(user, product_id, listing_id)
+
+
+# PUT: sets or clears a product's minimum at one place.
+@router.put("/products/{product_id}/minimums/{location_id}", response_model=ProductView)
+async def put_minimum(
+    product_id: UUID, location_id: UUID, request: MinimumInput, user: AuthenticatedUser = Depends(require_dealer)
+) -> dict:
+    return await set_minimum(user, str(product_id), str(location_id), request.min_quantity)

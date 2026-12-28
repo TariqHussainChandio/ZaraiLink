@@ -42,6 +42,8 @@ export interface DealerAnalytics {
   bestSellers: PopularProduct[];
   storeCount: number;
   supplierCount: number;
+  /** Money from completed orders, by the month each was placed. */
+  salesByMonth: MonthlyPoint[];
 }
 
 // The numbers on the expert dashboard.

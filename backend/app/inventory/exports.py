@@ -20,7 +20,7 @@ from storage3.utils import StorageException
 from app.auth.dependencies import AuthenticatedUser, require_dealer
 from app.common.errors import AppHTTPException
 from app.inventory import repository as repo
-from app.inventory.reports import REPORTS, report_period
+from app.inventory.reports import EVERYWHERE, REPORTS, Scope, report_period
 from app.inventory.schemas import ExportInput, ExportResult
 from app.middleware.rate_limit import limiter
 
@@ -142,6 +142,12 @@ def table_rows(report: str, data: dict) -> list[dict]:
             + [{"section": "slow_movers", **row} for row in data["slow_movers"]]
             + [{"section": "best_sellers", **row} for row in data["best_sellers"]]
         )
+    if report == "supplier-purchases":
+        # One cell: "12 bag, 3 unit". Unlike units are never added.
+        return [
+            {**row, "quantity": ", ".join(f"{q['quantity']:g} {q['unit']}" for q in row["quantities"])}
+            for row in data["rows"]
+        ]
     return list(data["rows"])
 
 
@@ -176,9 +182,11 @@ async def _remove_expired(folder: str, now: datetime) -> None:
 
 
 # Builds the report CSV, uploads it to the dealer's folder and returns a signed link.
-async def create_export(user: AuthenticatedUser, report: str, date_from: date | None, date_to: date | None) -> dict:
+async def create_export(
+    user: AuthenticatedUser, report: str, date_from: date | None, date_to: date | None, scope: Scope = EVERYWHERE
+) -> dict:
     start, to = report_period(date_from, date_to)
-    content = to_csv(report, await REPORTS[report](user, start, to))
+    content = to_csv(report, await REPORTS[report](user, start, to, scope))
     now = datetime.now(UTC)
     # The folder is the verified caller's own id, never a client value: the bucket's read policy and the service-role
     # writes both rest on that first path segment (20261024080000_inventory_exports.sql).
@@ -208,4 +216,5 @@ async def post_export(request: Request, body: ExportInput, user: AuthenticatedUs
     # slowapi's decorator finds the request by this parameter's name to count the call; the handler has no other
     # use for it.
     del request
-    return await create_export(user, body.report, body.from_, body.to)
+    scope = Scope(str(body.location_id) if body.location_id else None, body.unit)
+    return await create_export(user, body.report, body.from_, body.to, scope)

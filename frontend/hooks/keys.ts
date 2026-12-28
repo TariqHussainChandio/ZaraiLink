@@ -15,6 +15,12 @@ export const queryKeys = {
     categories: () => ['marketplace', 'categories'] as const,
     filterOptions: () => ['marketplace', 'filter-options'] as const,
     crops: () => ['marketplace', 'crops'] as const,
+    count: (filters: FetchListingsParams) => ['marketplace', 'count', filters] as const,
+    related: (id: string) => ['marketplace', 'related', id] as const,
+    seller: (id: string) => ['marketplace', 'seller', id] as const,
+    wishlist: (userId: string) => ['marketplace', 'wishlist', userId] as const,
+    home: (city: string | null) => ['marketplace', 'home', city] as const,
+    banners: () => ['marketplace', 'banners'] as const,
   },
   analytics: {
     all: ['analytics'] as const,
@@ -30,7 +36,12 @@ export const queryKeys = {
   orders: {
     all: ['orders'] as const,
     list: (segment: 'buyer' | 'seller') => ['orders', 'list', segment] as const,
+    counts: (segment: 'buyer' | 'seller') => ['orders', 'counts', segment] as const,
     detail: (id: string) => ['orders', 'detail', id] as const,
+  },
+  cart: {
+    all: ['cart'] as const,
+    check: (signature: string) => ['cart', 'check', signature] as const,
   },
   payments: {
     all: ['payments'] as const,
@@ -50,6 +61,7 @@ export const queryKeys = {
   },
   profile: {
     farmer: () => ['profile', 'farmer'] as const,
+    addresses: () => ['profile', 'addresses'] as const,
   },
   // A3b: the signed-in applicant's own application.
   application: {

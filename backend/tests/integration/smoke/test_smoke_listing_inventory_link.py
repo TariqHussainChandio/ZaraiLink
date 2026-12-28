@@ -203,15 +203,17 @@ def test_a_linked_listing_shows_the_ims_stock_word_at_the_default_location(api_c
     # no stock row yet at the default location: out, although the listing itself says 100
     assert _word(api_client, listing_id) == "out_of_stock"
 
-    # stock elsewhere does not sell on the marketplace (D8): 50 in the godown, still out
+    # every warehouse counts, since the dealer chooses where an order ships from (D30): the godown's stock sells
     _stock(api_client, a, "in", 50, location=a.ids["godown"])
-    assert _word(api_client, listing_id) == "out_of_stock"
-
-    _stock(api_client, a, "in", 20)  # 20 at the default shop, above the threshold of 5
     assert _word(api_client, listing_id) == "in_stock"
-    _stock(api_client, a, "out", 15)  # 5 left, at the threshold
+    _stock(api_client, a, "out", 45, location=a.ids["godown"])  # 5 left, at the threshold
     assert _word(api_client, listing_id) == "low_stock"
-    _stock(api_client, a, "out", 5)  # none left at the default location
+
+    _stock(api_client, a, "in", 20)  # and the places are added together: 25
+    assert _word(api_client, listing_id) == "in_stock"
+    _stock(api_client, a, "out", 20)
+    assert _word(api_client, listing_id) == "low_stock"
+    _stock(api_client, a, "out", 5, location=a.ids["godown"])
     assert _word(api_client, listing_id) == "out_of_stock"
 
     # browse carries the same word, and never the figures (SRDS §15)

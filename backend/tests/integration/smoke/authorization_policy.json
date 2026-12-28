@@ -191,6 +191,38 @@
    "farmer"
   ]
  },
+ "GET /api/v1/cart": {
+  "kind": "roles",
+  "roles": [
+   "buyer",
+   "dealer",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/cart/merge": {
+  "kind": "roles",
+  "roles": [
+   "buyer",
+   "dealer",
+   "farmer"
+  ]
+ },
+ "DELETE /api/v1/cart/{listing_id}": {
+  "kind": "roles",
+  "roles": [
+   "buyer",
+   "dealer",
+   "farmer"
+  ]
+ },
+ "PUT /api/v1/cart/{listing_id}": {
+  "kind": "roles",
+  "roles": [
+   "buyer",
+   "dealer",
+   "farmer"
+  ]
+ },
  "POST /api/v1/consultations": {
   "kind": "roles",
   "roles": [
@@ -302,6 +334,13 @@
   "any_status": true
  },
  "GET /api/v1/dealer/application/documents": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ],
+  "any_status": true
+ },
+ "GET /api/v1/dealer/application/documents/{document_id}/url": {
   "kind": "roles",
   "roles": [
    "dealer"
@@ -527,6 +566,13 @@
   ],
   "any_status": true
  },
+ "GET /api/v1/expert/application/documents/{document_id}/url": {
+  "kind": "roles",
+  "roles": [
+   "expert"
+  ],
+  "any_status": true
+ },
  "POST /api/v1/expert/application/documents": {
   "kind": "roles",
   "roles": [
@@ -630,6 +676,18 @@
    "farmer"
   ]
  },
+ "GET /api/v1/inventory/batches": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/batches/{batch_id}/remove": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
  "GET /api/v1/inventory/alerts": {
   "kind": "roles",
   "roles": [
@@ -643,6 +701,54 @@
   ]
  },
  "GET /api/v1/inventory/alerts/out-of-stock": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "GET /api/v1/inventory/counts": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/counts": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "GET /api/v1/inventory/counts/{count_id}": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/counts/{count_id}/cancel": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "PUT /api/v1/inventory/counts/{count_id}/lines/{product_id}": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/counts/{count_id}/post": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "GET /api/v1/inventory/orders/{order_id}/sources": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "PUT /api/v1/inventory/products/{product_id}/minimums/{location_id}": {
   "kind": "roles",
   "roles": [
    "dealer"
@@ -709,6 +815,12 @@
   ]
  },
  "POST /api/v1/inventory/movements/adjustment": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/movements/{movement_id}/undo": {
   "kind": "roles",
   "roles": [
    "dealer"
@@ -798,6 +910,12 @@
    "dealer"
   ]
  },
+ "POST /api/v1/inventory/purchases/{purchase_id}/close": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
  "POST /api/v1/inventory/purchases/{purchase_id}/cancel": {
   "kind": "roles",
   "roles": [
@@ -805,6 +923,12 @@
   ]
  },
  "POST /api/v1/inventory/purchases/{purchase_id}/receive": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/purchases/{purchase_id}/returns": {
   "kind": "roles",
   "roles": [
    "dealer"
@@ -858,13 +982,13 @@
    "dealer"
   ]
  },
- "GET /api/v1/inventory/stock": {
+ "GET /api/v1/inventory/reservations": {
   "kind": "roles",
   "roles": [
    "dealer"
   ]
  },
- "POST /api/v1/inventory/stock/transfer": {
+ "GET /api/v1/inventory/stock": {
   "kind": "roles",
   "roles": [
    "dealer"
@@ -912,7 +1036,71 @@
    "dealer"
   ]
  },
+ "GET /api/v1/inventory/transfers": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/transfers": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "GET /api/v1/inventory/transfers/{transfer_id}": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/transfers/{transfer_id}/cancel": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "POST /api/v1/inventory/transfers/{transfer_id}/receive": {
+  "kind": "roles",
+  "roles": [
+   "dealer"
+  ]
+ },
+ "GET /api/v1/marketplace/admin/banners": {
+  "kind": "roles",
+  "roles": [
+   "admin"
+  ]
+ },
  "GET /api/v1/marketplace/admin/categories": {
+  "kind": "roles",
+  "roles": [
+   "admin"
+  ]
+ },
+ "GET /api/v1/marketplace/banners": {
+  "kind": "public",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/marketplace/banners": {
+  "kind": "roles",
+  "roles": [
+   "admin"
+  ]
+ },
+ "DELETE /api/v1/marketplace/banners/{banner_id}": {
+  "kind": "roles",
+  "roles": [
+   "admin"
+  ]
+ },
+ "PATCH /api/v1/marketplace/banners/{banner_id}": {
   "kind": "roles",
   "roles": [
    "admin"
@@ -956,6 +1144,16 @@
    "farmer"
   ]
  },
+ "GET /api/v1/marketplace/home": {
+  "kind": "public",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
  "GET /api/v1/marketplace/listings": {
   "kind": "public",
   "roles": [
@@ -968,6 +1166,16 @@
  },
  "POST /api/v1/marketplace/listings": {
   "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "GET /api/v1/marketplace/listings/count": {
+  "kind": "public",
   "roles": [
    "admin",
    "buyer",
@@ -1032,6 +1240,16 @@
    "farmer"
   ]
  },
+ "GET /api/v1/marketplace/listings/{listing_id}/related": {
+  "kind": "public",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
  "PATCH /api/v1/marketplace/listings/{listing_id}/status": {
   "kind": "roles",
   "roles": [
@@ -1039,6 +1257,56 @@
   ]
  },
  "POST /api/v1/marketplace/listings/{listing_id}/views": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "GET /api/v1/marketplace/sellers/{seller_id}": {
+  "kind": "public",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "GET /api/v1/marketplace/wishlist": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/marketplace/wishlist/merge": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "DELETE /api/v1/marketplace/wishlist/{listing_id}": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "PUT /api/v1/marketplace/wishlist/{listing_id}": {
   "kind": "auth",
   "roles": [
    "admin",
@@ -1172,7 +1440,67 @@
    "farmer"
   ]
  },
+ "GET /api/v1/orders/counts": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
  "GET /api/v1/orders/{order_id}": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/orders/{order_id}/goods-received": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "PATCH /api/v1/orders/{order_id}/refund": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/orders/{order_id}/refund": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "PATCH /api/v1/orders/{order_id}/return": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/orders/{order_id}/return": {
   "kind": "auth",
   "roles": [
    "admin",
@@ -1222,6 +1550,16 @@
    "farmer"
   ]
  },
+ "POST /api/v1/payments/change-method": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
  "GET /api/v1/payments/methods": {
   "kind": "auth",
   "roles": [
@@ -1233,16 +1571,6 @@
   ]
  },
  "GET /api/v1/payments/{payment_id}": {
-  "kind": "auth",
-  "roles": [
-   "admin",
-   "buyer",
-   "dealer",
-   "expert",
-   "farmer"
-  ]
- },
- "PATCH /api/v1/payments/{payment_id}/failed": {
   "kind": "auth",
   "roles": [
    "admin",
@@ -1312,6 +1640,46 @@
    "farmer"
   ],
   "any_status": true
+ },
+ "GET /api/v1/profile/addresses": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "POST /api/v1/profile/addresses": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "DELETE /api/v1/profile/addresses/{address_id}": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
+ },
+ "PUT /api/v1/profile/addresses/{address_id}": {
+  "kind": "auth",
+  "roles": [
+   "admin",
+   "buyer",
+   "dealer",
+   "expert",
+   "farmer"
+  ]
  },
  "GET /api/v1/profile/application/required-documents": {
   "kind": "auth",

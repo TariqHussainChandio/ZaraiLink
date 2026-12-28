@@ -1,15 +1,21 @@
 """Review database access: order and consultation reviews, reads and moderation."""
 
+import logging
 from datetime import UTC, datetime
+
+import httpx
+from storage3.exceptions import StorageApiError
 
 from app.common.pagination import page_range
 from app.common.rows import as_rows, first_row
-from app.database.supabase_client import get_public_client, get_user_scoped_client
+from app.database.supabase_client import get_public_client, get_service_role_client, get_user_scoped_client
 
 # buyer reads profiles_public (20260923080100_profiles_public_view.sql), not profiles directly —
 # these reads are public (get_public_client(), no auth at all in some cases), and profiles' own
 # RLS only lets a caller see their own row, so a review's author name could never display
 # otherwise.
+logger = logging.getLogger(__name__)
+
 REVIEW_SELECT = "*, buyer:profiles_public!reviews_buyer_id_fkey(id,full_name,avatar_url)"
 
 # Every public read below adds `hidden_at is null` (SRDS §14 moderation, 20261023080000_admin_moderation.sql). The anon
@@ -55,6 +61,7 @@ async def create_review(
     buyer_id: str,
     rating: int,
     comment: str | None,
+    photos: list[str],
 ) -> dict:
     # N1 fix: insert() has no .select() on the pinned postgrest-py client — the write's own
     # returning=representation default already includes the full row.
@@ -69,6 +76,7 @@ async def create_review(
                 "buyer_id": buyer_id,
                 "rating": rating,
                 "comment": comment,
+                "photos": photos,
             }
         )
         .execute()
@@ -102,6 +110,31 @@ async def create_consultation_review(
         .execute()
     )
     return first_row(response)
+
+
+# Long enough to scroll a page of reviews, short enough that a hidden review's photos soon stop opening.
+PHOTO_LINK_SECONDS = 600
+
+
+async def with_photo_urls(reviews: list[dict]) -> list[dict]:
+    """Adds `photo_urls` to reviews the caller was already allowed to read. The bucket is private and its policies let a
+    client read only its own uploads, so the links are signed with the service role, for these rows' paths only."""
+    paths = [path for review in reviews for path in review.get("photos") or []]
+    links: dict[str, str] = {}
+    if paths:
+        try:
+            signed = (
+                await get_service_role_client()
+                .storage.from_("review-photos")
+                .create_signed_urls(paths, PHOTO_LINK_SECONDS)
+            )
+            links = {str(item["path"]): str(item["signedURL"]) for item in signed if item.get("signedURL")}
+        except (StorageApiError, httpx.HTTPError):
+            # A storage problem must not take the reviews' words and stars with it.
+            logger.warning("review photo links unavailable", exc_info=True)
+    for review in reviews:
+        review["photo_urls"] = [links[path] for path in review.get("photos") or [] if path in links]
+    return reviews
 
 
 # Reads one review by id (public).

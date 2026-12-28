@@ -7,13 +7,17 @@
   "summary": {
     "none": "No reviews yet",
     "count_one": "{{average}} ({{count}} review)",
-    "count_other": "{{average}} ({{count}} reviews)"
+    "count_other": "{{average}} ({{count}} reviews)",
+    "stars": "{{stars}} stars: {{count}}",
+    "total_one": "{{count}} review",
+    "total_other": "{{count}} reviews"
   },
   "card": {
     "aBuyer": "A buyer",
     "hiddenTitle": "Hidden by a moderator",
     "hiddenBody": "Others no longer see this review, and it does not count in ratings.",
-    "hiddenBodyReason": "Others no longer see this review, and it does not count in ratings. Reason: {{reason}}"
+    "hiddenBodyReason": "Others no longer see this review, and it does not count in ratings. Reason: {{reason}}",
+    "photo": "Review photo {{number}} of {{count}}"
   },
   "write": {
     "submitted": "Review submitted",
@@ -23,6 +27,8 @@
     "from": "from {{name}}",
     "tapToRate": "Tap a star to rate.",
     "comment": "Comment",
-    "commentPlaceholder": "How was your experience?"
+    "commentPlaceholder": "How was your experience?",
+    "addPhotos": "Add photos",
+    "removePhoto": "Remove photo {{number}}"
   }
 }

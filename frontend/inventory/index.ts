@@ -3,3 +3,5 @@
 export { InventoryNavigator } from './screens/InventoryNavigator';
 // D20: the dealer's bell and notification list carry the inventory system's stock alerts beside marketplace notifications.
 export { useStockAlerts } from './hooks/inventory';
+// D30 W4: the orders screen asks a dealer which place an order leaves from.
+export { DispatchFrom } from './components/DispatchFrom';

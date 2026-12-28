@@ -82,7 +82,9 @@ def test_every_report_has_its_columns_and_every_column_is_a_field_of_its_rows():
     }
     for report, models in row_models.items():
         fields = {"section"} | {(info.alias or name) for model in models for name, info in model.model_fields.items()}
-        missing = set(exports.COLUMNS[report]) - fields
+        # The file writes a supplier's per-unit totals into one "quantity" cell.
+        written = {"quantity"} if report == "supplier-purchases" else set()
+        missing = set(exports.COLUMNS[report]) - fields - written
         assert not missing, (report, missing)
 
 
@@ -421,7 +423,7 @@ async def test_the_reconciliation_file_has_the_bom_and_one_number_style():
     with (
         patch(f"{REPO}.fetch_reconciliation", AsyncMock(return_value=rows)),
         patch(f"{REPO}.fetch_all_products", AsyncMock(return_value=products)),
-        patch(f"{REPO}.fetch_default_location", AsyncMock(return_value=None)),
+        patch(f"{REPO}.fetch_all_locations", AsyncMock(return_value=[])),
     ):
         data = await exports.REPORTS["reconciliation"](DEALER, date(2026, 9, 1), date(2026, 9, 30))
     lines = _parse(exports.to_csv("reconciliation", data))

@@ -66,20 +66,6 @@ export async function markPaymentReceived(paymentId: string): Promise<Payment> {
   });
 }
 
-/**
- * Seller-only. No `actorId` param. The order-transition side-effect (auto-moving a
- * pending/confirmed order to `payment_failed`) now happens server-side, in the same request.
- */
-export async function markPaymentFailed(
-  paymentId: string,
-  reason: string | null,
-): Promise<Payment> {
-  return apiFetch(`/api/v1/payments/${paymentId}/failed`, {
-    method: 'PATCH',
-    body: { reason },
-  });
-}
-
 /** Gateway step 1 (JazzCash, Easypaisa, card): the wallet number or card. The API validates it, keeps only the last four
  * digits (BR-14) and sends the one-time code. */
 export async function startGatewayPayment(
@@ -107,5 +93,16 @@ export async function confirmGatewayPayment(
 export async function checkGatewayPayment(paymentId: string): Promise<Payment> {
   return apiFetch(`/api/v1/payments/${paymentId}/sandbox/check`, {
     method: 'POST',
+  });
+}
+
+/** Pays an unpaid order another way: the server closes the open payment and opens one with the new method. */
+export async function changePaymentMethod(
+  orderId: string,
+  method: PaymentMethod,
+): Promise<Payment> {
+  return apiFetch('/api/v1/payments/change-method', {
+    method: 'POST',
+    body: { order_id: orderId, method },
   });
 }

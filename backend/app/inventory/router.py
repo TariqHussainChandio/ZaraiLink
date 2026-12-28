@@ -7,7 +7,21 @@ them to their own rows.
 
 from fastapi import APIRouter
 
-from app.inventory import alerts, dashboard, exports, movements, products, purchasing, reports, stock, sync
+from app.inventory import (
+    alerts,
+    batches,
+    counts,
+    dashboard,
+    exports,
+    movements,
+    products,
+    purchasing,
+    reports,
+    reservations,
+    stock,
+    sync,
+    transfers,
+)
 
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 
@@ -15,6 +29,10 @@ for sub_router in (
     dashboard.router,
     products.router,
     stock.router,
+    transfers.router,
+    batches.router,
+    counts.router,
+    reservations.router,
     movements.router,
     purchasing.router,
     alerts.router,

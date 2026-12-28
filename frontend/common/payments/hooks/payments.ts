@@ -1,13 +1,13 @@
 // Payment hooks: load payments and start one.
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  changePaymentMethod,
   checkGatewayPayment,
   confirmGatewayPayment,
   fetchPaymentById,
   fetchPaymentMethods,
   fetchPaymentTransactions,
   initiatePayment,
-  markPaymentFailed,
   markPaymentReceived,
   startGatewayPayment,
 } from '../services/paymentsService';
@@ -21,6 +21,8 @@ export function usePayment(paymentId: string, pollWhileProcessing = false) {
   return useQuery({
     queryKey: queryKeys.payments.byId(paymentId),
     queryFn: () => fetchPaymentById(paymentId),
+    // A list row with no online payment passes an empty id.
+    enabled: paymentId !== '',
     staleTime: 0,
     refetchInterval: query =>
       pollWhileProcessing &&
@@ -106,23 +108,20 @@ export function useInitiatePayment() {
   });
 }
 
-/** The seller's decision on a payment: received, or failed. A failure can carry the reason the buyer is told (the API
- * accepts it for `failed` only). */
+/** The buyer pays an unpaid order another way. */
+export function useChangePaymentMethod() {
+  const invalidate = useInvalidateOrders();
+  return useMutation({
+    mutationFn: ({ orderId, method }: { orderId: string; method: PaymentMethod }) => changePaymentMethod(orderId, method),
+    onSuccess: invalidate,
+  });
+}
+
+/** The seller records that the money is in their hands. */
 export function useResolvePayment() {
   const invalidate = useInvalidateOrders();
   return useMutation({
-    mutationFn: ({
-      paymentId,
-      action,
-      reason,
-    }: {
-      paymentId: string;
-      action: 'received' | 'failed';
-      reason?: string;
-    }) =>
-      action === 'received'
-        ? markPaymentReceived(paymentId)
-        : markPaymentFailed(paymentId, reason || null),
+    mutationFn: ({ paymentId }: { paymentId: string }) => markPaymentReceived(paymentId),
     onSuccess: invalidate,
   });
 }

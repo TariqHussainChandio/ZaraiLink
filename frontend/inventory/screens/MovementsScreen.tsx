@@ -12,7 +12,7 @@ export function MovementsScreen({ route }: InventoryScreenProps<typeof INVENTORY
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   return (
     <View style={styles.screen}>
-      <MovementHistory initialProductId={route.params?.productId} />
+      <MovementHistory initialProductId={route.params?.productId} locationId={route.params?.locationId} />
     </View>
   );
 }

@@ -17,7 +17,8 @@
     "error": "Couldn't load the alerts",
     "left": "{{quantity}} left",
     "reorderAt": "reorder at {{quantity}}",
-    "settings": "Alert settings"
+    "settings": "Alert settings",
+    "moveFrom": "Move from {{place}} ({{quantity}})"
   },
   "business": {
     "fallback": "My business"
@@ -51,16 +52,17 @@
     "recentRestocks": "Recent restocks",
     "retryFailed": "Retry failed dispatches",
     "seeAll": "See all",
-    "stockUnits": "Stock units",
+    "stockUnits": "Stock ({{unit}})",
     "syncAllGood": "Every marketplace dispatch has reached your stock.",
     "syncFailed_one": "{{count}} marketplace dispatch could not be applied to your stock.",
     "syncFailed_other": "{{count}} marketplace dispatches could not be applied to your stock.",
     "syncLog": "Sync log",
     "trendSummary": "{{title}}, last 30 days: {{total}} in all. Highest: {{peak}} on {{day}}.",
-    "valueAtCost": "Stock value at cost"
+    "valueAtCost": "Stock value at cost",
+    "restock": "Add stock: {{name}}"
   },
   "dates": {
-    "utcDays": "{{range}} (UTC days)"
+    "utcDays": "{{range}}"
   },
   "errors": {
     "alreadySent": "This entry was already sent with different details; check Activity history.",
@@ -130,7 +132,12 @@
     "removeMessage": "A location with stock or history is kept as inactive so the ledger still adds up.",
     "removeTitle": "Remove this location?",
     "removed": "Location removed",
-    "saved": "Location saved"
+    "saved": "Location saved",
+    "city": "City",
+    "keeperName": "Person in charge",
+    "keeperPhone": "Their phone number",
+    "capacity": "Holds about (bags)",
+    "capacityInvalid": "Enter a number above zero, or leave it empty"
   },
   "locationKind": {
     "godown": "Godown",
@@ -145,8 +152,6 @@
     "error": "Couldn't load your locations"
   },
   "more": {
-    "activity": "Activity history",
-    "activityMeta": "Every stock movement",
     "alertSettings": "Alert settings",
     "alertSettingsMeta": "Default reorder level and notifications",
     "buying": "Buying",
@@ -161,7 +166,12 @@
     "suppliers": "Suppliers",
     "suppliersMeta": "Who you buy from",
     "sync": "Marketplace sync",
-    "syncMeta": "What each marketplace dispatch did to your stock"
+    "syncMeta": "What each marketplace dispatch did to your stock",
+    "numbers": "Numbers",
+    "totals": "Totals",
+    "totalsMeta": "Stock value, trends and recent changes",
+    "reports": "Reports",
+    "reportsMeta": "Sales, stock and purchases by period"
   },
   "movementHistory": {
     "allProducts": "All products",
@@ -176,7 +186,9 @@
       "all": "All time"
     },
     "product": "Product",
-    "source": "Source"
+    "source": "Source",
+    "filters": "Filter",
+    "hideFilters": "Hide filter"
   },
   "movementRow": {
     "in": "in {{quantity}}",
@@ -204,70 +216,75 @@
     "suppliers": "Suppliers",
     "sync": "Marketplace sync",
     "tabs": {
-      "dashboard": "Dashboard",
-      "more": "More",
-      "products": "Products",
-      "reports": "Reports",
-      "stock": "Stock"
-    }
+      "home": "Home",
+      "stock": "Stock",
+      "history": "History",
+      "more": "More"
+    },
+    "totals": "Totals",
+    "reports": "Reports",
+    "location": "Place",
+    "grid": "Compare places",
+    "send": "Move goods",
+    "onTheWay": "Goods on the way",
+    "receive": "Receive goods",
+    "count": "Count goods",
+    "expiring": "Expiring stock",
+    "receivePurchase": "Goods arrived",
+    "returnGoods": "Send back"
   },
   "operation": {
-    "chooseDestination": "Choose where it goes",
-    "chooseDifferent": "Choose a different location",
+    "addNote": "Add a note",
+    "adds": "This adds {{quantity}} to your stock.",
+    "after": "After this you will have {{quantity}}.",
+    "change": "Change",
     "chooseLocation": "Choose a location",
-    "chooseProduct": "Choose a product",
-    "descriptions": {
-      "adjust": "A correction after a count. Say why: the reason is kept with the change.",
-      "in": "New stock arriving by hand: a restock not bought through a recorded purchase.",
-      "out": "Stock leaving outside the marketplace: a sale in your shop, damage, expiry or your own use.",
-      "transfer": "Move stock from one of your locations to another. The total does not change."
-    },
-    "direction": "Direction",
-    "directions": {
-      "in": "Add to stock",
-      "out": "Take from stock"
-    },
-    "fromLocation": "From location",
-    "inStockHere": "In stock here: {{quantity}}",
-    "location": "Location",
+    "countRequired": "Enter how many you counted",
+    "from": "From",
+    "here": "{{quantity}} here",
+    "matches": "This matches. There is nothing to change.",
     "note": "Note",
+    "notEnough": "You do not have that many here.",
     "outReasons": {
-      "DAMAGE": "Damage",
-      "EXPIRY": "Expiry",
-      "LOCAL_SALE": "Local sale",
+      "DAMAGE": "Damaged",
+      "EXPIRY": "Too old",
+      "LOCAL_SALE": "Sold",
       "OTHER": "Other",
       "OWN_USE": "Own use"
     },
-    "product": "Product",
+    "pick": {
+      "in": "What came?",
+      "out": "What did you sell?",
+      "adjust": "What did you count?"
+    },
     "quantity": "Quantity",
-    "reason": "Reason",
-    "reasonRequired": "Say why the stock is being corrected",
+    "question": {
+      "in": "How many came?",
+      "out": "How many went out?",
+      "adjust": "How many are there now?"
+    },
+    "removes": "This takes {{quantity}} off your stock.",
     "save": {
-      "adjust": "Save adjustment",
-      "in": "Save stock in",
-      "out": "Save stock out",
-      "transfer": "Save transfer"
+      "in": "Save: {{quantity}} came",
+      "out": "Save: {{quantity}} out",
+      "adjust": "Save: {{quantity}} counted"
     },
-    "saved": {
-      "adjust": "Adjustment saved",
-      "in": "Stock in saved",
-      "out": "Stock out saved",
-      "transfer": "Transfer saved"
-    },
+    "saveEmpty": "Save",
+    "step": "Step {{step}} of 2",
     "titles": {
-      "adjust": "Adjustment",
-      "in": "Stock in",
-      "out": "Stock out",
-      "transfer": "Transfer"
+      "in": "Goods came",
+      "out": "I sold",
+      "adjust": "Count goods"
     },
-    "toLocation": "To location",
-    "whyLeft": "Why it left"
+    "to": "Move to",
+    "where": "Where?",
+    "whyLeft": "What happened?"
   },
   "operations": {
-    "adjust": "Adjust",
-    "in": "Stock in",
-    "out": "Stock out",
-    "transfer": "Transfer"
+    "in": "Goods came",
+    "out": "I sold",
+    "transfer": "Move goods",
+    "adjust": "Count goods"
   },
   "productDetail": {
     "all": "All",
@@ -328,16 +345,13 @@
     "unitRequired": "Enter the unit you count it in, such as bag or kg"
   },
   "productList": {
-    "add": "Add product",
-    "atDefault": "{{quantity}} at the default location",
+    "add": "Add new goods",
     "emptyDescription": "Add the products you stock to start keeping their quantities.",
     "emptyTitle": "No products yet",
     "error": "Couldn't load your products",
-    "inTotal": "{{quantity}} in total",
-    "meta": "{{sku}} · {{atDefault}} at default · {{total}} in total",
     "noMatchDescription": "Try another name or SKU.",
     "noMatchTitle": "No product matches",
-    "search": "Search by name or SKU",
+    "search": "Search by name",
     "searchLabel": "Search products"
   },
   "purchaseDetail": {
@@ -488,12 +502,11 @@
     "sources": "Sources",
     "stockByLocation": "Stock by location",
     "stockIn": "Stock in",
-    "stockOnHand": "Stock on hand",
+    "stockOnHand": "Stock on hand ({{unit}})",
     "stockOut": "Stock out",
     "suppliers": "Suppliers",
-    "units": "Units",
+    "units": "Received ({{unit}})",
     "unitsByChannel": "Units sold by channel",
-    "unitsCount": "{{quantity}} units",
     "unitsOverTime": "Units sold over time",
     "valueAtCost": "Stock value at cost"
   },
@@ -539,22 +552,26 @@
     "kindDefault": "{{kind}} · Default",
     "loadingLocations": "Loading locations",
     "sheetTitle": "Location",
-    "stockAlerts": "Stock alerts"
+    "stockAlerts": "Stock alerts",
+    "allPlaces": "All places"
   },
   "stepper": {
-    "decrease": "Decrease {{label}}",
-    "increase": "Increase {{label}}"
+    "decrease": "Decrease: {{label}}",
+    "increase": "Increase: {{label}}"
   },
   "stock": {
     "addLocation": "Add location",
-    "emptyDescription": "Record a Stock In or receive a purchase into this location.",
-    "emptyTitle": "Nothing stocked here yet",
     "error": "Couldn't load the stock",
     "locationsError": "Couldn't load your locations",
     "noLocationDescription": "Stock is kept per location. Add your shop or godown first.",
     "noLocationTitle": "No location yet",
-    "operations": "Operations",
-    "stockAt": "Stock at {{name}}"
+    "stockAt": "Stock at {{name}}",
+    "filters": {
+      "all": "All goods",
+      "low": "Running low",
+      "out": "Finished"
+    },
+    "compare": "Compare places"
   },
   "supplierForm": {
     "add": "Add supplier",
@@ -597,5 +614,243 @@
     "retryFailed": "Retry failed ({{count}})",
     "view": "View order",
     "viewLabel": "View order {{order}}"
+  },
+  "home": {
+    "question": "What happened today?",
+    "runningLow": "Running low",
+    "nothingLow": "Nothing is running low.",
+    "left": "Only {{quantity}} left",
+    "places": "My places",
+    "placeLow_one": "{{count}} low",
+    "placeLow_other": "{{count}} low",
+    "placeEnough": "Enough"
+  },
+  "saved": {
+    "title": "Saved",
+    "done": "Done",
+    "undo": "Made a mistake? Undo",
+    "undoneTitle": "Undone",
+    "undoneBody": "Your stock is as it was before.",
+    "in": "{{quantity}} of {{name}} came in.",
+    "adjust": "You counted {{quantity}} of {{name}}.",
+    "left": "{{quantity}} now in {{place}}.",
+    "out": {
+      "LOCAL_SALE": "You sold {{quantity}} of {{name}}.",
+      "DAMAGE": "{{quantity}} of {{name}} removed as damaged.",
+      "EXPIRY": "{{quantity}} of {{name}} removed as expired.",
+      "OWN_USE": "{{quantity}} of {{name}} taken for your own use.",
+      "OTHER": "{{quantity}} of {{name}} taken out."
+    }
+  },
+  "ledger": {
+    "LOCAL_SALE": "Sold: {{name}}",
+    "RESTOCK": "Came: {{name}}",
+    "PURCHASE": "Bought: {{name}}",
+    "DAMAGE": "Damaged: {{name}}",
+    "EXPIRY": "Expired: {{name}}",
+    "OTHER": "Other: {{name}}",
+    "ZARAILINK_ORDER": "Online order: {{name}}",
+    "ZARAILINK_RETURN": "Order returned: {{name}}",
+    "TRANSFER_in": "Moved in: {{name}}",
+    "TRANSFER_out": "Moved out: {{name}}",
+    "MANUAL_ADJUSTMENT_in": "Count added: {{name}}",
+    "MANUAL_ADJUSTMENT_out": "Count removed: {{name}}",
+    "undone": "Undone: {{name}}",
+    "SUPPLIER_RETURN": "Sent back: {{name}}"
+  },
+  "undo": {
+    "button": "Undo",
+    "title": "Undo this entry?",
+    "message": "{{entry}}, {{quantity}}. Your stock goes back to what it was.",
+    "confirm": "Yes, undo"
+  },
+  "scope": {
+    "showing": "Showing: {{place}}",
+    "countIn": "Add up in"
+  },
+  "warehouse": {
+    "keeper": "In charge: {{keeper}}",
+    "capacity": "Holds about {{quantity}}",
+    "edit": "Edit this place",
+    "moveFrom": "Move goods from here",
+    "history": "History of this place",
+    "goods": "Goods here",
+    "empty": "No goods here yet.",
+    "tapToSet": "Tap a product to set its lowest level here.",
+    "tapPlace": "Tap a place to set the lowest level there.",
+    "noMinimum": "No lowest level set",
+    "minimum": "Lowest level {{quantity}}"
+  },
+  "minimum": {
+    "title": "{{name}} at {{place}}",
+    "label": "Lowest level ({{unit}})",
+    "help": "You are warned when this place falls to this number.",
+    "invalid": "Enter 0 or more, with at most two decimals",
+    "save": "Save lowest level",
+    "saved": "Lowest level saved",
+    "useUsual": "Use the usual level ({{quantity}})"
+  },
+  "grid": {
+    "product": "Product",
+    "total": "Total",
+    "low": "low",
+    "out": "finished",
+    "help": "A yellow box is at or below that place’s lowest level. Tap a box to move, count or set the level.",
+    "move": "Move goods from here",
+    "count": "Count goods here",
+    "minimum": "Set the lowest level here"
+  },
+  "move": {
+    "question": "Where are the goods going?",
+    "addGoods": "Add goods",
+    "pickTitle": "What are you sending?",
+    "howMany": "How many {{name}}?",
+    "remove": "Take {{name}} off",
+    "vehicle": "Vehicle or carrier",
+    "send": "Send goods",
+    "explain": "The goods leave now. They show as on the way until you receive them.",
+    "badAmount": "Write a number above zero",
+    "nothingTitle": "Nothing to add",
+    "nothingBody": "There are no other goods in {{place}}.",
+    "sentTitle": "Sent",
+    "sentBody": "On the way to {{place}}. Receive them when they arrive.",
+    "error": "Could not load the goods on the way",
+    "noneTitle": "Nothing on the way",
+    "noneBody": "Goods you send show here until you receive them.",
+    "tapToReceive": "Tap a load when it arrives.",
+    "route": "{{from}} to {{to}}",
+    "sentAt": "Sent {{time}}",
+    "countArrived": "Count what arrived",
+    "arrivedOf": "{{name}} (sent {{quantity}})",
+    "moreThanSent": "Not more than was sent",
+    "shortTitle": "Some goods are short",
+    "short": "{{quantity}} of {{name}} will be recorded as a loss.",
+    "shortReason": "Why are they short?",
+    "receive": "Receive goods",
+    "received": "The goods are now in {{place}}.",
+    "calledBack": "The goods are back in {{place}}.",
+    "callBack": "Call the goods back",
+    "callBackTitle": "Call the goods back?",
+    "callBackBody": "Use this if they never left. They go back into {{place}}.",
+    "closed": {
+      "received": "These goods have been received.",
+      "cancelled": "This load was called back."
+    },
+    "waiting_one": "{{count}} load on the way",
+    "waiting_other": "{{count}} loads on the way",
+    "waitingAction": "Receive goods"
+  },
+  "count": {
+    "which": "Which place are you counting?",
+    "question": "How many are in {{place}}?",
+    "progress": "{{done}} of {{total}} counted",
+    "expected": "Records say {{quantity}}",
+    "counted": "{{name}} counted",
+    "countedShort": "Counted",
+    "same": "Same",
+    "sameFor": "{{name}} is as the records say",
+    "matches": "Matches",
+    "short": "{{quantity}} short",
+    "extra": "{{quantity}} extra",
+    "notCounted": "Not counted",
+    "explain": "Nothing changes until you post. Sales made while counting are allowed for.",
+    "review": "Look over and post",
+    "later": "Finish later",
+    "cancel": "Throw away this count",
+    "cancelTitle": "Throw away this count?",
+    "cancelBody": "Your stock stays as it is.",
+    "postTitle": "Change the records?",
+    "post": "Post the count",
+    "allMatch": "Everything counted matches the records.",
+    "shortOf": "{{name}}: {{quantity}} short",
+    "extraOf": "{{name}}: {{quantity}} extra",
+    "corrected_one": "{{count}} product was corrected.",
+    "corrected_other": "{{count}} products were corrected.",
+    "nothingChanged": "Nothing needed changing.",
+    "emptyTitle": "No goods to count",
+    "emptyBody": "Nothing has been kept in this place yet.",
+    "tryAgain": "Try again"
+  },
+  "availability": {
+    "title": "Free to sell",
+    "kept": "Kept for orders",
+    "free": "Free to sell",
+    "onTheWay": "On the way",
+    "order": "Order ZL-{{number}}",
+    "waiting": "Waiting to come off stock",
+    "notDispatched": "Accepted, not yet sent",
+    "sendFrom": "Send from",
+    "here": "{{quantity}} here, needs {{needed}}",
+    "notEnough": "Not enough here"
+  },
+  "lots": {
+    "filters": {
+      "30": "30 days",
+      "90": "90 days",
+      "expired": "Expired"
+    },
+    "noneTitle": "Nothing here",
+    "noneBody": "No lot in this list. Add the expiry month when goods arrive, and they show here in time.",
+    "error": "Couldn't load your lots",
+    "note": "Sales and dispatches take the lot that expires first. Expired lots are not counted as available.",
+    "lot": "Lot {{lot}}",
+    "expires": "Expires {{date}}",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "today": "Last day today",
+    "ago_one": "Expired {{count}} day ago",
+    "ago_other": "Expired {{count}} days ago",
+    "remove": "Remove expired stock",
+    "removeTitle": "Remove expired stock?",
+    "removeBody": "{{quantity}} of {{name}} leaves {{place}} as expired. You can undo this from History within a day.",
+    "removed": "Expired stock removed",
+    "homeExpired_one": "{{count}} lot has expired",
+    "homeExpired_other": "{{count}} lots have expired",
+    "homeSoon_one": "{{count}} lot expires within 30 days",
+    "homeSoon_other": "{{count}} lots expire within 30 days",
+    "see": "See expiring stock",
+    "more": "Expiring stock",
+    "moreMeta": "Lots near their expiry date, and expired ones"
+  },
+  "arrival": {
+    "title": "What arrived now?",
+    "due": "{{name}}: {{quantity}} still due",
+    "arriving": "Arriving now",
+    "into": "Into warehouse",
+    "lotNumber": "Lot number",
+    "expiry": "Expiry month/year",
+    "expiryHelp": "From the bag, like 08/2027",
+    "expiryError": "Write month and year, like 08/2027",
+    "expiryPast": "That month has passed",
+    "until": "Good until {{date}}",
+    "tooMany": "More than is still due",
+    "cost": "Average cost of {{name}} goes from {{from}} to {{to}}",
+    "nothing": "Enter what arrived on at least one line",
+    "receive": "Receive goods",
+    "done": "Goods received into stock",
+    "lotNumberFor": "Lot number for {{name}}",
+    "expiryFor": "Expiry month and year for {{name}}"
+  },
+  "returns": {
+    "title": "What goes back?",
+    "product": "Product",
+    "from": "From",
+    "quantity": "How many go back",
+    "reason": "Why do they go back?",
+    "send": "Send back",
+    "done": "Recorded as sent back to the supplier",
+    "most": "At most {{quantity}} of this purchase can go back",
+    "none": "Nothing from this purchase can go back"
+  },
+  "buying": {
+    "arrived": "{{received}} of {{ordered}} arrived",
+    "returned": "{{quantity}} sent back",
+    "receiveRest": "Receive the rest",
+    "partNote": "Some goods are still due.",
+    "close": "No more is coming",
+    "closeTitle": "Close this purchase?",
+    "closeBody": "It ends with what has arrived. You cannot receive the rest later.",
+    "closed": "Purchase closed",
+    "sendBack": "Send goods back"
   }
 }

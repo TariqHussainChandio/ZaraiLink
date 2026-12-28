@@ -1,6 +1,7 @@
 // Review hooks: load reviews and write one.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createReview, fetchReviewsForListing, fetchReviewsForSeller } from '../services/reviewsService';
+import { createReview, fetchReviewsForListing, fetchReviewsForSeller, uploadReviewPhotos } from '../services/reviewsService';
+import type { PickedPhoto } from '../../../utils/photoPicker';
 import { queryKeys } from '../../../hooks/keys';
 
 // Loads the reviews of a listing.
@@ -25,14 +26,16 @@ interface CreateReviewVariables {
   listingId: string | null;
   rating: number;
   comment: string | null;
+  buyerId: string;
+  photos: PickedPhoto[];
 }
 
 // Saves an order review, then refreshes the related caches.
 export function useCreateReview() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, listingId, rating, comment }: CreateReviewVariables) =>
-      createReview(orderId, listingId, rating, comment),
+    mutationFn: async ({ orderId, listingId, rating, comment, buyerId, photos }: CreateReviewVariables) =>
+      createReview(orderId, listingId, rating, comment, await uploadReviewPhotos(buyerId, photos)),
     // The review shows on the order (so the "write a review" button goes away) and on the listing.
     onSuccess: () =>
       Promise.all([

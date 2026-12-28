@@ -20,11 +20,13 @@ import { type Theme, useRoleAccent, useTheme } from '../../theme';
 import { ExportButton } from '../components/ExportButton';
 import { formatMoney, formatQuantity, formatReportRange } from '../components/format';
 import { MovementHistory } from '../components/MovementHistory';
+import { ScopeBar } from '../components/ScopeBar';
 import { type RangePreset, RANGE_PRESETS, rangeFor } from '../components/reportRange';
 import { buildReportView, type ChartTone, REPORT_NAMES, type ReportChart, type ReportRow } from '../components/reportView';
 import { makeScreenStyles } from '../components/screenStyles';
 import { useReport } from '../hooks/inventory';
-import { useUtcDay } from '../hooks/utcDay';
+import { useSelectedLocation } from '../hooks/location';
+import { usePakistanDay } from '../hooks/pakistanDay';
 import { useInventoryText } from '../i18n/translations';
 import type { PeriodReportName } from '../types/inventory';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
@@ -99,11 +101,17 @@ function PeriodReport({ report, preset, onPreset, header }: PeriodReportProps) {
   const styles = useMemo(() => makeStyles(theme), [theme]);
   // Recomputed with the preset and the UTC day: the query key (and the cached copy) stays the same through the day, and a
   // screen left open past UTC midnight moves "to" on to the new day (B5 verification).
-  const today = useUtcDay();
+  const today = usePakistanDay();
   // The dates the chosen preset covers.
   const range = useMemo(() => rangeFor(preset, new Date(`${today}T12:00:00Z`)), [preset, today]);
-  const result = useReport(report, range);
+  const { scopeId } = useSelectedLocation();
+  const [unit, setUnit] = useState<string>();
+  const scope = useMemo(() => ({ locationId: scopeId, unit }), [scopeId, unit]);
+  const result = useReport(report, range, scope);
   const { data, refetch, isRefetching, isPlaceholderData } = result;
+  // The server names the units of a report that adds up products, and the one it used.
+  const units = data && 'units' in data ? data.units : undefined;
+  const counted = data && 'unit' in data ? data.unit : undefined;
   // The report data turned into what the screen draws.
   const view = useMemo(() => (data ? buildReportView(report, data, t) : null), [report, data, t]);
 
@@ -199,7 +207,8 @@ function PeriodReport({ report, preset, onPreset, header }: PeriodReportProps) {
                 : formatReportRange(t, data?.from ?? range.from, data?.to ?? range.to)}
             </Text>
           </View>
-          <ExportButton report={report} range={range} />
+          <ScopeBar units={units} unit={counted} onUnit={setUnit} />
+          <ExportButton report={report} range={range} scope={scope} />
           {/* A failed refresh over a saved copy: the copy stays, with a banner that says it is old. */}
           {data && result.isError ? <ScreenState query={result} errorTitle={t('reports.refreshError')} /> : null}
           {view ? (

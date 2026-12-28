@@ -13,6 +13,9 @@ import subprocess
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
+from conftest import _local_db_container
+from order_moves import REASON, REASONED, WALK, move_body, walk
 
 REST = os.environ.get("LOCAL_SUPABASE_URL", "") + "/rest/v1"
 ANON_KEY = os.environ.get("LOCAL_SUPABASE_ANON_KEY", "")
@@ -25,12 +28,14 @@ ORDER_TARGETS = (
     "processing",
     "ready",
     "dispatched",
+    "delivered",
     "completed",
     "disputed",
     "refunded",
 )
-# The API never lets a participant request `expired` (only the lazy sweep sets it), so it is left out of the comparison.
-WALK = ("confirmed", "processing", "ready", "dispatched", "completed")
+# The API never lets a participant request `expired` (only the deadline job sets it), so it is left out.
+# Through the data API these two are functions, not row updates: the order and its payment change together.
+DIRECT_FUNCTIONS = {"delivered": "mark_delivered", "completed": "confirm_receipt"}
 
 
 def rest(method: str, table: str, token: str, query: str, body: dict | None = None) -> httpx.Response:
@@ -48,12 +53,26 @@ def changed(response: httpx.Response) -> bool:
     return response.status_code < 300 and bool(response.json())
 
 
+def moved_directly(token: str, order_id: str, target: str) -> bool:
+    """One move through Supabase itself, as the app's own data API would allow it."""
+    function = DIRECT_FUNCTIONS.get(target)
+    if function is None:
+        body = {"status": target}
+        if target in REASONED:
+            body["status_reason"] = REASON
+        return changed(rest("PATCH", "orders", token, f"id=eq.{order_id}", body))
+    args = {"p_order_id": order_id}
+    if target == "delivered":
+        args["p_cash_collected"] = True
+    return rest("POST", f"rpc/{function}", token, "", args).status_code < 300
+
+
 def place_order(world, api_client) -> str:
     checkout = api_client(
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     return checkout.json()[0]["id"]
@@ -63,12 +82,8 @@ def order_in_status(world, api_client, status: str) -> str:
     order_id = place_order(world, api_client)
     if status == "pending":
         return order_id
-    for step in WALK:
-        moved = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.farmer.token, json={"to": step})
-        assert moved.status_code == 204, moved.text
-        if step == status:
-            return order_id
-    raise AssertionError(status)
+    walk(api_client, order_id, world.farmer.token, world.buyer.token, to=status)
+    return order_id
 
 
 def read_order(world, api_client, order_id: str) -> dict:
@@ -106,12 +121,12 @@ def test_the_verifiers_direct_probes_are_refused(world, api_client):
 
 def test_the_seller_and_buyer_keep_the_moves_that_are_theirs_through_the_data_api(world, api_client):
     order_id = place_order(world, api_client)
-    assert changed(rest("PATCH", "orders", world.farmer.token, f"id=eq.{order_id}", {"status": "confirmed"}))
+    assert moved_directly(world.farmer.token, order_id, "confirmed")
     cancelled = place_order(world, api_client)
-    assert changed(rest("PATCH", "orders", world.buyer.token, f"id=eq.{cancelled}", {"status": "cancelled"}))
+    assert moved_directly(world.buyer.token, cancelled, "cancelled")
 
 
-@pytest.mark.parametrize("state", ["pending", "confirmed", "processing", "ready", "dispatched", "completed"])
+@pytest.mark.parametrize("state", ["pending", *WALK])
 @pytest.mark.parametrize("actor", ["buyer", "farmer"])
 def test_the_api_and_the_database_agree_on_every_order_move(world, api_client, state, actor):
     """For each start state and participant, the set of targets each path accepts must be identical."""
@@ -121,11 +136,11 @@ def test_the_api_and_the_database_agree_on_every_order_move(world, api_client, s
     db_order = order_in_status(world, api_client, state)
 
     for target in (t for t in ORDER_TARGETS if t != state):  # setting the same status again is a no-op
-        api_result = api_client("PATCH", f"/api/v1/orders/{api_order}/status", token, json={"to": target})
+        api_result = api_client("PATCH", f"/api/v1/orders/{api_order}/status", token, json=move_body(target))
         if api_result.status_code == 204:
             via_api.add(target)
             api_order = order_in_status(world, api_client, state)  # the order moved; start again from the same state
-        if changed(rest("PATCH", "orders", token, f"id=eq.{db_order}", {"status": target})):
+        if moved_directly(token, db_order, target):
             via_db.add(target)
             db_order = order_in_status(world, api_client, state)
 
@@ -165,11 +180,16 @@ def test_the_database_refuses_a_consultation_shortcut_and_a_pending_expert(world
 # --- INSERT paths, payments, stock, history and expiry (migration 20260927090000) --------------------------------
 
 
+# What a client-role insert must carry since O1; without it the refusal under test would be for the missing phone.
+PICKUP = {"fulfilment": "pickup", "contact_phone": COLLECT["contact_phone"]}
+
+
 def age_order(order_id: str) -> None:
     """Back-dates an order through the local database container (there is no client path for this, on purpose)."""
-    sql = f"update public.orders set created_at = '2020-01-01' where id = '{order_id}'"
+    # The seller's 48 hours count from when they got the order (submitted_at), the unpaid 30 minutes from created_at.
+    sql = f"update public.orders set created_at = '2020-01-01', submitted_at = '2020-01-01' where id = '{order_id}'"
     done = subprocess.run(
-        ["docker", "exec", "supabase_db_ZaraiLink_V1", "psql", "-U", "postgres", "-d", "postgres", "-c", sql],
+        ["docker", "exec", _local_db_container(), "psql", "-U", "postgres", "-d", "postgres", "-c", sql],
         capture_output=True,
         text=True,
         timeout=60,
@@ -178,26 +198,54 @@ def age_order(order_id: str) -> None:
     assert "UPDATE 1" in done.stdout, done.stdout
 
 
-def test_a_forged_order_is_normalised_or_refused_and_cannot_be_used_to_review(world, api_client):
+def run_deadlines() -> None:
+    """The pg_cron job's body, run now instead of at its next tick."""
+    done = subprocess.run(
+        [
+            "docker",
+            "exec",
+            _local_db_container(),
+            "psql",
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            "select public.run_order_deadlines()",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+
+
+def test_a_forged_order_is_refused_and_a_pending_one_cannot_be_used_to_review(world, api_client):
     buyer = world.buyer.token
+    # An order row on its own (here claiming to be completed already) is not an order: items come in the same
+    # transaction, which only checkout does (D28).
     forged = rest(
         "POST",
         "orders",
         buyer,
-        "select=id,status,product_subtotal,seller_id",
-        {"buyer_id": world.buyer.id, "seller_id": world.farmer.id, "status": "completed", "product_subtotal": 0},
+        "select=id",
+        {"buyer_id": world.buyer.id, "seller_id": world.farmer.id, "status": "completed", **PICKUP},
     )
-    assert forged.status_code == 201, forged.text
-    row = forged.json()[0]
-    assert row["status"] == "pending"  # the client's status is ignored
-    assert float(row["product_subtotal"]) == 0
+    assert not changed(forged), forged.text
+    assert forged.json()["message"] == "An order needs at least one item"
 
     # refused: buying from yourself, and from someone who does not sell
     for seller in (world.buyer.id, world.expert.id):
-        refused = rest("POST", "orders", buyer, "select=id", {"buyer_id": world.buyer.id, "seller_id": seller})
+        refused = rest(
+            "POST", "orders", buyer, "select=id", {"buyer_id": world.buyer.id, "seller_id": seller, **PICKUP}
+        )
         assert not changed(refused), (seller, refused.text)
 
-    # an item at price 0 is stored at the listing's price, and the subtotal follows the items
+    # nothing can be added to an order once it is placed
+    row = {"id": place_order(world, api_client)}
+    before = read_order(world, api_client, row["id"])["product_subtotal"]
     item = rest(
         "POST",
         "order_items",
@@ -205,10 +253,8 @@ def test_a_forged_order_is_normalised_or_refused_and_cannot_be_used_to_review(wo
         "select=unit_price",
         {"order_id": row["id"], "listing_id": world.farmer_listing_id, "quantity": 10, "unit_price": 0},
     )
-    assert item.status_code == 201, item.text
-    price = float(api_client("GET", f"/api/v1/marketplace/listings/{world.farmer_listing_id}", buyer).json()["price"])
-    assert float(item.json()[0]["unit_price"]) == price
-    assert float(read_order(world, api_client, row["id"])["product_subtotal"]) == price * 10
+    assert not changed(item), item.text
+    assert read_order(world, api_client, row["id"])["product_subtotal"] == before
 
     # a review needs a completed order; this one is pending, so writing about anyone with it is refused
     review = rest(
@@ -268,6 +314,16 @@ def test_a_payment_cannot_be_forged_re_opened_or_rewritten(world, api_client):
         rest("PATCH", "payments", world.admin.token, query, {"status": "failed"})
     )  # an admin has no action
     assert not changed(rest("PATCH", "payments", world.farmer.token, query, {"amount": 12345}))
+    # not even the seller, until the goods are handed over (D24)
+    assert not changed(rest("PATCH", "payments", world.farmer.token, query, {"status": "successful"}))
+    walk(api_client, order_id, world.farmer.token, world.buyer.token, to="dispatched")
+    handed = api_client(
+        "PATCH",
+        f"/api/v1/orders/{order_id}/status",
+        world.farmer.token,
+        json={"to": "delivered", "cash_collected": False},
+    )
+    assert handed.status_code == 204, handed.text
     assert changed(rest("PATCH", "payments", world.farmer.token, query, {"status": "successful"}))  # the seller decides
     for status in ("pending", "failed"):
         assert not changed(rest("PATCH", "payments", world.farmer.token, query, {"status": status}))
@@ -290,7 +346,7 @@ def test_dispatching_directly_cuts_the_stock_once_and_leaves_history(world, api_
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.dealer_listing_id, "quantity": 2}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.dealer_listing_id, "quantity": 2}]},
     )
     assert checkout.status_code == 200, checkout.text
     order_id = checkout.json()[0]["id"]
@@ -332,12 +388,13 @@ def test_dispatching_directly_cuts_the_stock_once_and_leaves_history(world, api_
     assert stock() == before - 2
 
 
-def test_a_stale_pending_order_expires_and_both_parties_can_still_read_their_orders(world, api_client):
+def test_the_deadline_job_expires_a_stale_pending_order_and_both_parties_still_read_it(world, api_client):
     stale = place_order(world, api_client)
     fresh = place_order(world, api_client)
     assert not changed(rest("PATCH", "orders", world.buyer.token, f"id=eq.{fresh}", {"status": "expired"}))  # too early
 
     age_order(stale)
+    run_deadlines()
 
     for actor, side in ((world.buyer, "buyer"), (world.farmer, "seller")):
         listing = api_client("GET", f"/api/v1/orders?as={side}", actor.token)
@@ -371,7 +428,7 @@ def test_checkout_returns_the_priced_order(world, api_client):
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 3}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 3}]},
     )
     assert checkout.status_code == 200, checkout.text
     listing = rest("GET", "listings", world.buyer.token, f"id=eq.{world.farmer_listing_id}&select=price").json()[0]

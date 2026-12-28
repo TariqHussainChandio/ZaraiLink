@@ -36,6 +36,8 @@ const order = (overrides: Partial<OrderWithItems> = {}): OrderWithItems => ({
   product_subtotal: 500,
   delivery_charge: 0,
   total: 500,
+  order_number: 1,
+  fulfilment: 'pickup',
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
   order_items: [{ id: 'item-1', order_id: 'order-1', listing_id: 'listing-1', quantity: 2, unit_price: 250, created_at: '2026-01-01T00:00:00Z', listing: { title: 'Wheat seeds', unit: 'kg' } }],

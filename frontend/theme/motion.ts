@@ -11,6 +11,12 @@ const duration = {
   slow: 320,
 } as const;
 
+/** How far a button shrinks under the finger. */
+const pressScale = 0.97;
+
+/** How far a saved heart jumps before it settles. */
+const popScale = 1.35;
+
 const easing = {
   standard: Easing.bezier(0.4, 0.0, 0.2, 1),
   decelerate: Easing.out(Easing.cubic),
@@ -18,4 +24,4 @@ const easing = {
 } as const;
 
 // The motion tokens the theme exposes as `theme.motion`.
-export const motion = { duration, easing } as const;
+export const motion = { duration, easing, pressScale, popScale } as const;

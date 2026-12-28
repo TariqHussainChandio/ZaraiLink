@@ -33,7 +33,7 @@ export function LocationListScreen({ navigation }: InventoryScreenProps<typeof I
         renderItem={({ item: location }) => (
           <ListRow
             title={location.name}
-            meta={[t(`locationKind.${location.kind}`), location.address].filter(Boolean).join(' · ')}
+            meta={[t(`locationKind.${location.kind}`), location.city, location.address].filter(Boolean).join(' · ')}
             leading={<ListRowIcon icon={MapPin} />}
             trailing={
               location.is_default ? (
@@ -42,7 +42,7 @@ export function LocationListScreen({ navigation }: InventoryScreenProps<typeof I
                 <Badge label={t('shared.inactive')} size="sm" />
               )
             }
-            onPress={() => navigation.navigate(INVENTORY_ROUTES.LocationForm, { locationId: location.id })}
+            onPress={() => navigation.navigate(INVENTORY_ROUTES.LocationDetail, { locationId: location.id })}
           />
         )}
         ListEmptyComponent={

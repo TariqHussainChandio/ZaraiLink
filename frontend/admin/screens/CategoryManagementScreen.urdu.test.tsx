@@ -54,7 +54,7 @@ describe('CategoryManagementScreen in Urdu (D21)', () => {
 
     await fireEvent.changeText(screen.getByLabelText('اردو میں نام'), 'بیج اور پنیری');
     await fireEvent.press(screen.getByRole('button', { name: 'زمرہ محفوظ کریں' }));
-    expect(updateAdminCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: 'بیج اور پنیری', slug: 'seeds', icon: 'sprout' });
+    expect(updateAdminCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: 'بیج اور پنیری', slug: 'seeds', icon: 'sprout', image_url: null });
   });
 
   it('types the Urdu name right to left, aligned right, whatever the layout', async () => {

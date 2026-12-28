@@ -1,7 +1,6 @@
-// ZaraiLink colours: the approved design system's tokens (D15, Rate Board, https://claude.ai/artifact/TszKUgaoe99eChm1KYw5TD)
-// with D20's olive and earth-brown brand, light and dark. Five materials: field (`ground`), paper (`surface`), board (`board`), chalk (`onBoard`, `boardInk2`)
-// and ink. The role and module identity values are SRDS §44's and did not change from D14. contrast.test.ts holds every
-// text, icon and control pairing to WCAG 2 in both themes, so a changed value that fails contrast fails the tests.
+// ZaraiLink colours (D29, the Harvest direction): D20's olive and earth brown with a harvest yellow on a near-white
+// ground, light and dark. The role and module identity values are SRDS §44's and did not change. contrast.test.ts holds
+// every text, icon and control pairing to WCAG 2 in both themes, so a changed value that fails contrast fails the tests.
 
 /** A role or module accent: `mark` for icons, indicators and identity; `fill` for primary buttons (with `onAccent` on
  * it); `ink` for accent text on `surface` and on `soft`; `soft` for tints (selected chips, the active tab pill). */
@@ -18,8 +17,8 @@ export type ToneKey = 'info' | 'success' | 'warning' | 'neutral' | 'danger';
 // D20 (2026-11-22, replaces D15's blackboard green): ZaraiLink's brand is olive green, with earth brown as its second
 // colour. The brand accent draws every screen outside a role's own marks: splash, sign-in, registration and the app bar
 // of every shell. A farmer's own screens keep the farmer green (SRDS §44), below.
-const lightBrand: Accent = { mark: '#556B2F', fill: '#556B2F', ink: '#556B2F', soft: '#EEF2E3' };
-const darkBrand: Accent = { mark: '#A8C07A', fill: '#B4CB87', ink: '#BFD394', soft: '#1F2814' };
+const lightBrand: Accent = { mark: '#4F6428', fill: '#4F6428', ink: '#4A5E25', soft: '#EAF0DA' };
+const darkBrand: Accent = { mark: '#A8C07A', fill: '#B7CE82', ink: '#C6DB96', soft: '#2A3418' };
 // D20: earth brown, the brand's second colour: prices and the brand's secondary marks.
 const lightSecondary: Accent = { mark: '#7B4B2A', fill: '#7B4B2A', ink: '#6B4024', soft: '#F4EAE1' };
 const darkSecondary: Accent = { mark: '#D2A27A', fill: '#DDB28E', ink: '#E3BE9E', soft: '#2E1F14' };
@@ -29,21 +28,21 @@ const darkFarmer: Accent = { mark: '#6CBF70', fill: '#7CC97F', ink: '#93D395', s
 // The light-mode colour palette: backgrounds, text, lines, role accents and status tones.
 export const lightColors = {
   /** Screen background behind every list and form. */
-  ground: '#EDF1E8',
+  ground: '#F6F7F1',
   /** Cards, rows, app bars, tab bars, sheets and inputs. */
   surface: '#FFFFFF',
   /** Search fields, skeletons, image wells and disabled inputs. */
-  surfaceSunken: '#E3E8DE',
+  surfaceSunken: '#ECEEE3',
   /** 1px hairlines: card borders and dividers (decoration only). */
-  line: '#D2D9CC',
+  line: '#E2E5D8',
   /** Borders of inputs, checkboxes and secondary buttons. */
   lineStrong: '#646F5E',
   /** Primary text and icons. */
-  ink: '#111813',
+  ink: '#171A10',
   /** Secondary text: metadata, supporting lines, inactive tab labels. */
-  ink2: '#364036',
+  ink2: '#3B4231',
   /** Tertiary text: timestamps, placeholders, helper text. */
-  ink3: '#525D4F',
+  ink3: '#565C4A',
   /** Disabled labels, only inside a disabled control. */
   inkDisabled: '#9AA294',
   /** The filled star of a rating: amber, 3:1 on `surface` (a graphic, not text). */
@@ -55,14 +54,22 @@ export const lightColors = {
   /** Behind bottom sheets and dialogs. */
   scrim: '#0D110C99',
   /** The brand panel on splash and sign-in, and the photo viewer's ground: olive (D20). No control sits on it. */
-  board: '#556B2F',
+  board: '#4F6428',
   /** The wordmark and text on the brand panel. */
   onBoard: '#FFFFFF',
   /** Secondary text on the brand panel. */
   boardInk2: '#E9EEDC',
-  /** Every app bar in every shell is the brand olive (D20), with `onAppBar` for its title and icons. */
-  appBar: '#556B2F',
-  onAppBar: '#FFFFFF',
+  /** App bars sit on the page itself (D29): the ground's colour, with ink for the title and icons. */
+  appBar: '#F6F7F1',
+  onAppBar: '#171A10',
+  /** Harvest yellow: seasonal highlights and illustration grounds, with `onGold` on it. Never text on white. */
+  gold: '#F2B11C',
+  onGold: '#2A1E00',
+  goldSoft: '#FCF0CF',
+  /** The Furrow Z logo, which keeps these in both themes. */
+  logo: { ground: '#4F6428', mark: '#FFFFFF', seed: '#F2B11C' },
+  /** Flat colours of the produce illustrations. */
+  art: { red: '#C9432F', orange: '#E08A1E', plum: '#8C3A6B', leaf: '#6E8B3A', wood: '#A8703F', woodDark: '#7B4B2A' },
   /** The Android press ripple on `surface`, `ground` and `surfaceSunken` controls: rows, icon buttons, tabs, chips, cards. */
   ripple: '#1118131F',
   /** The press ripple on an accent fill or `status.danger.fill` (primary and destructive buttons). */
@@ -114,14 +121,14 @@ export type ThemeColors = typeof lightColors;
 
 // The dark-mode colour palette, with the same keys as the light one.
 export const darkColors: ThemeColors = {
-  ground: '#0A0E0B',
-  surface: '#151B17',
-  surfaceSunken: '#1E2620',
-  line: '#2B342D',
+  ground: '#10130C',
+  surface: '#1A1E14',
+  surfaceSunken: '#242A1C',
+  line: '#2E3524',
   lineStrong: '#7D897A',
-  ink: '#E8EDE6',
-  ink2: '#BAC4B6',
-  ink3: '#98A394',
+  ink: '#EEF1E4',
+  ink2: '#C3CAB4',
+  ink3: '#A2A992',
   inkDisabled: '#5A6456',
   rating: '#F0A53C',
   // The dark fills are light tints, so the text on them is dark.
@@ -132,9 +139,13 @@ export const darkColors: ThemeColors = {
   board: '#3A4A20',
   onBoard: '#F4F7F2',
   boardInk2: '#D5DEC2',
-  // A deep olive in the dark theme, so the bar stays the brand colour without glaring.
-  appBar: '#3A4A20',
-  onAppBar: '#F4F7F2',
+  appBar: '#10130C',
+  onAppBar: '#EEF1E4',
+  gold: '#F2B11C',
+  onGold: '#2A1E00',
+  goldSoft: '#3A2E0C',
+  logo: { ground: '#4F6428', mark: '#FFFFFF', seed: '#F2B11C' },
+  art: { red: '#E0604C', orange: '#F0A53C', plum: '#B4608F', leaf: '#A8C07A', wood: '#B98350', woodDark: '#8F5C36' },
   ripple: '#E8EDE629',
   // The dark fills are light tints, so the ripple on them is dark.
   rippleOnFill: '#0B10093D',

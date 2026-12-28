@@ -1,13 +1,14 @@
 // Farmer dashboard: Scan Disease card, pending tasks, quick actions, numbers and shortcuts.
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChartColumn, Camera, Clock, MessageCircle, Package, Stethoscope, Tractor, Truck, Wheat } from 'lucide-react-native';
+import { ChartColumn, Camera, Clock, MessageCircle, Package, Receipt, Stethoscope, Tractor, Truck, Wheat } from 'lucide-react-native';
 import React, { useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Banner, Button, Card, ListGroup, ListRow, ListRowIcon, ScreenScaffold, Skeleton } from '../../common/components';
 import { QuickActions } from '../../common/components/dashboards/QuickActions';
 import { StatTile } from '../../common/components/dashboards/StatTile';
 import { useFarmerAnalytics } from '../../common/analytics';
+import { HomeShelves } from '../../common/marketplace';
 import { APP_TABS, CONSULTATIONS_ROUTES, HOME_ROUTES, MARKETPLACE_ROUTES, ORDERS_ROUTES } from '../../common/constants/routes';
 import { navigateInTab } from '../../navigation/navigateInTab';
 import type { HomeStackParamList } from '../../navigation/stacks/HomeNavigator';
@@ -91,7 +92,7 @@ export function FarmerDashboardScreen() {
       <QuickActions
         actions={[
           { label: t('dashboard.sellCrop'), icon: Wheat, onPress: sellProduce },
-          { label: t('dashboard.myOrders'), icon: Package, onPress: openOrders },
+          { label: t('dashboard.myOrders'), icon: Receipt, onPress: openOrders },
           { label: t('dashboard.askExpert'), icon: Stethoscope, onPress: openConsultations },
           { label: t('dashboard.messages'), icon: MessageCircle, onPress: openMessages },
         ]}
@@ -132,6 +133,9 @@ export function FarmerDashboardScreen() {
         />
         <ListRow title={t('dashboard.analytics')} leading={<ListRowIcon icon={ChartColumn} />} onPress={() => navigation.navigate(HOME_ROUTES.Analytics)} />
       </ListGroup>
+
+      {/* U3: the farmer also buys: the market's banners, categories and rows, after their own work. */}
+      <HomeShelves />
     </ScreenScaffold>
   );
 }

@@ -4,7 +4,6 @@ import {
   fetchPaymentById,
   fetchPaymentTransactions,
   initiatePayment,
-  markPaymentFailed,
   markPaymentReceived,
 } from './paymentsService';
 
@@ -70,32 +69,6 @@ describe('markPaymentReceived', () => {
     expect(mockApiFetch).toHaveBeenCalledWith(
       '/api/v1/payments/payment-1/received',
       { method: 'PATCH' },
-    );
-  });
-});
-
-describe('markPaymentFailed', () => {
-  it('PATCHes the failed endpoint with a reason', async () => {
-    mockApiFetch.mockResolvedValue({});
-    await markPaymentFailed('payment-1', 'card declined');
-    expect(mockApiFetch).toHaveBeenCalledWith(
-      '/api/v1/payments/payment-1/failed',
-      {
-        method: 'PATCH',
-        body: { reason: 'card declined' },
-      },
-    );
-  });
-
-  it('accepts a null reason', async () => {
-    mockApiFetch.mockResolvedValue({});
-    await markPaymentFailed('payment-1', null);
-    expect(mockApiFetch).toHaveBeenCalledWith(
-      '/api/v1/payments/payment-1/failed',
-      {
-        method: 'PATCH',
-        body: { reason: null },
-      },
     );
   });
 });

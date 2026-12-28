@@ -6,7 +6,7 @@ from postgrest.exceptions import APIError
 from supabase import AuthError
 
 from app.common.errors import AppHTTPException
-from app.common.rows import as_rows
+from app.common.rows import as_rows, first_row
 from app.database.supabase_client import get_reauth_client, get_service_role_client, get_user_scoped_client
 
 # Account deletion: buckets whose objects are stored under a `{user_id}/...` prefix,
@@ -17,6 +17,30 @@ from app.database.supabase_client import get_reauth_client, get_service_role_cli
 # silently dropped: see the account-deletion service's own docstring. `inventory-exports` (B5) holds a dealer's report
 # CSVs under `{dealer_id}/...`; a deleted dealer's stock figures must not outlive the account.
 _OWNER_PREFIXED_BUCKETS = ("avatars", "disease-images", "expert-documents", "dealer-documents", "inventory-exports")
+
+
+# The caller's saved addresses, the default first; the policies return nobody else's.
+async def fetch_addresses(access_token: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    response = await client.table("addresses").select("*").order("is_default", desc=True).order("created_at").execute()
+    return as_rows(response)
+
+
+async def insert_address(access_token: str, user_id: str, fields: dict[str, Any]) -> dict:
+    client = await get_user_scoped_client(access_token)
+    response = await client.table("addresses").insert({**fields, "user_id": user_id}).execute()
+    return first_row(response)
+
+
+async def update_address(access_token: str, address_id: str, fields: dict[str, Any]) -> dict:
+    client = await get_user_scoped_client(access_token)
+    response = await client.table("addresses").update(fields).eq("id", address_id).execute()
+    return first_row(response)
+
+
+async def delete_address(access_token: str, address_id: str) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.table("addresses").delete().eq("id", address_id).execute()
 
 
 # Saves the given profile fields on the caller's own profile row.

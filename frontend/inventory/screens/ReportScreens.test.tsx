@@ -52,14 +52,14 @@ beforeEach(async () => {
 describe('ReportsScreen (renders now; B5 owns its reports)', () => {
   it('shows the stock summary for the last 30 days by default, with the export button', async () => {
     await renderWithProviders(<ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, navigation)} />);
-    expect(await screen.findByLabelText('Stock on hand: 32')).toBeTruthy();
+    expect(await screen.findByLabelText('Stock on hand (bag): 32')).toBeTruthy();
     expect(screen.getByText('UREA-50 · Main shop · in 42 · out 10')).toBeTruthy();
     expect(screen.getByText('Export CSV')).toBeTruthy();
     // Dates, not timestamps (the B4 D3 lesson).
     expect(api.fetchReport).toHaveBeenCalledWith('stock-summary', {
       from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    });
+    }, expect.anything());
   });
 
   it('opens reconciliation, and switches to the movement history', async () => {
@@ -76,12 +76,12 @@ describe('ReportsScreen (renders now; B5 owns its reports)', () => {
     await renderWithProviders(<ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, navigation)} />);
     expect(await screen.findByText("Couldn't load this report")).toBeTruthy();
     await fireEvent.press(screen.getByText('Retry'));
-    expect(await screen.findByLabelText('Stock on hand: 32')).toBeTruthy();
+    expect(await screen.findByLabelText('Stock on hand (bag): 32')).toBeTruthy();
   });
 
   it('lays every period out without a sideways scroll, so "Last month" is never off screen (B5 walk)', async () => {
     await renderWithProviders(<ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, navigation)} />);
-    await screen.findByLabelText('Stock on hand: 32');
+    await screen.findByLabelText('Stock on hand (bag): 32');
     let node = screen.getByRole('button', { name: 'Last month' }).parent;
     while (node && !node.props.horizontal) node = node.parent;
     expect(node).toBeNull();
@@ -89,7 +89,7 @@ describe('ReportsScreen (renders now; B5 owns its reports)', () => {
 
   it('asks for this month and for last month as whole calendar months', async () => {
     await renderWithProviders(<ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, navigation)} />);
-    await screen.findByLabelText('Stock on hand: 32');
+    await screen.findByLabelText('Stock on hand (bag): 32');
     await fireEvent.press(screen.getByText('Last month'));
     await waitFor(() => {
       const range = api.fetchReport.mock.calls[api.fetchReport.mock.calls.length - 1]?.[1];
@@ -108,16 +108,16 @@ describe('ReportsScreen (renders now; B5 owns its reports)', () => {
     ['Marketplace and local sales', 'sales-split', 'Local units: 4'],
   ] as const)('opens "%s" and shows its figures', async (label, report, tile) => {
     await renderWithProviders(<ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, navigation)} />);
-    await screen.findByLabelText('Stock on hand: 32');
+    await screen.findByLabelText('Stock on hand (bag): 32');
     await fireEvent.press(screen.getByRole('button', { name: 'Report, Stock summary' }));
     await fireEvent.press(await screen.findByText(label));
-    await waitFor(() => expect(api.fetchReport).toHaveBeenCalledWith(report, expect.anything()));
+    await waitFor(() => expect(api.fetchReport).toHaveBeenCalledWith(report, expect.anything(), expect.anything()));
     expect(await screen.findByLabelText(tile)).toBeTruthy();
   });
 
   it('opens best sellers and movers', async () => {
     await renderWithProviders(<ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, navigation)} />);
-    await screen.findByLabelText('Stock on hand: 32');
+    await screen.findByLabelText('Stock on hand (bag): 32');
     await fireEvent.press(screen.getByRole('button', { name: 'Report, Stock summary' }));
     await fireEvent.press(await screen.findByText('Best sellers and movers'));
     expect(await screen.findByText('0.32 a day')).toBeTruthy();
@@ -132,16 +132,16 @@ describe('ReportsScreen (renders now; B5 owns its reports)', () => {
   });
 });
 
-describe('ReportsScreen across UTC midnight (B5 verification)', () => {
+describe('ReportsScreen across Pakistan midnight (B5 verification)', () => {
   afterEach(() => jest.useRealTimers());
 
-  it('moves "to" on to the new day when the screen stays open past UTC midnight', async () => {
-    jest.useFakeTimers({ now: new Date('2026-10-18T23:59:55Z'), advanceTimers: true });
+  it('moves "to" on to the new day when the screen stays open past Pakistan midnight', async () => {
+    jest.useFakeTimers({ now: new Date('2026-10-18T18:59:55Z'), advanceTimers: true });
     await renderWithProviders(<ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, navigation)} />);
-    await waitFor(() => expect(api.fetchReport).toHaveBeenCalledWith('stock-summary', { from: '2026-09-19', to: '2026-10-18' }));
+    await waitFor(() => expect(api.fetchReport).toHaveBeenCalledWith('stock-summary', { from: '2026-09-19', to: '2026-10-18' }, expect.anything()));
 
     await act(async () => jest.advanceTimersByTime(10_000));
-    await waitFor(() => expect(api.fetchReport).toHaveBeenCalledWith('stock-summary', { from: '2026-09-20', to: '2026-10-19' }));
+    await waitFor(() => expect(api.fetchReport).toHaveBeenCalledWith('stock-summary', { from: '2026-09-20', to: '2026-10-19' }, expect.anything()));
   });
 });
 

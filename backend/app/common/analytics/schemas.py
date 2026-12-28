@@ -44,6 +44,8 @@ class DealerAnalytics(BaseModel):
     bestSellers: list[PopularProduct]
     storeCount: int
     supplierCount: int
+    # Money from completed orders, by the month each was placed; the dealer home's sales trend (U6).
+    salesByMonth: list[MonthlyPoint]
 
 
 # The numbers on the expert dashboard.

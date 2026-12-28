@@ -10,6 +10,7 @@ import { ProfilePhoto } from '../../common/profile';
 import { type Theme, useTheme } from '../../theme';
 import { PROFILE_ROUTES } from '../../common/constants/routes';
 import { useCommonText } from '../../config/commonText';
+import { MyDocumentsScreen } from '../../common/auth/screens/MyDocumentsScreen';
 import { BusinessDetailsScreen } from '../../dealer/screens/BusinessDetailsScreen';
 import { ChangePasswordScreen } from '../../common/profile/screens/ChangePasswordScreen';
 import { DeleteAccountScreen } from '../../common/profile/screens/DeleteAccountScreen';
@@ -26,6 +27,7 @@ export type ProfileStackParamList = {
   [PROFILE_ROUTES.ChangePassword]: undefined;
   [PROFILE_ROUTES.MfaEnrollment]: undefined;
   [PROFILE_ROUTES.BusinessDetails]: undefined;
+  [PROFILE_ROUTES.MyDocuments]: undefined;
   [PROFILE_ROUTES.DeleteAccount]: undefined;
 };
 
@@ -95,6 +97,11 @@ export function ProfileNavigator({ screenOptions = PROFILE_STACK_OPTIONS }: { sc
         name={PROFILE_ROUTES.BusinessDetails}
         component={BusinessDetailsScreen}
         options={{ title: t('nav.businessDetails') }}
+      />
+      <Stack.Screen
+        name={PROFILE_ROUTES.MyDocuments}
+        component={MyDocumentsScreen}
+        options={{ title: t('nav.myDocuments') }}
       />
       <Stack.Screen
         name={PROFILE_ROUTES.DeleteAccount}

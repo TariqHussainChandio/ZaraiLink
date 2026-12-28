@@ -2,7 +2,7 @@
 import { ImagePlus, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Button, IconButton } from '../../components';
+import { Button, Chip, IconButton } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
 import { hapticTap } from '../../../utils/haptics';
 import { pickPhotos, type PickedPhoto } from '../../../utils/photoPicker';
@@ -14,12 +14,14 @@ export interface ChatInputProps {
   onSend: (body: string, images: PickedPhoto[]) => void | Promise<void>;
   /** A send is in flight elsewhere (a mutation the screen owns): holds the Send button. */
   sending?: boolean;
+  /** Ready-made lines offered while the box is empty. Choosing one writes it in the box; the person still presses Send. */
+  quickReplies?: string[];
 }
 
 const MAX_PHOTOS = 4;
 
 // Message composer with photo previews and a send button.
-export function ChatInput({ onSend, sending = false }: ChatInputProps) {
+export function ChatInput({ onSend, sending = false, quickReplies = [] }: ChatInputProps) {
   const theme = useTheme();
   const t = useMessagingText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -91,6 +93,14 @@ export function ChatInput({ onSend, sending = false }: ChatInputProps) {
           ))}
         </ScrollView>
       ) : null}
+      {/* Wrapped, so no suggestion is cut off at the edge of the screen. */}
+      {empty && quickReplies.length > 0 ? (
+        <View style={styles.replies}>
+          {quickReplies.map(reply => (
+            <Chip key={reply} label={reply} onPress={() => setValue(reply)} />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.row}>
         {images.length < MAX_PHOTOS ? <IconButton icon={ImagePlus} label={t('chatInput.addPhoto')} onPress={pickImages} /> : null}
         <TextInput
@@ -120,6 +130,13 @@ function makeStyles({ colors, space, size, borders, components, typography }: Th
     failure: {
       ...typography.body,
       color: colors.status.danger.ink,
+      paddingHorizontal: space[3],
+      paddingTop: space[2],
+    },
+    replies: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: space[2],
       paddingHorizontal: space[3],
       paddingTop: space[2],
     },

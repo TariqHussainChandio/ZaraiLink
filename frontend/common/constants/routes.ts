@@ -93,6 +93,7 @@ export const ORDERS_ROUTES = {
   // Reviews (Module 11) live here for the same reason payments do — one flat stack per domain,
   // no nested navigator, and `WriteReviewScreen` is only ever reached from `OrderDetailScreen`.
   WriteReview: 'WriteReview',
+  Receipt: 'Receipt',
 } as const;
 
 // Screens in the messaging stack.
@@ -140,6 +141,7 @@ export const ADMIN_HOME_ROUTES = {
   OrderDetail: 'OrderDetail',
   Reports: 'Reports',
   Categories: 'Categories',
+  Banners: 'Banners',
   ReferenceData: 'ReferenceData',
   AuditLogs: 'AuditLogs',
   // A6 (SRDS §37): AI activity counts and the disease knowledge base the AI report reads.
@@ -174,6 +176,8 @@ export const PROFILE_ROUTES = {
   MfaEnrollment: 'MfaEnrollment',
   // A3: a dealer reads and updates their business details from their profile (the application's business step).
   BusinessDetails: 'ProfileBusinessDetails',
+  // A dealer's or expert's application files, to read and to add newer ones.
+  MyDocuments: 'MyDocuments',
   DeleteAccount: 'DeleteAccount',
   // Development builds only (A2): every shared component in the current theme.
 } as const;

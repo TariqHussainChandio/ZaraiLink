@@ -12,13 +12,15 @@
     "codDetail": "Pay the seller in cash when you receive the goods.",
     "optionLabel": "{{title}}. {{detail}}",
     "walletDetail": "Pay from your {{name}} mobile account.",
-    "cardDetail": "Pay with a debit or credit card."
+    "cardDetail": "Pay with a debit or credit card.",
+    "testTag": "Test payment"
   },
   "shared": {
     "payTo": "You pay {{name}} directly. ZaraiLink does not hold your money.",
     "backToOrder": "Back to order"
   },
   "method": {
+    "changeConfirm": "Change payment method",
     "theSeller": "the seller",
     "confirmCod": "Confirm cash on delivery",
     "loadFailed": "Couldn't load this order",
@@ -106,6 +108,9 @@
     "cvcIncomplete": "The security code has 3 or 4 digits."
   },
   "otp": {
+    "limit": "After five wrong codes this payment fails.",
+    "expired": "This code has expired.",
+    "newCode": "Send a new code",
     "intro": "We sent a 6-digit code to {{to}}.",
     "hint": "Use {{code}} to continue.",
     "label": "6-digit code",
@@ -121,10 +126,12 @@
     "history": "Payment history",
     "tryAgain": "Try again",
     "reason": {
+      "too_many_attempts": "The wrong code was entered five times.",
       "declined": "The payment was declined.",
       "insufficient_funds": "There are not enough funds in the account."
     },
     "events": {
+      "sandbox_wrong_code": "Wrong code entered",
       "sandbox_authorised": "Payment started",
       "sandbox_captured": "Payment completed",
       "sandbox_declined": "Payment declined",

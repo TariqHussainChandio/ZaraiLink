@@ -87,7 +87,9 @@ async def create_review(
     request: CreateReviewRequest,
     user: AuthenticatedUser = Depends(require_authenticated_user),
 ) -> dict:
-    return await service.create_review(user, request.order_id, request.listing_id, request.rating, request.comment)
+    return await service.create_review(
+        user, request.order_id, request.listing_id, request.rating, request.comment, request.photos
+    )
 
 
 # Writes a review of the expert on a consultation.

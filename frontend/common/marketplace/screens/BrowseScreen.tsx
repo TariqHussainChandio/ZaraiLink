@@ -1,8 +1,8 @@
 // Marketplace browse screen: filters and a paged grid of listings.
-import { Plus, SearchX, Store } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import { SearchX, Store } from 'lucide-react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Button, QueryState, ScreenScaffold, Spinner } from '../../components';
 import { FilterBar } from '../components/FilterBar';
 import { ListingCard } from '../components/ListingCard';
@@ -12,6 +12,7 @@ import { useAuthStore } from '../../../state/authStore';
 import { useMarketplaceStore } from '../../../state/marketplaceStore';
 import { useTheme, type Theme } from '../../../theme';
 import { useMarketplaceText } from '../i18n/translations';
+import type { ListingWithRelations } from '../types/marketplace';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
 
 /** The market: a two-column grid people scan for price. Each card leads with its price, then the name and who sells
@@ -34,13 +35,21 @@ export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
       minPrice: filters.minPrice ?? undefined,
       maxPrice: filters.maxPrice ?? undefined,
       city: filters.city ?? undefined,
+      sort: filters.sort === 'newest' ? undefined : filters.sort,
     }),
     [filters],
   );
   const query = useListings(params);
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, refetch } = query;
   const listings = useMemo(() => data?.pages.flat() ?? [], [data]);
-  const filtered = Object.values(params).some(value => value !== undefined);
+  const filtered = Object.entries(params).some(([key, value]) => key !== 'sort' && value !== undefined);
+
+  // A new search, filter or order is a new list, read from its top: once its results are in, go there.
+  const list = useRef<FlashListRef<ListingWithRelations>>(null);
+  const waiting = query.isPlaceholderData;
+  useEffect(() => {
+    if (!waiting) list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [params, waiting]);
 
   // Pull to refresh: reloads the listings.
   const onRefresh = async () => {
@@ -59,13 +68,6 @@ export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
 
   return (
     <ScreenScaffold scroll={false} contentStyle={styles.column}>
-      {canSell ? (
-        // Beside the cart in the app bar once the navigator offers it there (a request to zl-app-core); until then it
-        // is the first thing under the title, a real button of its own, never a floating one over the last row (MK-18).
-        <View style={styles.sell}>
-          <Button label={t('shared.newListing')} icon={Plus} variant="secondary" size="sm" fullWidth={false} onPress={newListing} />
-        </View>
-      ) : null}
       <FilterBar
         search={filters.search}
         onSearchChange={search => setFilters({ search })}
@@ -73,6 +75,7 @@ export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
         maxPrice={filters.maxPrice}
         city={filters.city}
         categoryId={filters.categoryId}
+        sort={filters.sort}
         onApplyMoreFilters={setFilters}
       />
       <View style={styles.results}>
@@ -90,7 +93,10 @@ export function BrowseScreen({ navigation }: MarketplaceScreenProps<'Browse'>) {
           }
         >
           <FlashList
+            ref={list}
             data={listings}
+            // On by default, it holds the rows in view when the order changes, so "Top rated" looked like it did nothing.
+            maintainVisibleContentPosition={{ disabled: true }}
             keyExtractor={item => item.id}
             numColumns={2}
             contentContainerStyle={styles.list}
@@ -121,7 +127,6 @@ function makeStyles({ space }: Theme) {
   return StyleSheet.create({
     // The grid fills the screen under the filters; the scaffold's gap between sections would push it down.
     column: { gap: 0 },
-    sell: { alignItems: 'flex-start' },
     results: { flex: 1 },
     list: { paddingBottom: space[6] },
     more: { alignItems: 'center', padding: space[4] },

@@ -14,6 +14,7 @@ import type {
 /*
  * A dealer's or expert's application (A3b; SRDS §7–§11). The database decides who may change what
  * (20261012080000_applications.sql): the applicant, while it is a draft or rejected; nothing while it is under review.
+ * Once approved they may only add files (20261229120000_approved_documents.sql).
  * The API answers `application_locked` then, and `application_incomplete` (with what is missing) to an early submit.
  */
 
@@ -73,6 +74,12 @@ export async function attachDocument(
     await bucket.remove([path]);
     throw attachError;
   }
+}
+
+/** A short-lived link to one of the applicant's own files. */
+export async function fetchDocumentUrl(role: ApplicationRole, documentId: string): Promise<string> {
+  const { url } = await apiFetch<{ url: string }>(`/api/v1/${role}/application/documents/${documentId}/url`);
+  return url;
 }
 
 /** Removes an attached document and its file; refused while the application is under review. */

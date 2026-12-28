@@ -4,10 +4,10 @@ import { useContext, useEffect } from 'react';
 import { StatusBar, type StatusBarStyle } from 'react-native';
 
 /**
- * Sets the status bar's icons whenever the screen this runs in comes into focus. D20 made every app bar olive (light
- * icons), while the sign-in pages are the light field (dark icons in the light theme). A `<StatusBar>` element is not
- * enough: tabs keep their screens mounted, and the element mounted last wins whichever tab is in front, so the guest's
- * Market came back with dark icons on olive after a visit to sign-in. Outside a navigator (the splash, a test) it simply
+ * Sets the status bar's icons whenever the screen this runs in comes into focus. Most bars sit on the page (dark icons in
+ * the light theme), while the inventory system's earth-brown bar needs light ones. A `<StatusBar>` element is not
+ * enough: tabs keep their screens mounted, and the element mounted last wins whichever tab is in front, so a screen
+ * under a coloured bar came back with the wrong icons after a visit to another tab. Outside a navigator (the splash, a test) it simply
  * applies once.
  */
 export function useStatusBarStyle(style: StatusBarStyle): void {

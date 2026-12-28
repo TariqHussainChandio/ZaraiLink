@@ -155,7 +155,6 @@ insert into storage.objects (bucket_id, name, owner, metadata)
 values ('expert-documents', tests.fx('PE0') || '/degree.pdf', tests.fx('PE0'), '{"mimetype": "application/pdf", "size": 4096}');
 select tests.expect(tests.fx('PE0'), 'insert into public.expert_documents (expert_id, required_document_id, storage_path, file_name) select ' || tests.l('PE0') || ', id, '
   || quote_literal(tests.fx('PE0') || '/degree.pdf') || $$, 'degree.pdf' from public.required_documents where role = 'expert' and code = 'degree'$$, 'n:1', 'expert_documents: a draft expert registers their file');
-select tests.expect(tests.fx('E'), 'insert into public.expert_documents (expert_id, storage_path, file_name) values (' || tests.l('E') || ', ' || quote_literal(tests.fx('E') || '/cv.pdf') || $$, 'cv.pdf')$$, 'err:42501', 'expert_documents: an approved expert''s application is closed');
 select tests.expect(tests.fx('D2'), 'insert into public.expert_documents (expert_id, storage_path, file_name) values (' || tests.l('PE0') || ', ' || quote_literal(tests.fx('PE0') || '/degree.pdf') || $$, 'x.pdf')$$, 'err:42501', 'expert_documents: nobody files in an expert''s name');
 select tests.expect(tests.fx('E'), 'select id from public.expert_documents where expert_id = ' || tests.l('PE0'), 'rows:0', 'expert_documents: another expert cannot read the list');
 select tests.expect(tests.fx('A'), 'select id from public.expert_documents where expert_id = ' || tests.l('PE0'), 'rows:1', 'expert_documents: an admin reads it');

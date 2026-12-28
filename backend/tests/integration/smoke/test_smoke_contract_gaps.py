@@ -7,7 +7,9 @@ from __future__ import annotations
 import io
 
 import httpx
+from checkout_bodies import COLLECT
 from conftest import ANON_KEY, LOCAL_URL
+from order_moves import walk
 from PIL import Image
 
 
@@ -16,13 +18,11 @@ def _completed_order(world, api_client) -> str:
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     order_id = checkout.json()[0]["id"]
-    for to_status in ("confirmed", "processing", "ready", "dispatched", "completed"):
-        moved = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.farmer.token, json={"to": to_status})
-        assert moved.status_code == 204, moved.text
+    walk(api_client, order_id, world.farmer.token, world.buyer.token)
     return order_id
 
 
@@ -93,21 +93,17 @@ def test_dealer_store_supplier_and_inventory_updates(world, api_client):
     assert api_client("DELETE", f"/api/v1/dealer/inventory/{spare_row.json()['id']}", d).status_code == 204
 
 
-def test_payment_read_and_failure(world, api_client):
+def test_payment_read(world, api_client):
     order_id = api_client(
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     ).json()[0]["id"]
     payment = api_client("POST", "/api/v1/payments", world.buyer.token, json={"order_id": order_id, "method": "cod"})
     assert payment.status_code == 200, payment.text
     payment_id = payment.json()["id"]
     assert api_client("GET", f"/api/v1/payments/{payment_id}", world.buyer.token).status_code == 200
-    failed = api_client(
-        "PATCH", f"/api/v1/payments/{payment_id}/failed", world.farmer.token, json={"reason": "contract test"}
-    )
-    assert failed.status_code == 200, failed.text
 
 
 def test_review_read_by_id(world, api_client):

@@ -25,7 +25,7 @@ describe('createReview', () => {
     await createReview('order-1', 'listing-1', 5, 'Great produce');
     expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reviews', {
       method: 'POST',
-      body: { order_id: 'order-1', listing_id: 'listing-1', rating: 5, comment: 'Great produce' },
+      body: { order_id: 'order-1', listing_id: 'listing-1', rating: 5, comment: 'Great produce', photos: [] },
     });
   });
 
@@ -34,7 +34,7 @@ describe('createReview', () => {
     await createReview('order-1', null, 3, null);
     expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reviews', {
       method: 'POST',
-      body: { order_id: 'order-1', listing_id: null, rating: 3, comment: null },
+      body: { order_id: 'order-1', listing_id: null, rating: 3, comment: null, photos: [] },
     });
   });
 });

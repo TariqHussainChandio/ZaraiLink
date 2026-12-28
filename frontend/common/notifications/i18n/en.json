@@ -29,7 +29,14 @@
     "suspended": "Your account was suspended",
     "reactivated": "Your account was reactivated",
     "spoken": "{{what}}, {{when}}",
-    "spokenUnread": "{{what}}, {{when}}, unread"
+    "spokenUnread": "{{what}}, {{when}}, unread",
+    "orderEvent": {
+      "return_requested": "A buyer asked to return an order",
+      "return_approved": "Your return was approved",
+      "return_rejected": "Your return was refused",
+      "refund_sent": "The seller says your money was sent back",
+      "refund_confirmed": "The buyer confirmed the refund"
+    }
   },
   "list": {
     "emptyTitle": "No notifications yet",

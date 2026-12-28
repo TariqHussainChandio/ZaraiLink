@@ -14,6 +14,8 @@ import os
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
+from order_moves import walk
 
 LOCAL_URL = os.environ.get("LOCAL_SUPABASE_URL", "")
 ANON_KEY = os.environ.get("LOCAL_SUPABASE_ANON_KEY", "")
@@ -55,13 +57,11 @@ def reviewed_order(world, api_client) -> dict:
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     order_id = checkout.json()[0]["id"]
-    for to_status in ("confirmed", "processing", "ready", "dispatched", "completed"):
-        moved = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.farmer.token, json={"to": to_status})
-        assert moved.status_code == 204, moved.text
+    walk(api_client, order_id, world.farmer.token, world.buyer.token)
     review = api_client(
         "POST",
         "/api/v1/reviews",

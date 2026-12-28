@@ -19,6 +19,8 @@ select is(
        and a.grantee::regrole::text in ('anon', 'authenticated', 'service_role')
      group by a.grantee, c.relname) x),
   array[
+    -- Home banners an admin turns on, readable without an account (20261229090000).
+    'anon banners SELECT',
     'anon categories SELECT',
     'anon crops SELECT',
     'anon currencies SELECT',
@@ -29,10 +31,15 @@ select is(
     'anon profiles_public SELECT',
     'anon reviews SELECT',
     'anon units SELECT',
+    -- Saved delivery addresses, their owner's alone (20261229100000).
+    'authenticated addresses DELETE,INSERT,SELECT,UPDATE',
     -- Read-only event-name catalogue for the audit log screen (20261023080000).
     'authenticated audit_event_names SELECT',
     -- No INSERT since 20261023080000: the database's definer triggers write the log, no client does.
     'authenticated audit_logs SELECT',
+    -- Read by all signed-in users; row-level security leaves writes to an admin (20261229090000).
+    'authenticated banners DELETE,INSERT,SELECT,UPDATE',
+    'authenticated cart_items DELETE,INSERT,SELECT,UPDATE',
     'authenticated categories DELETE,INSERT,SELECT,UPDATE',
     -- The expert's assessment of an AI case (20261022080000, BR-13).
     'authenticated consultation_assessments INSERT,SELECT',
@@ -59,22 +66,29 @@ select is(
     -- The dealer IMS (20261021080000, B1); the legacy dealer_stores, suppliers, inventory and inventory_transactions
     -- were dropped by 20261022090000 (B3). Stock, the ledger and the sync log are read-only: only the definer functions
     -- write them.
-    'authenticated inventory_alert_settings DELETE,INSERT,SELECT,UPDATE',
-    'authenticated inventory_locations DELETE,INSERT,SELECT,UPDATE',
+    'authenticated inventory_alert_settings DELETE,INSERT,SELECT,UPDATE', 'authenticated inventory_batch_stock SELECT', 'authenticated inventory_batches SELECT',
+    'authenticated inventory_count_lines SELECT',
+    'authenticated inventory_counts SELECT',
+    'authenticated inventory_locations DELETE,INSERT,SELECT,UPDATE', 'authenticated inventory_movement_batches SELECT',
     'authenticated inventory_movements SELECT',
     'authenticated inventory_products DELETE,INSERT,SELECT,UPDATE',
     -- Lines and new purchases only through create_purchase / replace_purchase_items (20261025090000, B2 verifier F1/F2);
     -- the header keeps UPDATE (header-only edits, cancel) and DELETE (a draft).
-    'authenticated inventory_purchase_items SELECT',
+    'authenticated inventory_purchase_items SELECT', 'authenticated inventory_purchase_receipts SELECT',
     'authenticated inventory_purchases DELETE,SELECT,UPDATE',
+    'authenticated inventory_reorder_rules DELETE,INSERT,SELECT,UPDATE',
     'authenticated inventory_stock SELECT',
     'authenticated inventory_suppliers DELETE,INSERT,SELECT,UPDATE',
     'authenticated inventory_sync_log SELECT',
+    'authenticated inventory_transfer_lines SELECT',
+    'authenticated inventory_transfers SELECT',
     'authenticated listing_views INSERT,SELECT',
     'authenticated listings DELETE,INSERT,SELECT,UPDATE',
     'authenticated messages INSERT,SELECT',
     'authenticated notifications SELECT,UPDATE',
     'authenticated order_items INSERT,SELECT',
+    'authenticated order_refunds SELECT',
+    'authenticated order_returns SELECT',
     'authenticated order_status_history SELECT',
     'authenticated orders INSERT,SELECT,UPDATE',
     'authenticated payment_transactions SELECT',
@@ -87,8 +101,10 @@ select is(
     -- column grants (the author's own columns; the moderation columns), so they are not in the table's ACL.
     'authenticated reviews SELECT',
     'authenticated units DELETE,INSERT,SELECT,UPDATE',
+    'authenticated wishlist_items DELETE,INSERT,SELECT',
     'service_role audit_event_names SELECT',
     'service_role audit_logs INSERT,SELECT',
+    'service_role banners SELECT',
     'service_role consultation_assessments INSERT,SELECT',
     'service_role crops SELECT',
     'service_role disease_cases INSERT,SELECT',
@@ -103,7 +119,10 @@ select is(
     'service_role inventory_stock SELECT',
     'service_role inventory_suppliers SELECT',
     'service_role inventory_sync_log SELECT',
-    'service_role order_events SELECT'
+    'service_role order_dispatch_sources SELECT',
+    'service_role order_events SELECT',
+    'service_role order_refunds SELECT',
+    'service_role order_returns SELECT'
   ],
   'table grants to anon, authenticated and service_role match the reviewed allow-list');
 
@@ -119,6 +138,9 @@ select is(
     'anon is_approved_expert_id(uuid)',
     'anon is_suspended()',
     'anon listing_availability(uuid[])',
+    -- Listing ids ranked by views; who viewed stays private (20261229090000).
+    'anon popular_listing_ids(integer)',
+    'anon seller_summary(uuid)',
     'anon set_listings_seller_role()',
     'anon set_updated_at()'
   ],
@@ -132,33 +154,62 @@ select is(
     -- The admin dashboard's queue counts; refuses a non-admin inside (20261023080000).
     'authenticated admin_queue_counts()',
     -- available_stock is service_role only since 20261022090000 (B3 verifier F3: exact IMS stock stays server side).
+    -- O3 (20261228110000): the payable check the payment insert guard runs, and the buyer's change of method.
+    'authenticated assert_order_payable(uuid)',
     'authenticated caller_role()',
+    'authenticated can_add_application_document()',
+    'authenticated cancel_count(uuid)',
+    'authenticated cancel_transfer(uuid)',
     -- Policy helper for conversation contexts (20261020080000).
-    'authenticated conversation_context_allowed(conversation_context,uuid,uuid)',
+    -- O1 (20261227080000): the atomic checkout.
+    'authenticated cart_lines()',
+    'authenticated change_payment_method(uuid,text)', 'authenticated close_purchase(uuid)',
+    'authenticated confirm_receipt(uuid)',
     -- Atomic purchase writes and the default-location move (20261025090000, B2 verifier F1/F2/F7); each checks
     -- inventory_caller() inside. Their internal helper inventory_write_purchase_lines and the two location triggers'
     -- functions are revoked.
+    'authenticated confirm_refund(uuid)',
+    'authenticated conversation_context_allowed(conversation_context,uuid,uuid)',
     'authenticated create_purchase(uuid,date,text,text,jsonb)',
-    'authenticated decide_account_status(uuid,account_status,text)',
+    'authenticated deadline_at(orders)',
     -- IMS client functions (20261021080000, B1; retry 20261022090000, B3). Each checks inventory_caller() inside. The
     -- internal ones (inventory_apply_movement, inventory_caller, apply_dispatch_event, retry_dispatch_events_for,
     -- guard_inventory_references) are revoked, and the legacy adjust_stock was dropped by B3.
+    'authenticated decide_account_status(uuid,account_status,text)',
+    'authenticated decide_return(uuid,boolean,text)',
+    'authenticated dispute_until(orders)',
     'authenticated inventory_reconciliation()',
+    'authenticated inventory_reservations()',
     'authenticated is_account_approved()',
+    -- Policy helper for AI case access (20261022080000).
     'authenticated is_application_editable()',
     'authenticated is_approved_dealer()',
     'authenticated is_approved_expert()',
-    -- Policy helper for AI case access (20261022080000).
     'authenticated is_case_expert(uuid)',
     'authenticated is_seller_role(uuid)',
+    'authenticated listing_specifications_valid(jsonb)',
+    'authenticated lock_addable_application(uuid)',
     'authenticated lock_editable_application(uuid)',
+    'authenticated mark_delivered(uuid,boolean)',
+    'authenticated merge_cart(jsonb)',
+    'authenticated place_orders(jsonb,jsonb,text,jsonb)',
+    'authenticated post_count(uuid)', 'authenticated receive_purchase_lines(uuid,jsonb)',
     'authenticated receive_purchase(uuid)',
+    'authenticated receive_returned_goods(uuid,boolean)',
+    'authenticated receive_transfer(uuid,jsonb,text)',
     'authenticated record_movement(uuid,uuid,inventory_movement_direction,inventory_movement_source,numeric,text)',
+    'authenticated record_refund(uuid,numeric,text,text)', 'authenticated remove_expired_stock(uuid,uuid)',
     'authenticated replace_purchase_items(uuid,jsonb,jsonb)',
-    'authenticated retry_dispatch_events()',
+    'authenticated request_return(uuid,text)',
+    'authenticated retry_dispatch_events()', 'authenticated return_to_supplier(uuid,uuid,uuid,numeric,text)',
+    'authenticated save_count_line(uuid,uuid,numeric)',
+    'authenticated send_transfer(uuid,uuid,jsonb,text)',
     'authenticated set_default_location(uuid)',
+    'authenticated set_dispatch_location(uuid,uuid)',
+    'authenticated start_count(uuid)',
     'authenticated submit_application()',
-    'authenticated transfer_stock(uuid,uuid,uuid,numeric,text)'
+    'authenticated transfer_stock(uuid,uuid,uuid,numeric,text)',
+    'authenticated undo_movement(uuid)'
   ],
   'the extra functions signed-in users can execute: the IMS client functions (B1/B3), is_seller_role, and the account-status helpers and decisions (20261005080000), the application helper and submission (20261012080000)');
 
@@ -166,8 +217,8 @@ select is(
 select is(
   (select array_agg(attname::text order by attnum) from pg_attribute
     where attrelid = 'public.profiles_public'::regclass and attnum > 0 and not attisdropped),
-  array['id', 'full_name', 'avatar_url'],
-  'profiles_public exposes only id, full_name and avatar_url (never phone or location)');
+  array['id', 'full_name', 'avatar_url', 'delivery_charge'],
+  'profiles_public exposes only id, full_name, avatar_url and the advertised delivery charge (never phone or location)');
 select tests.expect(null, 'select id, full_name, avatar_url from public.profiles_public where id = ' || tests.l('B'), 'rows:1', 'profiles_public: anon reads the three public columns');
 
 -- profiles: a stranger of every role reads nothing -----------------------------------------------------

@@ -26,9 +26,9 @@ import {
   postAdjustment,
   postStockIn,
   postStockOut,
-  postTransfer,
-  receivePurchase,
+  postUndo,
   removeLocation,
+  setMinimum,
   removeProduct,
   removeSupplier,
   retrySync,
@@ -49,11 +49,11 @@ import type {
   AdjustmentInput,
   StockInInput,
   StockOutInput,
-  TransferInput,
   PurchaseInput,
   PurchaseStatus,
   PurchaseUpdateInput,
   ReportRange,
+  Scope,
   SupplierInput,
   SupplierUpdateInput,
 } from '../types/inventory';
@@ -63,8 +63,13 @@ import { useInventoryMutation } from './mutation';
 // Reads: each under the 'inventory' root, so the last copy is kept on the device and shown offline.
 
 // Reads the inventory dashboard.
-export function useInventoryDashboard() {
-  return useQuery({ queryKey: inventoryKeys.dashboard(), queryFn: fetchDashboard });
+export function useInventoryDashboard(scope: Scope = {}) {
+  return useQuery({
+    queryKey: inventoryKeys.dashboard(scope),
+    queryFn: () => fetchDashboard(scope),
+    // Another place or unit: the old figures stay until the new ones arrive.
+    placeholderData: previous => previous,
+  });
 }
 
 // Reads the dealer's products.
@@ -126,8 +131,8 @@ export function usePurchase(purchaseId: string | undefined) {
 
 /** `enabled`: false outside the inventory system for anyone but an approved dealer (the dealer's bell, D20), since the
  * inventory API refuses everyone else (BR-03/04). */
-export function useStockAlerts(enabled = true) {
-  return useQuery({ queryKey: inventoryKeys.alerts(), queryFn: fetchAlerts, enabled });
+export function useStockAlerts(enabled = true, locationId?: string) {
+  return useQuery({ queryKey: inventoryKeys.alerts(locationId), queryFn: () => fetchAlerts(locationId), enabled });
 }
 
 // Reads the dealer's alert settings.
@@ -137,10 +142,10 @@ export function useAlertSettings() {
 
 /** A period report. While another range of the same report loads, its last figures stay on screen so the chart does
  * not blank; another report's figures are never carried over, since their shape differs. */
-export function useReport<R extends PeriodReportName>(report: R, range: ReportRange) {
+export function useReport<R extends PeriodReportName>(report: R, range: ReportRange, scope: Scope = {}) {
   return useQuery({
-    queryKey: inventoryKeys.report(report, range),
-    queryFn: () => fetchReport(report, range),
+    queryKey: inventoryKeys.report(report, range, scope),
+    queryFn: () => fetchReport(report, range, scope),
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === report ? previous : undefined),
   });
 }
@@ -202,9 +207,9 @@ export function useAdjustment() {
   return useInventoryMutation(({ input, key }: Keyed<AdjustmentInput>) => postAdjustment(input, key));
 }
 
-// Moves stock between two locations.
-export function useTransfer() {
-  return useInventoryMutation(({ input, key }: Keyed<TransferInput>) => postTransfer(input, key));
+// Undoes a recent entry.
+export function useUndoMovement() {
+  return useInventoryMutation(postUndo);
 }
 
 type SaveLocationVariables = { id?: undefined; input: LocationInput } | { id: string; input: LocationUpdateInput };
@@ -213,6 +218,13 @@ type SaveLocationVariables = { id?: undefined; input: LocationInput } | { id: st
 export function useSaveLocation() {
   return useInventoryMutation((variables: SaveLocationVariables) =>
     variables.id === undefined ? createLocation(variables.input) : updateLocation(variables.id, variables.input),
+  );
+}
+
+// Sets or clears a product's minimum at one place.
+export function useSetMinimum() {
+  return useInventoryMutation((variables: { productId: string; locationId: string; minimum: number | null }) =>
+    setMinimum(variables.productId, variables.locationId, variables.minimum),
   );
 }
 
@@ -246,11 +258,6 @@ export function useSavePurchase() {
       ? createPurchase(variables.input, variables.key)
       : updatePurchase(variables.id, variables.input),
   );
-}
-
-// Receives a purchase, adding its lines to stock.
-export function useReceivePurchase() {
-  return useInventoryMutation(receivePurchase);
 }
 
 // Cancels a draft purchase.

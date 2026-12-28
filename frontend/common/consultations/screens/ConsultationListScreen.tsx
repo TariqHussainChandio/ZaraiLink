@@ -7,7 +7,7 @@ import { ChipRow, QueryState, ScreenScaffold } from '../../components';
 import { ListGap } from '../components/ListGap';
 import { ConsultationCard } from '../components/ConsultationCard';
 import { CONSULTATIONS_ROUTES } from '../../constants/routes';
-import { useConsultations } from '../hooks/consultations';
+import { useConsultationAttachmentUrls, useConsultations } from '../hooks/consultations';
 import { isActiveStatus } from '../utils/requests';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
@@ -53,6 +53,10 @@ export function ConsultationListScreen() {
     [consultations, show],
   );
 
+  // The first photo of each case, signed so the queue shows the leaf.
+  const firstPhotos = useMemo(() => shown.flatMap(c => c.images.slice(0, 1)), [shown]);
+  const { data: photoUrls = {} } = useConsultationAttachmentUrls(firstPhotos);
+
   useFocusEffect(
     useCallback(() => {
       if (userId) refetch();
@@ -79,11 +83,13 @@ export function ConsultationListScreen() {
         <View style={styles.list}>
           <FlashList
             data={shown}
+            extraData={photoUrls}
             keyExtractor={item => item.id}
             ItemSeparatorComponent={ListGap}
             renderItem={({ item }) => (
               <ConsultationCard
                 consultation={item}
+                photoUrl={photoUrls[item.images[0] ?? '']}
                 counterpartyName={(isExpert ? item.user?.full_name : item.expert?.full_name) || t('shared.unknown')}
                 onPress={() =>
                   navigation.navigate(CONSULTATIONS_ROUTES.ConsultationDetail, {

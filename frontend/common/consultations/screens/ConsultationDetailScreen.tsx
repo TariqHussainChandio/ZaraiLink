@@ -163,7 +163,7 @@ export function ConsultationDetailScreen() {
     try {
       await statusMutation.mutateAsync(to);
     } catch (error) {
-      snackbar.show(t('detail.updateFailed', { reason: errorMessage(error) }));
+      snackbar.show(t('detail.updateFailed', { reason: errorMessage(error) }), undefined, 'error');
     } finally {
       setPending(null);
     }
@@ -175,7 +175,7 @@ export function ConsultationDetailScreen() {
     try {
       await send.mutateAsync({ body, images });
     } catch (error) {
-      snackbar.show(t('detail.messageFailed', { reason: errorMessage(error) }));
+      snackbar.show(t('detail.messageFailed', { reason: errorMessage(error) }), undefined, 'error');
     }
   };
 
@@ -245,6 +245,9 @@ export function ConsultationDetailScreen() {
 
   // The pinned actions, by who is looking and what the status allows. Only what this person can do now is shown.
   let actionBar: React.ReactNode = null;
+  // While the chat is open the message box is the one bar at the bottom, and the actions sit above the thread; once it
+  // is closed they take that place.
+  const chatOpen = !!status && !isClosedStatus(status);
   if (consultation && status) {
     // Loading and disabled state for one status button.
     const busy = (to: ConsultationStatus) => ({
@@ -346,14 +349,13 @@ export function ConsultationDetailScreen() {
       }
     }
     if (primary || secondary) {
-      actionBar = (
-        <StickyActionBar>
-          <View style={styles.barRow}>
-            {secondary}
-            {primary}
-          </View>
-        </StickyActionBar>
+      const row = (
+        <View style={styles.barRow}>
+          {secondary}
+          {primary}
+        </View>
       );
+      actionBar = chatOpen ? <View style={styles.topActions}>{row}</View> : <StickyActionBar>{row}</StickyActionBar>;
     }
   }
 
@@ -422,7 +424,7 @@ export function ConsultationDetailScreen() {
       footer={
         consultation ? (
           <View>
-            {actionBar}
+            {chatOpen ? null : actionBar}
             {composer}
           </View>
         ) : undefined
@@ -430,6 +432,7 @@ export function ConsultationDetailScreen() {
     >
       <QueryState query={consultationQuery} failureTitle={t('detail.loadFailed')}>
         <View style={styles.flex}>
+          {chatOpen ? actionBar : null}
           <FlashList
             data={items}
             // FlashList v2 has no `inverted`: the newest message is at the bottom and the list starts and follows there.
@@ -607,6 +610,7 @@ function makeStyles({ colors, space, typography }: Theme) {
       marginTop: space[1],
     },
     barRow: { flexDirection: 'row', gap: space[3] },
+    topActions: { paddingVertical: space[2] },
     barButton: { flex: 1 },
     closed: { padding: space[4], backgroundColor: colors.surface },
     sheetBody: { gap: space[4] },

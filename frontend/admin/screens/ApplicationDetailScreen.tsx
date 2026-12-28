@@ -44,6 +44,7 @@ interface Document {
   file_name: string;
   mime_type: string | null;
   size_bytes: number | null;
+  created_at: string;
   required_document: { label: string } | null;
 }
 
@@ -287,7 +288,8 @@ export function ApplicationDetailScreen({ route }: AdminScreenProps<typeof ADMIN
                       <ListRow
                         key={document.id}
                         title={requirement(document)}
-                        meta={openingId === document.id ? t('application.opening') : fileFacts(t, document)}
+                        // The date tells a renewed document from the one it follows.
+                        meta={openingId === document.id ? t('application.opening') : `${fileFacts(t, document)} · ${formatDay(document.created_at)}`}
                         onPress={() => open(document)}
                         accessibilityLabel={t(isImage(document) ? 'application.opensPhoto' : 'application.opensPdf', { name: requirement(document), facts: fileFacts(t, document) })}
                       />
@@ -352,7 +354,9 @@ function makeStyles({ colors, space, typography }: Theme) {
     value: { ...typography.body, color: colors.ink },
     code: { ...typography.code, color: colors.ink },
     badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[1] },
-    decision: { flex: 1, flexDirection: 'row', gap: space[3] },
+    // No flex here: the bar's wrapper is a column of automatic height, where flex: 1 collapses the row and the buttons
+    // hang off the bottom of the screen.
+    decision: { flexDirection: 'row', gap: space[3] },
     decisionButton: { flex: 1 },
   });
 }

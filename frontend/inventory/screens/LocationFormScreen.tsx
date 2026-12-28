@@ -4,10 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ScrollView, Switch, Text, View } from 'react-native';
 import { z } from 'zod';
-import { Banner, Button, FormCard, ScreenState, SelectField, TextField, useToast } from '../../common/components';
+import { Banner, Button, StickyActionBar, ScreenState, SelectField, TextField, useToast } from '../../common/components';
 import { useRoleAccent, useTheme } from '../../theme';
 import { ConfirmSheet } from '../components/ConfirmSheet';
-import { cappedText, TEXT_LIMITS, toTextOrNull } from '../components/formValues';
+import { cappedText, TEXT_LIMITS, toNumberOrNull, toTextOrNull } from '../components/formValues';
 import { makeScreenStyles } from '../components/screenStyles';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useLocations, useRemoveLocation, useSaveLocation } from '../hooks/inventory';
@@ -25,6 +25,14 @@ function makeSchema(t: InventoryText) {
       .max(TEXT_LIMITS.name, t('form.tooLong', { max: TEXT_LIMITS.name })),
     kind: z.enum(['shop', 'godown', 'shelf', 'other']),
     address: cappedText(t, TEXT_LIMITS.address),
+    // The limits of the columns (backend/app/inventory/schemas.py).
+    city: cappedText(t, 80),
+    keeperName: cappedText(t, 120),
+    keeperPhone: cappedText(t, 30),
+    capacity: z
+      .string()
+      .trim()
+      .refine(text => text === '' || Number(text) > 0, t('locationForm.capacityInvalid')),
     isDefault: z.boolean(),
   });
 }
@@ -57,14 +65,23 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', kind: 'godown', address: '', isDefault: false },
+    defaultValues: { name: '', kind: 'godown', address: '', city: '', keeperName: '', keeperPhone: '', capacity: '', isDefault: false },
   });
 
   const filled = useRef(false);
   useEffect(() => {
     if (!location || filled.current) return;
     filled.current = true;
-    reset({ name: location.name, kind: location.kind, address: location.address ?? '', isDefault: location.is_default });
+    reset({
+      name: location.name,
+      kind: location.kind,
+      address: location.address ?? '',
+      city: location.city ?? '',
+      keeperName: location.keeper_name ?? '',
+      keeperPhone: location.keeper_phone ?? '',
+      capacity: location.capacity ? String(location.capacity) : '',
+      isDefault: location.is_default,
+    });
   }, [location, reset]);
 
   // Saves the location (create or update) and goes back.
@@ -74,6 +91,10 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
       name: values.name.trim(),
       kind: values.kind,
       address: toTextOrNull(values.address),
+      city: toTextOrNull(values.city),
+      keeper_name: toTextOrNull(values.keeperName),
+      keeper_phone: toTextOrNull(values.keeperPhone),
+      capacity: toNumberOrNull(values.capacity),
       // Only ever sent to make a location the default; the default moves away by choosing another one.
       ...(values.isDefault && !location?.is_default ? { is_default: true } : {}),
     };
@@ -117,9 +138,8 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
   }
 
   return (
-    // D20: the form is a centred card on the page, as sign-up is.
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, styles.centred]} keyboardShouldPersistTaps="handled">
-      <FormCard>
+    <View style={styles.screen}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Controller
           control={control}
           name="name"
@@ -146,6 +166,64 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
               onBlur={onBlur}
               multiline
               error={errors.address?.message}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="city"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('locationForm.city')}
+              optional
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={errors.city?.message}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="keeperName"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('locationForm.keeperName')}
+              optional
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={errors.keeperName?.message}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="keeperPhone"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('locationForm.keeperPhone')}
+              optional
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              keyboardType="phone-pad"
+              error={errors.keeperPhone?.message}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="capacity"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('locationForm.capacity')}
+              optional
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              keyboardType="decimal-pad"
+              error={errors.capacity?.message}
             />
           )}
         />
@@ -181,11 +259,9 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
             {formError}
           </Banner>
         ) : null}
-        <Button label={t(locationId ? 'shared.saveChanges' : 'locationForm.add')} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
         {locationId && !location?.is_default ? (
           <Button label={t('locationForm.remove')} variant="danger" onPress={() => setConfirmingRemove(true)} />
         ) : null}
-      </FormCard>
       <ConfirmSheet
         visible={confirmingRemove}
         title={t('locationForm.removeTitle')}
@@ -197,5 +273,9 @@ export function LocationFormScreen({ route, navigation }: InventoryScreenProps<t
         onClose={() => setConfirmingRemove(false)}
       />
     </ScrollView>
+      <StickyActionBar>
+        <Button label={t(locationId ? 'shared.saveChanges' : 'locationForm.add')} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
+      </StickyActionBar>
+    </View>
   );
 }

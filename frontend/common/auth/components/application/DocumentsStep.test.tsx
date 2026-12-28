@@ -7,6 +7,7 @@ import { DocumentsStep } from './DocumentsStep';
 import {
   attachDocument,
   fetchApplicationDocuments,
+  fetchDocumentUrl,
   fetchRequiredDocuments,
   removeDocument,
 } from '../../services/applicationService';
@@ -15,6 +16,7 @@ import { pickApplicationDocument } from '../../../../utils/documentPicker';
 jest.mock('expo-image-picker', () => ({ getCameraPermissionsAsync: jest.fn() }));
 jest.mock('../../services/applicationService', () => ({
   attachDocument: jest.fn(),
+  fetchDocumentUrl: jest.fn(),
   fetchApplicationDocuments: jest.fn(),
   fetchRequiredDocuments: jest.fn(),
   removeDocument: jest.fn(),
@@ -130,5 +132,44 @@ describe('DocumentsStep (D2, AU-16)', () => {
     expect(screen.queryByLabelText('Remove cert.pdf')).toBeNull();
     expect(screen.queryByText(/required documents added/)).toBeNull();
     await waitFor(() => expect(mockPermission).not.toHaveBeenCalled());
+  });
+});
+
+describe('DocumentsStep for an approved account (My documents)', () => {
+  it('dates each file, offers to view it and never to remove it', async () => {
+    (fetchDocumentUrl as jest.Mock).mockResolvedValue('https://files.example/cert.pdf');
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderWithQuery(<DocumentsStep role="dealer" userId="user-1" editable keepFiles />);
+
+    expect(await screen.findByText(/Added 12 Oct/)).toBeTruthy();
+    expect(screen.queryByLabelText('Remove cert.pdf')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('View cert.pdf'));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://files.example/cert.pdf'));
+    expect(fetchDocumentUrl).toHaveBeenCalledWith('dealer', 'doc-1');
+  });
+
+  it('sends a newer file only after the person confirms it, since it cannot be taken back', async () => {
+    const file = { uri: 'file:///c.pdf', mimeType: 'application/pdf', fileName: 'c.pdf', sizeBytes: 100 };
+    (pickApplicationDocument as jest.Mock).mockResolvedValue(file);
+    (attachDocument as jest.Mock).mockResolvedValue(added);
+    await renderWithQuery(<DocumentsStep role="dealer" userId="user-1" editable keepFiles />);
+    await fireEvent.press(await screen.findByText('Add another file'));
+
+    expect(await screen.findByText('Add this file?')).toBeTruthy();
+    expect(attachDocument).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add file' }));
+    await waitFor(() => expect(attachDocument).toHaveBeenCalledWith('dealer', 'user-1', file, 'req-reg'));
+  });
+
+  it('updates a file by sending a newer one of the same document, and marks nothing as needed', async () => {
+    const file = { uri: 'file:///c.pdf', mimeType: 'application/pdf', fileName: 'c.pdf', sizeBytes: 100 };
+    (pickApplicationDocument as jest.Mock).mockResolvedValue(file);
+    (attachDocument as jest.Mock).mockResolvedValue(added);
+    await renderWithQuery(<DocumentsStep role="dealer" userId="user-1" editable keepFiles />);
+    await fireEvent.press(await screen.findByLabelText('Update cert.pdf'));
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add file' }));
+    await waitFor(() => expect(attachDocument).toHaveBeenCalledWith('dealer', 'user-1', file, 'req-reg'));
+    expect(screen.queryByText('Needed')).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { fetchOrderById } from '../../orders/services/ordersService';
 import {
   fetchPaymentByOrderId,
   initiatePayment,
+  changePaymentMethod,
   fetchPaymentMethods,
 } from '../services/paymentsService';
 import { useAuthStore } from '../../../state/authStore';
@@ -19,11 +20,13 @@ jest.mock('../services/paymentsService', () => ({
   fetchPaymentMethods: jest.fn(),
   fetchPaymentByOrderId: jest.fn(),
   initiatePayment: jest.fn(),
+  changePaymentMethod: jest.fn(),
 }));
 
 const mockFetchOrder = fetchOrderById as jest.Mock;
 const mockFetchPayment = fetchPaymentByOrderId as jest.Mock;
 const mockInitiate = initiatePayment as jest.Mock;
+const mockChange = changePaymentMethod as jest.Mock;
 
 const order = {
   total: 1550,
@@ -47,6 +50,7 @@ beforeEach(() => {
   mockFetchOrder.mockReset();
   mockFetchPayment.mockReset();
   mockInitiate.mockReset();
+  mockChange.mockReset();
   useAuthStore.setState({ user: { id: 'user-1' } as never });
 });
 
@@ -208,5 +212,32 @@ describe('PaymentMethodScreen', () => {
     mockFetchOrder.mockResolvedValue(order);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByLabelText('Total Rs 1,550')).toBeTruthy();
+  });
+
+  it('swaps an open payment for another method instead of leaving the screen, when asked to change', async () => {
+    mockFetchOrder.mockResolvedValue(order);
+    mockFetchPayment.mockResolvedValue({ id: 'payment-1', method: 'jazzcash', provider: 'sandbox', status: 'pending' });
+    mockChange.mockResolvedValue({ id: 'payment-2' });
+    const props = {
+      navigation: { replace: jest.fn() },
+      route: { params: { orderId: 'order-1', change: true } },
+    } as unknown as OrdersScreenProps<'PaymentMethod'>;
+    await renderWithQuery(<PaymentMethodScreen {...props} />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Change payment method' }));
+    await waitFor(() => expect(mockChange).toHaveBeenCalledWith('order-1', 'cod'));
+    expect(mockInitiate).not.toHaveBeenCalled();
+    expect(props.navigation.replace).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentProcessing, { paymentId: 'payment-2' });
+  });
+
+  it('offers only cash once the seller has accepted the order, gateway or not', async () => {
+    (fetchPaymentMethods as jest.Mock).mockResolvedValue(['cod', 'jazzcash', 'easypaisa', 'card']);
+    mockFetchOrder.mockResolvedValue({ ...order, status: 'confirmed' });
+    mockFetchPayment.mockResolvedValue(null);
+    await renderWithQuery(<PaymentMethodScreen {...makeProps()} />);
+
+    expect(await screen.findByRole('radio', { name: /^Cash on delivery/ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /^JazzCash/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^Debit or credit card/ })).toBeNull();
   });
 });

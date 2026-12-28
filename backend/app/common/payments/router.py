@@ -1,4 +1,4 @@
-"""Payment routes: start a payment, read it, and mark it received or failed."""
+"""Payment routes: start a payment, read it, and mark it received."""
 
 from fastapi import APIRouter, Depends, Header
 
@@ -7,8 +7,8 @@ from app.common import idempotency
 from app.common.pagination import Page, paginate
 from app.common.payments import service
 from app.common.payments.schemas import (
+    ChangeMethodRequest,
     InitiatePaymentRequest,
-    MarkPaymentFailedRequest,
     Payment,
     PaymentMethods,
     PaymentTransaction,
@@ -71,20 +71,18 @@ async def list_payment_transactions(
     return page.finish(await service.fetch_payment_transactions(user, payment_id))
 
 
+# Pays an unpaid order another way.
+@router.post("/change-method", response_model=Payment)
+async def change_method(
+    request: ChangeMethodRequest, user: AuthenticatedUser = Depends(require_authenticated_user)
+) -> dict:
+    return await service.change_payment_method(user, request.order_id, request.method)
+
+
 # Marks a payment as received.
 @router.patch("/{payment_id}/received", response_model=Payment)
 async def mark_received(payment_id: str, user: AuthenticatedUser = Depends(require_authenticated_user)) -> dict:
     return await service.mark_payment_received(user, payment_id)
-
-
-# Marks a payment as failed, with an optional reason.
-@router.patch("/{payment_id}/failed", response_model=Payment)
-async def mark_failed(
-    payment_id: str,
-    request: MarkPaymentFailedRequest,
-    user: AuthenticatedUser = Depends(require_authenticated_user),
-) -> dict:
-    return await service.mark_payment_failed(user, payment_id, request.reason)
 
 
 # Gateway step 1: the wallet number or card; the payment moves to processing and a one-time code is "sent".

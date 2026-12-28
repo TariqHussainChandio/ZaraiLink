@@ -33,16 +33,36 @@ describe('ExportButton', () => {
     await renderWithQuery(<ExportButton report="stock-summary" range={{ from: '2026-10-01', to: '2026-10-31' }} />);
     await fireEvent.press(screen.getByText('Export CSV'));
     await waitFor(() =>
-      expect(api.createExport).toHaveBeenCalledWith({ report: 'stock-summary', from: '2026-10-01', to: '2026-10-31' }),
+      expect(api.createExport).toHaveBeenCalledWith({
+        report: 'stock-summary',
+        from: '2026-10-01',
+        to: '2026-10-31',
+        location_id: null,
+        unit: null,
+      }),
     );
     expect(openURL).toHaveBeenCalledWith(SIGNED);
     expect(await screen.findByText('Your file is ready. The link works for 10 minutes.')).toBeTruthy();
   });
 
+  it('narrows the file to the place and unit on screen', async () => {
+    await renderWithQuery(<ExportButton report="stock-summary" scope={{ locationId: 'loc-godown', unit: 'bag' }} />);
+    await fireEvent.press(screen.getByText('Export CSV'));
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith(expect.objectContaining({ location_id: 'loc-godown', unit: 'bag' })),
+    );
+  });
+
   it('exports reconciliation with no period (it covers all time)', async () => {
     await renderWithQuery(<ExportButton report="reconciliation" />);
     await fireEvent.press(screen.getByText('Export CSV'));
-    await waitFor(() => expect(api.createExport).toHaveBeenCalledWith({ report: 'reconciliation', from: null, to: null }));
+    await waitFor(() => expect(api.createExport).toHaveBeenCalledWith({
+      report: 'reconciliation',
+      from: null,
+      to: null,
+      location_id: null,
+      unit: null,
+    }));
   });
 
   it('makes a new link on every press, so an expired one is never reopened', async () => {

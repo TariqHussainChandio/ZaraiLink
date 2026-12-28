@@ -161,13 +161,11 @@ async def fetch_movements(
     return as_rows(await query.execute())
 
 
-# Reads both movements (out and in) of one transfer.
-async def fetch_transfer_movements(access_token: str, transfer_id: str) -> list[dict]:
+# Writes the opposite of one of the dealer's recent entries (undo_movement) and returns the new movement's id.
+async def undo_movement(access_token: str, movement_id: str) -> str:
     client = await get_user_scoped_client(access_token)
-    response = await (
-        client.table("inventory_movements").select("*").eq("transfer_id", transfer_id).order("direction").execute()
-    )
-    return as_rows(response)
+    response = await client.rpc("undo_movement", {"p_movement_id": movement_id}).execute()
+    return str(response.data)
 
 
 # Records one stock movement through the database's record_movement function.
@@ -195,29 +193,102 @@ async def record_movement(
     return str(response.data)
 
 
-# Moves stock between two locations through the database's transfer function.
-async def transfer_stock(
-    access_token: str, product_id: str, from_location_id: str, to_location_id: str, quantity: float, reason: str | None
-) -> str:
+# Calls one of the stock functions with the dealer's own token and returns what it answers.
+async def call_stock_function(access_token: str, name: str, arguments: dict[str, Any]) -> Any:
     client = await get_user_scoped_client(access_token)
-    response = await client.rpc(
-        "transfer_stock",
-        {
-            "p_product_id": product_id,
-            "p_from_location_id": from_location_id,
-            "p_to_location_id": to_location_id,
-            "p_quantity": _two_decimals(quantity),
-            "p_reason": reason,
-        },
-    ).execute()
-    return str(response.data)
+    response = await client.rpc(name, arguments).execute()
+    return response.data
+
+
+TRANSFER_SELECT = "*, lines:inventory_transfer_lines(product_id,quantity_sent,quantity_received)"
+COUNT_SELECT = "*, lines:inventory_count_lines(product_id,counted,expected)"
+
+
+# The request's page of transfers, newest first, optionally of one status.
+async def fetch_transfers(access_token: str, status: str | None = None) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    query = client.table("inventory_transfers").select(TRANSFER_SELECT)
+    if status:
+        query = query.eq("status", status)
+    return as_rows(await query.order("sent_at", desc=True).order("id").range(*page_range()).execute())
+
+
+# The request's page of counts, newest first, optionally of one status.
+async def fetch_counts(access_token: str, status: str | None = None) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    query = client.table("inventory_counts").select(COUNT_SELECT)
+    if status:
+        query = query.eq("status", status)
+    return as_rows(await query.order("started_at", desc=True).order("id").range(*page_range()).execute())
+
+
+# Reads one transfer or count with its lines, or None.
+async def fetch_with_lines(access_token: str, table: str, select: str, row_id: str) -> dict | None:
+    client = await get_user_scoped_client(access_token)
+    rows = as_rows(await client.table(table).select(select).eq("id", row_id).limit(1).execute())
+    return rows[0] if rows else None
+
+
+# The dealer's goods kept for orders (inventory_reservations).
+async def fetch_reservations(access_token: str) -> list[dict]:
+    return await call_stock_function(access_token, "inventory_reservations", {}) or []
+
+
+# One order with what each of its lines takes from the inventory, or None. Row-level security lets only the order's own
+# parties read it.
+async def fetch_order_goods(access_token: str, order_id: str) -> dict | None:
+    client = await get_user_scoped_client(access_token)
+    rows = as_rows(
+        await client.table("orders")
+        .select("id,seller_id,status,items:order_items(quantity,listing:listings(inventory_product_id))")
+        .eq("id", order_id)
+        .limit(1)
+        .execute()
+    )
+    return rows[0] if rows else None
+
+
+# The dealer's open places, default first.
+async def fetch_open_places(access_token: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    return await _every_page(
+        lambda: (
+            client.table("inventory_locations")
+            .select("id,name,city,is_default")
+            .eq("is_active", True)
+            .order("is_default", desc=True)
+            .order("name")
+            .order("id")
+        )
+    )
+
+
+# Name and unit of the given products.
+async def fetch_product_names(access_token: str, product_ids: list[str]) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    return as_rows(await client.table("inventory_products").select("id,name,unit").in_("id", product_ids).execute())
+
+
+# The stock rows of the given products, at every place.
+async def fetch_stock_of(access_token: str, product_ids: list[str]) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    return await _every_page(
+        lambda: (
+            client.table("inventory_stock")
+            .select("product_id,location_id,quantity")
+            .in_("product_id", product_ids)
+            .order("product_id")
+            .order("location_id")
+        )
+    )
 
 
 # --- products ---------------------------------------------------------------------------------------------------------
 
 # A product with its stock rows and the listings linked to it (listings.inventory_product_id, D8). Each embed follows
 # the single foreign key its table has to inventory_products, and row-level security still filters each one.
-PRODUCT_SELECT = "*, stock:inventory_stock(location_id,quantity), listings(id,title)"
+MINIMUMS = "minimums:inventory_reorder_rules(location_id,min_quantity)"
+PRODUCT_SELECT = f"*, stock:inventory_stock(location_id,quantity), {MINIMUMS}, listings(id,title)"
 
 
 async def fetch_products(access_token: str, include_inactive: bool = False, paged: bool = True) -> list[dict]:
@@ -318,6 +389,14 @@ async def fetch_default_location(access_token: str) -> dict | None:
     client = await get_user_scoped_client(access_token)
     rows = as_rows(await client.table("inventory_locations").select("*").eq("is_default", True).limit(1).execute())
     return rows[0] if rows else None
+
+
+async def fetch_all_locations(access_token: str) -> list[dict]:
+    """Every place of the dealer, closed ones too, with what alerts and reports need to know about it."""
+    client = await get_user_scoped_client(access_token)
+    return await _every_page(
+        lambda: client.table("inventory_locations").select("id,name,is_default,is_active").order("name").order("id")
+    )
 
 
 async def fetch_oldest_location(access_token: str) -> dict | None:
@@ -433,6 +512,21 @@ async def upsert_alert_settings(access_token: str, dealer_id: str, fields: dict[
     return first_row(response)
 
 
+# Sets one product's minimum at one place (D30 W3); row-level security refuses another dealer's product or place.
+async def upsert_reorder_rule(access_token: str, dealer_id: str, product_id: str, location_id: str, minimum: float):
+    client = await get_user_scoped_client(access_token)
+    row: dict[str, Any] = {"dealer_id": dealer_id, "product_id": product_id, "location_id": location_id}
+    row["min_quantity"] = minimum
+    await client.table("inventory_reorder_rules").upsert(row, on_conflict="product_id,location_id").execute()
+
+
+# Removes a place's own minimum, so the product's level applies there again.
+async def delete_reorder_rule(access_token: str, product_id: str, location_id: str) -> None:
+    client = await get_user_scoped_client(access_token)
+    query = client.table("inventory_reorder_rules").delete().eq("product_id", product_id)
+    await query.eq("location_id", location_id).execute()
+
+
 # --- marketplace sync (B3) --------------------------------------------------------------------------------------------
 
 
@@ -500,6 +594,7 @@ async def fetch_all_movements(
     before: str | None = None,
     columns: str = "*",
     sources: list[str] | None = None,
+    location_id: str | None = None,
 ) -> list[dict]:
     """The ledger between two ISO timestamps (`since` inclusive, `before` exclusive; either may be left open), oldest
     first, optionally of some sources only."""
@@ -510,6 +605,8 @@ async def fetch_all_movements(
         query = client.table("inventory_movements").select(columns)
         if sources:
             query = query.in_("source", sources)
+        if location_id:
+            query = query.eq("location_id", location_id)
         if since:
             query = query.gte("created_at", since)
         if before:
@@ -520,7 +617,7 @@ async def fetch_all_movements(
 
 
 # A product with its stock rows; the reports need no listings.
-REPORT_PRODUCT_SELECT = "*, stock:inventory_stock(location_id,quantity)"
+REPORT_PRODUCT_SELECT = f"*, stock:inventory_stock(location_id,quantity), {MINIMUMS}"
 
 
 async def fetch_all_products(access_token: str) -> list[dict]:
@@ -540,18 +637,74 @@ async def fetch_all_names(access_token: str, table: str) -> list[dict]:
 
 
 async def fetch_received_purchases(access_token: str, since: str, before: str) -> list[dict]:
-    """Purchases received between two ISO timestamps, with their lines. Drafts and cancelled purchases moved no stock,
-    so they are no part of what a supplier delivered."""
+    """What suppliers delivered between two ISO timestamps: each purchase with the quantities that arrived in that time,
+    at the place they went to. A purchase received in parts counts each delivery on its own day."""
     client = await get_user_scoped_client(access_token)
-    return await _every_page(
+    receipts = await _every_page(
         lambda: (
-            client.table("inventory_purchases")
-            .select("id,supplier_id,received_at,items:inventory_purchase_items(product_id,quantity,unit_cost)")
-            .eq("status", "received")
+            client.table("inventory_purchase_receipts")
+            .select(
+                "purchase_id,location_id,quantity,received_at,"
+                "item:inventory_purchase_items(product_id,unit_cost),purchase:inventory_purchases(supplier_id)"
+            )
             .gte("received_at", since)
             .lt("received_at", before)
             .order("received_at")
             .order("id")
+        )
+    )
+    purchases: dict[str, dict] = {}
+    for receipt in receipts:
+        purchase = purchases.setdefault(
+            receipt["purchase_id"],
+            {"id": receipt["purchase_id"], "supplier_id": receipt["purchase"]["supplier_id"], "items": []},
+        )
+        purchase["items"].append(
+            {**receipt["item"], "location_id": receipt["location_id"], "quantity": receipt["quantity"]}
+        )
+    return list(purchases.values())
+
+
+# What went back to the supplier from one purchase, per product; an undone return does not count.
+async def fetch_supplier_returns(access_token: str, purchase_id: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    returns = as_rows(
+        await client.table("inventory_movements")
+        .select("id,product_id,quantity")
+        .eq("purchase_id", purchase_id)
+        .eq("source", "SUPPLIER_RETURN")
+        .execute()
+    )
+    if not returns:
+        return []
+    undone = as_rows(
+        await client.table("inventory_movements")
+        .select("reversal_of")
+        .in_("reversal_of", [row["id"] for row in returns])
+        .execute()
+    )
+    gone = {row["reversal_of"] for row in undone}
+    totals: dict[str, float] = {}
+    for row in returns:
+        if row["id"] not in gone:
+            totals[row["product_id"]] = totals.get(row["product_id"], 0) + float(row["quantity"])
+    return [{"product_id": product_id, "quantity": round(total, 2)} for product_id, total in totals.items()]
+
+
+# Lot stock that has an expiry date on or before the given day.
+async def fetch_dated_lot_stock(access_token: str, until: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    return await _every_page(
+        lambda: (
+            client.table("inventory_batch_stock")
+            .select(
+                "batch_id,location_id,quantity,location:inventory_locations(name),"
+                "batch:inventory_batches!inner(product_id,lot_number,expiry_date,product:inventory_products(name,unit))"
+            )
+            .gt("quantity", 0)
+            .lte("batch.expiry_date", until)
+            .order("batch_id")
+            .order("location_id")
         )
     )
 

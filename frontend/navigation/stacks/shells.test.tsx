@@ -50,7 +50,7 @@ function tabLabels(): string[] {
 describe('role shells', () => {
   it.each([
     // D20: the farmer's tabs are plain pictures with short words; the buyer has no experts, and a Cart of their own.
-    ['farmer', ['Home', 'Market', 'Orders', 'AI', 'Account']],
+    ['farmer', ['Home', 'Market', 'Orders', 'Crop check', 'Account']],
     ['buyer', ['Dashboard', 'Market', 'Cart', 'Orders', 'Account']],
     ['dealer', ['Home', 'Market', 'Orders', 'Messages', 'Account']],
     ['expert', ['Requests', 'Cases', 'Messages', 'Account']],
@@ -89,15 +89,14 @@ describe('role shells', () => {
     expect(StyleSheet.flatten(label.props.style).fontSize).toBe(lightTheme.typography.bodyStrong.fontSize);
   });
 
-  it('gives the admin areas other than the Overview only their name and Back to the Overview, with no Menu (D20)', async () => {
+  it('gives every admin area its name and the Menu button, and the photo only to the Overview (U8)', async () => {
     await renderShell('admin');
     expect(screen.getByRole('button', { name: /^Menu/ })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: /^Menu/ }), { nativeEvent: { pageY: 140, locationY: 20 } });
-    await fireEvent.press(await screen.findByRole('button', { name: /^Approvals/ }));
-    await fireEvent.press(await screen.findByRole('menuitem', { name: /^Applications/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Menu/ }));
+    await fireEvent.press(await screen.findByRole('menuitem', { name: /^Applications/, includeHiddenElements: true }));
     expect(await screen.findByRole('header', { name: 'Approvals' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Back to the Overview' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Menu/ })).toBeNull();
+    // The overview stays mounted beneath the drawer's other areas, so this counts what is in front.
+    expect(screen.getAllByRole('button', { name: /^Menu/ }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Your profile' })).toBeNull();
   });
 

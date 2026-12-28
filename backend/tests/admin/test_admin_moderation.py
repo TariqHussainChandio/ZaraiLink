@@ -352,4 +352,4 @@ def test_the_admin_order_list_passes_the_status_filter(as_user):
     with patch("app.admin.router.service.fetch_all_orders", new=AsyncMock(return_value=[])) as fetch:
         response = client.get("/api/v1/admin/orders?status=disputed")
     assert response.status_code == 200, response.text
-    fetch.assert_awaited_once_with(ADMIN, "disputed")
+    fetch.assert_awaited_once_with(ADMIN, "disputed", False)

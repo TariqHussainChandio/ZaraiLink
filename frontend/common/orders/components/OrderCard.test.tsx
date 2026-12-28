@@ -22,6 +22,7 @@ const order = (overrides: Partial<OrderWithItems> = {}): OrderWithItems =>
     product_subtotal: 500,
     delivery_charge: 0,
     total: 500,
+    order_number: 7,
     created_at: '2026-01-01T12:00:00.000Z',
     updated_at: '2026-01-01T12:00:00.000Z',
     order_items: [item(2, 'Wheat seeds')],
@@ -35,26 +36,26 @@ describe('OrderCard', () => {
     await render(<OrderCard order={order()} counterpartyName="Green Farms" onPress={() => {}} />);
     expect(screen.getByText('Green Farms')).toBeTruthy();
     // The day follows the app's format ("1 Jan", with the year when it is not this one), never the phone's locale.
-    expect(screen.getByText(/^2 × Wheat seeds · 1 Jan/)).toBeTruthy();
+    expect(screen.getByText(/^ZL-000007 · 2 × Wheat seeds · 1 Jan/)).toBeTruthy();
     expect(screen.getByText('Rs 500')).toBeTruthy();
     expect(screen.getByText('Pending')).toBeTruthy();
   });
 
   it('lists up to two items and counts the rest', async () => {
     await render(<OrderCard order={order({ order_items: [item(1), item(2), item(3), item(4)] as never })} counterpartyName="Green Farms" onPress={() => {}} />);
-    expect(screen.getByText(/^1 × Seed 1, 2 × Seed 2 and 2 more · /)).toBeTruthy();
+    expect(screen.getByText(/^ZL-000007 · 1 × Seed 1, 2 × Seed 2 and 2 more · /)).toBeTruthy();
   });
 
   it('names a removed listing instead of leaving a blank', async () => {
     const removed = { ...item(1), listing_id: null, listing: null };
     await render(<OrderCard order={order({ order_items: [removed] as never })} counterpartyName="Green Farms" onPress={() => {}} />);
-    expect(screen.getByText(/^1 × Listing removed · /)).toBeTruthy();
+    expect(screen.getByText(/^ZL-000007 · 1 × Listing removed · /)).toBeTruthy();
   });
 
   it('reads the total and the status aloud from the row, in the status word', async () => {
     await render(<OrderCard order={order({ status: 'payment_failed' })} counterpartyName="Green Farms" onPress={() => {}} />);
     // The row is one TalkBack stop that reads every part of it: name, items and date, the status word, and the total.
-    expect(screen.getByRole('button').props.accessibilityLabel).toBe('Green Farms, 2 × Wheat seeds · 1 Jan, Payment failed, Rs 500');
+    expect(screen.getByRole('button').props.accessibilityLabel).toBe('Green Farms, ZL-000007 · 2 × Wheat seeds · 1 Jan, Payment failed, Rs 500');
     expect(screen.getByText('Rs 500')).toBeTruthy();
     expect(screen.getByText('Payment failed')).toBeTruthy();
   });

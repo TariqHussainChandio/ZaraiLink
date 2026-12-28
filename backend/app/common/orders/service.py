@@ -1,4 +1,4 @@
-"""Order service: checkout, order status rules and expiry of stale pending orders."""
+"""Order service: checkout and order status rules."""
 
 import asyncio
 import logging
@@ -11,45 +11,41 @@ from postgrest.exceptions import APIError
 from app.auth.dependencies import AuthenticatedUser
 from app.common.errors import AppHTTPException
 from app.common.orders import repository as repo
+from app.common.orders.schemas import CheckoutRequest
+from app.common.payments import service as payments_service
 
-# Full SRDS v4.0 §12.2 lifecycle. `payment_failed` is reachable from `pending`/`confirmed` —
-# Payments' manual flow moves an order there when the seller records non-payment before
-# fulfillment starts. `disputed`->`refunded`/`completed` are schema-valid for admin resolution
-# tooling even though no buyer/seller screen exposes them. Moved verbatim from the frontend.
-# `expired` is deliberately NOT reachable from here as a `to` target — it's a system-only
-# transition applied directly by `_expire_stale_pending_orders`, never something a participant
-# can request through `update_order_status` (a buyer who wants out of a pending order already
-# has `cancelled` for that).
+# The status cycle (docs/plan-orders-o2.md); the database holds the same rules (guard_orders_update). `expired` is not
+# a target anyone can ask for: the scheduled job writes it (run_order_deadlines).
 ALLOWED_TRANSITIONS: dict[str, list[str]] = {
-    "pending": ["confirmed", "rejected", "cancelled", "payment_failed"],
-    "confirmed": ["processing", "cancelled", "payment_failed"],
-    "processing": ["ready"],
-    # D5 (A4): the seller dispatches before completing; stock leaves at dispatch, and nothing dispatched is cancelled.
-    "ready": ["dispatched"],
-    "dispatched": ["completed"],
+    # Paying is what moves it on (the database does that); the buyer can only give it up.
+    "awaiting_payment": ["cancelled"],
+    "pending": ["confirmed", "rejected", "cancelled"],
+    "confirmed": ["processing", "cancelled"],
+    "processing": ["ready", "cancelled"],
+    # D5: stock leaves at dispatch, and nothing dispatched is cancelled.
+    "ready": ["dispatched", "cancelled"],
+    "dispatched": ["delivered", "completed", "delivery_failed", "disputed"],
+    # `returned` is written when the seller has the goods back, not asked for as a status.
+    "delivery_failed": ["disputed"],
+    "delivered": ["completed", "disputed"],
     "completed": ["disputed"],
     "cancelled": [],
     "rejected": [],
     "payment_failed": [],
-    "disputed": ["refunded", "completed"],
+    "disputed": ["refunded", "completed", "returned"],
     "refunded": [],
     "expired": [],
+    "returned": [],
 }
 
-# Who may request each target status. The state machine above says which moves exist; this says whose move it is,
-# so the rule holds for any client and not only for an app that hides the buttons. `cancelled` is the one move both
-# sides may make. A `disputed` order is resolved by an admin only (see `update_order_status`).
+# Who may ask for each status, so the rule holds for any client and not only for an app that hides the buttons. Both
+# sides may cancel (the buyer only until the seller starts on it). A `disputed` order is the admin's alone. `delivered`
+# is the seller handing over; `completed` is the buyer confirming receipt.
 SELLER_ONLY_TARGETS = frozenset(
-    {"confirmed", "rejected", "processing", "ready", "dispatched", "completed", "payment_failed"}
+    {"confirmed", "rejected", "processing", "ready", "dispatched", "delivered", "delivery_failed"}
 )
-BUYER_ONLY_TARGETS = frozenset({"disputed"})
-
-# How long a seller has to act on a new order before it silently expires. No scheduler exists
-# in this stack, so this is enforced lazily (see `_expire_stale_pending_orders`) rather than by
-# a background job. 48 hours, not e.g. 24 — SRDS doesn't specify a value, and a seller who checks
-# in once a day or two is normal usage this shouldn't punish; long enough to be forgiving, short
-# enough that a buyer isn't left hanging indefinitely.
-PENDING_ORDER_EXPIRY_HOURS = 48
+BUYER_ONLY_TARGETS = frozenset({"completed", "disputed"})
+BUYER_CANCELLABLE_STATUSES = frozenset({"awaiting_payment", "pending", "confirmed"})
 
 # The checkout's IMS stock read (D7): how long it may take before checkout goes on without it, and the faults it can
 # have: the database refusing or timing out the call (PostgREST APIError), a dropped connection (httpx.HTTPError), our
@@ -61,27 +57,8 @@ STOCK_READ_FAULTS = (APIError, httpx.HTTPError, TimeoutError, KeyError, TypeErro
 logger = logging.getLogger(__name__)
 
 
-async def _expire_stale_pending_orders(user: AuthenticatedUser) -> None:
-    """
-    Runs on every order list/detail read rather than on a schedule — nothing in this stack runs
-    one. Scoped to the caller's own token, so RLS (`orders_update_participants`) naturally limits
-    this to orders the caller is buyer or seller on, never a blanket sweep across every order.
-    `changed_by=None` in the history row (rather than attributing it to whichever user happened
-    to trigger the sweep) because this is a system transition, not that user's action —
-    `order_status_history.changed_by` is nullable for exactly this. The existing
-    `notify_order_status_changed` DB trigger fires on the status UPDATE same as any other
-    transition, so the OTHER party gets notified without any extra code here — same skip-the-
-    acting-session's-own-auth.uid() convention every other status change already gets from
-    `create_notification`'s `p_skip_self`.
-    """
-    cutoff = (datetime.now(UTC) - timedelta(hours=PENDING_ORDER_EXPIRY_HOURS)).isoformat()
-    for order_id in await repo.fetch_stale_pending_order_ids(user.access_token, user.id, cutoff):
-        # The history row is written by the database trigger from this status change (system transition, no actor).
-        await repo.update_order_status(user.access_token, order_id, "expired")
-
-
-async def _linked_stock(listing_ids: list[str]) -> dict[str, float] | None:
-    """The exact IMS figures for the cart's linked listings, or None when the IMS cannot answer in time.
+async def _open_stock(listing_ids: list[str]) -> dict[str, float] | None:
+    """What can still be accepted of each listing (stock less accepted orders), or None when it cannot be read.
 
     An IMS problem never breaks the marketplace (SRDS §53.39, D7): a refused, failed, malformed or slow read is logged
     and checkout goes on without the pre-check. The database is still the gate (D6): the seller's confirm
@@ -96,108 +73,122 @@ async def _linked_stock(listing_ids: list[str]) -> dict[str, float] | None:
         return None
 
 
-async def _assert_available(access_token: str, cart_items: list[dict]) -> dict[str, dict]:
+async def _assert_available(access_token: str, cart_items: list[dict]) -> None:
     """
-    Re-validates every cart item against the database immediately before creating any order —
-    the cart is client-side/persisted-local and can go stale (another buyer bought the last
-    stock, a seller edited the price/quantity or deactivated the listing) between "add to cart"
-    and checkout. Returns the authoritative listing rows keyed by id, so `checkout()` can price
-    the order from `listing.price` — never from anything the client sent — closing a real gap
-    the original frontend implementation had (it priced orders from the client-cached cart
-    item's `price` field, which a manipulated client could have set to anything).
+    Re-validates every cart item against the database just before the order is placed: the cart is kept on the phone and
+    can go stale (stock bought by someone else, a listing hidden). The database refuses a missing listing again inside
+    place_orders; the stock figures are checked here, where the IMS can be asked with a deadline.
 
     The listing read is the caller's own (row-level security decides what they may buy). Only listings linked to an
-    IMS product (D8) need the IMS: an unlinked listing's stock is its own quantity, so a farmer's listing never waits
-    on, or fails with, the dealer inventory. A refusal names the listing, never the figure (SRDS §15).
+    IMS product (D8) need the IMS, so a farmer's listing never waits on, or fails with, the dealer inventory. Stock
+    held by accepted orders is not offered again (D26), the same figure the availability word and the cart use. A
+    refusal names the listing, never the figure (SRDS §15).
     """
     listing_ids = list({item["listing_id"] for item in cart_items})
     listings = await repo.fetch_listings_for_checkout(access_token, listing_ids)
     listings_by_id = {listing["id"]: listing for listing in listings}
     linked = [listing["id"] for listing in listings if listing.get("inventory_product_id")]
-    linked_stock = await _linked_stock(linked)
+    linked_stock = await _open_stock(linked)
+    # Read apart, so an IMS fault cannot cost a farmer's listing its check.
+    own_stock = await _open_stock([listing["id"] for listing in listings if not listing.get("inventory_product_id")])
 
+    # The same listing on two lines is one order line (place_orders adds them), so the stock check adds them too.
+    wanted: dict[str, float] = {}
     for item in cart_items:
-        listing = listings_by_id.get(item["listing_id"])
+        wanted[item["listing_id"]] = wanted.get(item["listing_id"], 0) + item["quantity"]
+
+    for listing_id, quantity in wanted.items():
+        listing = listings_by_id.get(listing_id)
         if listing is None or listing["status"] != "active":
-            raise AppHTTPException(422, f"Listing {item['listing_id']} is no longer available.", "listing_unavailable")
+            raise AppHTTPException(422, f"Listing {listing_id} is no longer available.", "listing_unavailable")
         if listing.get("inventory_product_id"):
             if linked_stock is None:
-                continue  # the IMS did not answer: confirm and dispatch decide (see _linked_stock)
+                continue  # the IMS did not answer: confirm and dispatch decide (see _open_stock)
             available = linked_stock.get(listing["id"], 0)
         else:
-            available = listing["quantity"]
-        if item["quantity"] > available:
+            available = (own_stock or {}).get(listing_id, listing["quantity"])
+        if quantity > available:
             raise AppHTTPException(422, f"Not enough stock for {listing['title']}.", "insufficient_stock")
 
-    return listings_by_id
+
+async def checkout(user: AuthenticatedUser, request: CheckoutRequest, checkout_key: str | None = None) -> list[dict]:
+    """Places one order per seller, all of them or none (place_orders).
+
+    Prices and delivery charges are the sellers' own (BR-09, D23); the request carries only what the buyer saw, so a
+    change since then is refused, not silently billed."""
+    if checkout_key:
+        # A repeat of a checkout that already went through gets its orders back, even if the stock has since gone.
+        placed = await repo.fetch_orders_by_checkout_key(user.access_token, user.id, checkout_key)
+        if placed:
+            return placed
+
+    if not set(request.payment_methods.values()) <= set(payments_service.offered_methods()):
+        raise HTTPException(status_code=409, detail="This payment method is not available")
+
+    items = [item.model_dump() for item in request.cart_items]
+    await _assert_available(user.access_token, items)
+    details = request.model_dump(
+        include={"fulfilment", "delivery_address", "delivery_city", "contact_phone", "buyer_note", "payment_methods"}
+    )
+    expected = None
+    if request.expected_totals is not None:
+        expected = {seller: round(total, 2) for seller, total in request.expected_totals.items()}
+    try:
+        return await repo.place_orders(user.access_token, items, details, checkout_key, expected)
+    except APIError as exc:
+        # The function's own codes: a listing that went while we were checking, and a changed price or charge.
+        if exc.code == "ZL001":
+            raise AppHTTPException(422, "A listing is no longer available.", "listing_unavailable") from exc
+        if exc.code == "ZL002":
+            raise AppHTTPException(409, "A price or delivery charge changed.", "checkout_changed") from exc
+        raise
 
 
-async def checkout(
-    user: AuthenticatedUser, cart_items: list[dict], delivery_charge_by_seller: dict[str, float]
-) -> list[dict]:
-    """
-    `orders` is single-buyer/single-seller, so a cart spanning multiple sellers becomes one
-    order per seller (grouped by each listing's actual `owner_id`, never a client-supplied
-    seller id). `product_subtotal` is computed from each listing's current `price` (server-
-    authoritative), not whatever price the client's cart happened to have cached. Delivery
-    charge stays client-supplied per seller — there's no authoritative server-side shipping
-    rate in this app (BR-09: delivery is always a separate, explicit, manually-agreed line, not
-    computed) — a seller with no entry gets `delivery_charge = 0`.
-    """
-    listings_by_id = await _assert_available(user.access_token, cart_items)
-
-    by_seller: dict[str, list[dict]] = {}
-    for item in cart_items:
-        seller_id = listings_by_id[item["listing_id"]]["owner_id"]
-        by_seller.setdefault(seller_id, []).append(item)
-
-    created_orders = []
-    for seller_id, items in by_seller.items():
-        subtotal = sum(listings_by_id[item["listing_id"]]["price"] * item["quantity"] for item in items)
-        delivery_charge = delivery_charge_by_seller.get(seller_id, 0)
-
-        # Each call below needs the previous one's result (order["id"]), so they run one after another.
-        order = await repo.insert_order(user.access_token, user.id, seller_id, subtotal, delivery_charge)
-        await repo.insert_order_items(
-            user.access_token,
-            order["id"],
-            [
-                {
-                    "listing_id": item["listing_id"],
-                    "quantity": item["quantity"],
-                    "unit_price": listings_by_id[item["listing_id"]]["price"],
-                }
-                for item in items
-            ],
-        )
-        # The database prices the items from the listings, sums the subtotal and writes the first history row, so the
-        # order is read again: the row returned by the insert was taken before any item existed (subtotal 0).
-        created_orders.append(await repo.fetch_order_by_id(user.access_token, order["id"]) or order)
-
-    return created_orders
-
-
-# Lists the user's orders after expiring stale pending ones.
+# Lists the user's orders.
 async def fetch_orders_for_user(user: AuthenticatedUser, as_: str) -> list[dict]:
-    await _expire_stale_pending_orders(user)
     return await repo.fetch_orders_for_user(user.access_token, user.id, as_)
 
 
-async def read_orders_for_user(user: AuthenticatedUser, as_: str) -> list[dict]:
-    """The orders as fetch_orders_for_user returns them, without first expiring stale pending orders: for
-    read-only summaries (analytics), which must not change order state as a side effect."""
-    return await repo.fetch_orders_for_user(user.access_token, user.id, as_)
+# The order list's tabs (the app's BUCKET_OF): Open is everything still moving, a dispute included; Cancelled is every
+# way an order ended without goods changing hands.
+ORDER_TABS: dict[str, tuple[str, ...]] = {
+    "open": (
+        "awaiting_payment",
+        "pending",
+        "confirmed",
+        "processing",
+        "ready",
+        "dispatched",
+        "delivered",
+        "disputed",
+        "delivery_failed",
+    ),
+    "completed": ("completed", "refunded"),
+    "cancelled": ("returned", "cancelled", "rejected", "expired", "payment_failed"),
+}
 
 
-async def fetch_all_orders(user: AuthenticatedUser, status: str | None = None) -> list[dict]:
+async def count_orders_by_tab(user: AuthenticatedUser, as_: str) -> dict[str, int]:
+    counts = await asyncio.gather(
+        *(repo.count_orders(user.access_token, user.id, as_, statuses) for statuses in ORDER_TABS.values())
+    )
+    return dict(zip(ORDER_TABS, counts, strict=True))
+
+
+# Open orders the deadline job never closes by itself: after this long without a move, somebody should look.
+OVERDUE_STATUSES = ("confirmed", "processing", "ready", "dispatched", "delivered", "delivery_failed", "disputed")
+OVERDUE_AFTER = timedelta(days=3)
+
+
+async def fetch_all_orders(user: AuthenticatedUser, status: str | None = None, overdue: bool = False) -> list[dict]:
     """Every order on the platform, for the admin console (row-level security admits only an admin). The status filter
     runs in the database, so the admin's Disputed view finds every disputed order, not only those on the first page."""
-    return await repo.fetch_all_orders(user.access_token, status)
+    stalled_since = (datetime.now(UTC) - OVERDUE_AFTER).isoformat() if overdue else None
+    return await repo.fetch_all_orders(user.access_token, status, stalled_since, OVERDUE_STATUSES)
 
 
 # Returns one order, or 404.
 async def fetch_order_by_id(user: AuthenticatedUser, order_id: str) -> dict:
-    await _expire_stale_pending_orders(user)
     order = await repo.fetch_order_by_id(user.access_token, order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
@@ -209,29 +200,32 @@ async def fetch_order_status_history(user: AuthenticatedUser, order_id: str) -> 
     return await repo.fetch_order_status_history(user.access_token, order_id)
 
 
-async def update_order_status(user: AuthenticatedUser, order_id: str, to: str, reason: str | None = None) -> None:
+async def update_order_status(
+    user: AuthenticatedUser,
+    order_id: str,
+    to: str,
+    reason: str | None = None,
+    cash_collected: bool | None = None,
+    location_id: str | None = None,
+) -> None:
     """
-    Never trusts a client-supplied "current status" — the order (and therefore its real current
-    status) is always re-read from the database first. Ownership: only the order's buyer or
-    seller may act on it freely, matching `orders_update_participants` RLS. A non-participant
-    admin is allowed ONLY when the order is currently `disputed` — i.e. admin dispute resolution
-    (`disputed -> refunded` / `disputed -> completed`, see ALLOWED_TRANSITIONS below) — never on
-    any other transition, and in particular never on `ready -> dispatched`, which takes the seller's stock (the
-    `apply_order_dispatch` trigger, 20261019080000_order_dispatch.sql). The database enforces the same rule again
-    (`orders_update_participants` and `guard_orders_update`) as defense in depth.
+    Never trusts a client-supplied current status: the order is re-read first. Only its buyer or seller may move it,
+    except that an admin settles a `disputed` order. The database enforces the same rules again (guard_orders_update,
+    mark_delivered, confirm_receipt) as defense in depth.
 
-    `reason` belongs to the admin's dispute resolution alone (SRDS §14): required there, stored as admin_action_reason
-    and audited. From anyone else it is refused rather than dropped, so a client never believes a reason was recorded
-    when it was not (and guard_orders_update would refuse it from a non-admin anyway).
+    `reason` is what the other side is told: required to reject, to cancel (except a buyer withdrawing an order nobody
+    has accepted) and to dispute; required from the admin settling a dispute, where it is stored as
+    admin_action_reason and audited (BR-15). `cash_collected` belongs to `delivered` alone. Either one anywhere else is
+    refused rather than dropped, so a client never believes something was recorded when it was not.
     """
-    await _expire_stale_pending_orders(user)
     order = await repo.fetch_order_by_id(user.access_token, order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
 
-    is_participant = order["buyer_id"] == user.id or order["seller_id"] == user.id
+    is_buyer = order["buyer_id"] == user.id
+    is_seller = order["seller_id"] == user.id
     is_admin_resolving_dispute = user.role == "admin" and order["status"] == "disputed"
-    if not is_participant and not is_admin_resolving_dispute:
+    if not is_buyer and not is_seller and not is_admin_resolving_dispute:
         raise HTTPException(status_code=403, detail="Not a participant in this order")
 
     from_status = order["status"]
@@ -242,38 +236,85 @@ async def update_order_status(user: AuthenticatedUser, order_id: str, to: str, r
         # Only the admin resolves a dispute; the seller closing a buyer's dispute themselves would defeat it.
         if user.role != "admin":
             raise HTTPException(status_code=403, detail="Only an admin can resolve a disputed order")
-    elif to in SELLER_ONLY_TARGETS and order["seller_id"] != user.id:
+    elif to in SELLER_ONLY_TARGETS and not is_seller:
         raise HTTPException(status_code=403, detail="Only the seller can make this change to an order")
-    elif to in BUYER_ONLY_TARGETS and order["buyer_id"] != user.id:
+    elif to in BUYER_ONLY_TARGETS and not is_buyer:
         raise HTTPException(status_code=403, detail="Only the buyer can make this change to an order")
+    elif to == "cancelled" and is_buyer and from_status not in BUYER_CANCELLABLE_STATUSES:
+        raise HTTPException(status_code=403, detail="Only the seller can cancel an order that is being prepared")
 
-    if is_admin_resolving_dispute and reason is None:
-        raise AppHTTPException(422, "Settling a dispute needs a reason both parties can read.", "validation_failed")
-    if not is_admin_resolving_dispute and reason is not None:
-        raise AppHTTPException(422, "Only an admin settling a dispute gives a reason here.", "validation_failed")
+    _check_extras(from_status, to, is_buyer, is_admin_resolving_dispute, reason, cash_collected)
+    if location_id is not None:
+        if to != "dispatched":
+            raise AppHTTPException(422, "Only a dispatch leaves from a place.", "validation_failed")
+        await _choose_dispatch_place(user, order_id, location_id)
 
     try:
-        # Database triggers do the rest in the same statement: confirming checks the stock is there, dispatching takes
-        # it and writes the outbox events (D5-D7), and each move writes its history row. A shortage (P0001) fails the
-        # update as a whole, so nothing is half done.
+        # Database triggers do the rest in the same statement: confirming reserves the stock, dispatching takes it and
+        # writes the outbox events (D5-D7), and each move writes its history row. A shortage (P0001) fails the whole.
         if is_admin_resolving_dispute:
             await repo.update_order_status(user.access_token, order_id, to, admin_action_reason=reason)
+        elif to == "delivered":
+            await repo.mark_delivered(user.access_token, order_id, bool(cash_collected))
+        elif to == "completed":
+            await repo.confirm_receipt(user.access_token, order_id)
         else:
-            await repo.update_order_status(user.access_token, order_id, to)
+            await repo.update_order_status(user.access_token, order_id, to, status_reason=reason)
     except APIError as exc:
         if exc.code == "P0001":
             raise AppHTTPException(
                 422, exc.message or "Not enough stock for this order.", "insufficient_stock"
             ) from exc
+        # A rule the read above could not judge: a deadline passed, a second dispute, the order moved on meanwhile.
+        if exc.code == "23514":
+            raise AppHTTPException(422, exc.message or "This order cannot be changed.", "invalid_transition") from exc
+        if exc.code == "42501":
+            raise HTTPException(status_code=403, detail=exc.message or "Not allowed") from exc
         raise
 
-    # BR-15: an admin's dispute decision is audited as order_administrative_action with the reason in new_state.
-    # The audit row is written atomically by the database (20261023080000).
+
+async def _choose_dispatch_place(user: AuthenticatedUser, order_id: str, location_id: str) -> None:
+    """Records where a dispatch leaves from. A refusal (not the seller's place) stops the dispatch; an inventory that
+    cannot be reached does not: the order goes out and the default place is used when the inventory catches up (D7)."""
+    try:
+        await repo.set_dispatch_location(user.access_token, order_id, location_id)
+    except APIError as exc:
+        if exc.code in ("42501", "P0002"):
+            raise HTTPException(status_code=403, detail=exc.message or "Not allowed") from exc
+        logger.warning("IMS unavailable; dispatching order %s from the default place", order_id, exc_info=True)
+    except httpx.HTTPError:
+        logger.warning("IMS unavailable; dispatching order %s from the default place", order_id, exc_info=True)
+
+
+# Refuses a missing reason or cash answer, and one given where it means nothing.
+def _check_extras(
+    from_status: str,
+    to: str,
+    is_buyer: bool,
+    is_admin_resolving_dispute: bool,
+    reason: str | None,
+    cash_collected: bool | None,
+) -> None:
+    if to == "delivered" and cash_collected is None:
+        raise AppHTTPException(422, "Say whether the cash was collected.", "validation_failed")
+    if to != "delivered" and cash_collected is not None:
+        raise AppHTTPException(422, "Only a delivery records the cash.", "validation_failed")
+
+    if is_admin_resolving_dispute:
+        if reason is None:
+            raise AppHTTPException(422, "Settling a dispute needs a reason both parties can read.", "validation_failed")
+        return
+    withdrawing = to == "cancelled" and is_buyer and from_status == "pending"
+    if to in ("rejected", "disputed", "cancelled", "delivery_failed"):
+        if reason is None and not withdrawing:
+            raise AppHTTPException(422, "Give a reason the other side can read.", "validation_failed")
+    elif reason is not None:
+        raise AppHTTPException(422, "This change takes no reason.", "validation_failed")
 
 
 # The statuses an admin may cancel from (guard_orders_update, 20261023080000_admin_moderation.sql). Dispatched and
 # completed orders are not cancelled: the goods have left the seller (D5).
-ADMIN_CANCELLABLE_STATUSES = frozenset({"pending", "confirmed", "processing", "ready"})
+ADMIN_CANCELLABLE_STATUSES = frozenset({"awaiting_payment", "pending", "confirmed", "processing", "ready"})
 
 
 async def cancel_order_as_admin(user: AuthenticatedUser, order_id: str, reason: str) -> dict:
@@ -302,3 +343,67 @@ async def cancel_order_as_admin(user: AuthenticatedUser, order_id: str, reason: 
 
     # The audit row is written atomically by the database (20261023080000).
     return await repo.fetch_order_by_id(user.access_token, order_id) or updated
+
+
+async def _run_order_function(user: AuthenticatedUser, order_id: str, name: str, params: dict) -> None:
+    """Returns and refunds are decided by the database functions (who, when, how much); this turns a refusal into the
+    API's answer. The order is read first, so an order the caller cannot see is a 404."""
+    await fetch_order_by_id(user, order_id)
+    try:
+        await repo.call_order_function(user.access_token, name, {"p_order_id": order_id, **params})
+    except APIError as exc:
+        if exc.code in ("23514", "23505"):
+            raise AppHTTPException(422, exc.message or "This order cannot be changed.", "invalid_transition") from exc
+        if exc.code == "42501":
+            raise HTTPException(status_code=403, detail=exc.message or "Not allowed") from exc
+        raise
+
+
+async def request_return(user: AuthenticatedUser, order_id: str, reason: str) -> None:
+    await _run_order_function(user, order_id, "request_return", {"p_reason": reason})
+
+
+async def decide_return(user: AuthenticatedUser, order_id: str, approve: bool, reason: str | None) -> None:
+    await _run_order_function(user, order_id, "decide_return", {"p_approve": approve, "p_reason": reason})
+
+
+async def receive_returned_goods(user: AuthenticatedUser, order_id: str, resellable: bool) -> None:
+    await _run_order_function(user, order_id, "receive_returned_goods", {"p_resellable": resellable})
+
+
+async def record_refund(
+    user: AuthenticatedUser, order_id: str, amount: float, method: str, reference: str | None
+) -> None:
+    params = {"p_amount": round(amount, 2), "p_method": method, "p_reference": reference}
+    await _run_order_function(user, order_id, "record_refund", params)
+
+
+async def confirm_refund(user: AuthenticatedUser, order_id: str) -> None:
+    await _run_order_function(user, order_id, "confirm_refund", {})
+
+
+async def fetch_cart(user: AuthenticatedUser) -> list[dict]:
+    return await repo.fetch_cart(user.access_token)
+
+
+async def set_cart_line(user: AuthenticatedUser, listing_id: str, quantity: int, accept_price: bool) -> None:
+    try:
+        await repo.set_cart_line(user.access_token, user.id, listing_id, quantity, accept_price)
+    except APIError as exc:
+        # Row-level security: the listing is hidden, gone or the caller's own.
+        if exc.code in ("42501", "23503", "22P02"):
+            raise AppHTTPException(422, "This listing is no longer available.", "listing_unavailable") from exc
+        if exc.code == "23514":
+            raise AppHTTPException(422, exc.message or "The cart cannot take this.", "validation_failed") from exc
+        raise
+
+
+async def delete_cart_line(user: AuthenticatedUser, listing_id: str) -> None:
+    await repo.delete_cart_line(user.access_token, user.id, listing_id)
+
+
+async def merge_cart(user: AuthenticatedUser, items: list[dict]) -> list[dict]:
+    """A guest's lines join the account's cart (D18); returns the whole cart."""
+    if items:
+        await repo.merge_cart(user.access_token, items)
+    return await repo.fetch_cart(user.access_token)

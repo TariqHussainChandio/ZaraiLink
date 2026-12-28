@@ -1,21 +1,22 @@
-// Inventory: dashboard with stock totals, in/out charts, recent activity and sync status.
+// Inventory: the totals page (More → Totals): stock totals, in/out charts, recent activity and sync status.
 import { useFocusEffect } from '@react-navigation/native';
 import { Ban, Boxes, Package, RefreshCw, TriangleAlert, Wallet } from 'lucide-react-native';
-import React, { useCallback, useMemo } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Button, Card, ListGroup, ScreenState, StatusBadge, useToast } from '../../common/components';
 import { statusMeta } from '../../common/constants/status';
 import { BarChart } from '../../common/components/dashboards/BarChart';
-import { QuickActions } from '../../common/components/dashboards/QuickActions';
 import { StatTile } from '../../common/components/dashboards/StatTile';
 import { type Theme, useRoleAccent, useTheme } from '../../theme';
 import { formatDate, formatDay, formatMoney, formatQuantity, formatSpokenDay } from '../components/format';
 import { MovementRow } from '../components/MovementRow';
+import { ScopeBar } from '../components/ScopeBar';
 import { makeScreenStyles } from '../components/screenStyles';
 import { Section } from '../components/Section';
 import { SpokenRow } from '../components/SpokenRow';
 import { inventoryErrorMessage } from '../hooks/errors';
 import { useInventoryDashboard, useRetrySync, useSyncLog } from '../hooks/inventory';
+import { useSelectedLocation } from '../hooks/location';
 import { useLookups } from '../hooks/lookups';
 import { type InventoryText, useInventoryText } from '../i18n/translations';
 import type { Dashboard, Movement } from '../types/inventory';
@@ -38,12 +39,14 @@ function trendSummary(t: InventoryText, title: string, trend: Dashboard['trend']
 }
 
 /** SRDS §18: the dealer's stock at a glance — totals, the 30-day trend, recent activity, alerts and marketplace sync. */
-export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Dashboard>) {
+export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Overview>) {
   const t = useInventoryText();
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const result = useInventoryDashboard();
+  const { scopeId } = useSelectedLocation();
+  const [unit, setUnit] = useState<string>();
+  const result = useInventoryDashboard({ locationId: scopeId, unit });
   const { data, refetch, isRefetching } = result;
   const syncLog = useSyncLog();
   const retry = useRetrySync();
@@ -108,9 +111,18 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />}
     >
+      <ScopeBar units={data.units} unit={data.unit} onUnit={setUnit} />
       <View style={styles.tiles}>
         <StatTile label={t('dashboard.products')} value={totals.products} icon={Package} />
-        <StatTile label={t('dashboard.stockUnits')} value={formatQuantity(totals.stock_units)} icon={Boxes} />
+        {/* One tile per unit: bags and sprayers are never added together (D30). */}
+        {totals.stock_by_unit.map(total => (
+          <StatTile
+            key={total.unit}
+            label={t('dashboard.stockUnits', { unit: total.unit })}
+            value={formatQuantity(total.quantity)}
+            icon={Boxes}
+          />
+        ))}
         <StatTile
           label={t('dashboard.lowStock')}
           value={totals.low_stock}
@@ -118,31 +130,19 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
           accent={theme.colors.status.warning.mark}
         />
         <StatTile label={t('dashboard.outOfStock')} value={totals.out_of_stock} icon={Ban} accent={theme.colors.status.danger.mark} />
-        <StatTile label={t('dashboard.valueAtCost')} value={formatMoney(totals.inventory_value)} icon={Wallet} />
+        <StatTile label={t('dashboard.valueAtCost')} value={formatMoney(Math.round(totals.inventory_value))} icon={Wallet} />
       </View>
-
-      <QuickActions
-        actions={[
-          { label: t('operations.in'), onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'in' }) },
-          { label: t('operations.out'), onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'out' }) },
-          { label: t('operations.adjust'), onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'adjust' }) },
-          {
-            label: t('operations.transfer'),
-            onPress: () => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'transfer' }),
-          },
-        ]}
-      />
 
       <Section title={t('dashboard.last30')}>
         <Card>
-          <Text style={styles.overline}>{t('operations.in')}</Text>
+          <Text style={styles.overline}>{[t('operations.in'), data.unit].filter(Boolean).join(' · ')}</Text>
           <BarChart
             data={inData}
             color={theme.colors.status.success.mark}
             emptyMessage={t('dashboard.noStockIn')}
             accessibilityLabel={trendSummary(t, t('operations.in'), trend, 'in')}
           />
-          <Text style={styles.overline}>{t('operations.out')}</Text>
+          <Text style={styles.overline}>{[t('operations.out'), data.unit].filter(Boolean).join(' · ')}</Text>
           <BarChart
             data={outData}
             color={accent.mark}
@@ -165,16 +165,21 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
               <SpokenRow
                 key={`${alert.product_id}-${alert.location_id ?? 'all'}`}
                 label={t('dashboard.alertSpoken', {
-                  name: alert.name,
+                  name: [alert.name, alert.location_name].filter(Boolean).join(', '),
                   status: statusMeta('stock', alert.status).label,
                   quantity: formatQuantity(alert.quantity, alert.unit),
                   threshold: formatQuantity(alert.reorder_threshold),
                 })}
                 title={alert.name}
-                meta={t('dashboard.alertMeta', {
-                  quantity: formatQuantity(alert.quantity, alert.unit),
-                  threshold: formatQuantity(alert.reorder_threshold),
-                })}
+                meta={[
+                  alert.location_name,
+                  t('dashboard.alertMeta', {
+                    quantity: formatQuantity(alert.quantity, alert.unit),
+                    threshold: formatQuantity(alert.reorder_threshold),
+                  }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 trailing={<StatusBadge kind="stock" status={alert.status} size="sm" />}
                 onPress={() => navigation.navigate(INVENTORY_ROUTES.ProductDetail, { productId: alert.product_id })}
               />
@@ -182,6 +187,19 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
           </ListGroup>
         )}
       </Section>
+
+      {data.alerts.length > 0 ? (
+        <View style={styles.restock}>
+          {data.alerts.slice(0, 3).map(alert => (
+            <Button
+              key={`${alert.product_id}-${alert.location_id ?? 'all'}`}
+              label={t('dashboard.restock', { name: alert.name })}
+              variant="secondary"
+              onPress={() => navigation.navigate(INVENTORY_ROUTES.Operation, { operation: 'in', productId: alert.product_id })}
+            />
+          ))}
+        </View>
+      ) : null}
 
       <Section
         title={t('dashboard.recentMovements')}
@@ -266,5 +284,5 @@ export function DashboardScreen({ navigation }: InventoryScreenProps<typeof INVE
 
 // Builds this screen's styles from the theme.
 function makeStyles(theme: Theme) {
-  return makeScreenStyles(theme);
+  return { ...makeScreenStyles(theme), ...StyleSheet.create({ restock: { gap: theme.space[2] } }) };
 }

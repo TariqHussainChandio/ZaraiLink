@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -6,6 +7,7 @@ from fastapi.testclient import TestClient
 from app.admin import service
 from app.auth.dependencies import AuthenticatedUser, get_current_user
 from app.common.errors import AppHTTPException
+from app.common.orders.service import OVERDUE_STATUSES
 from app.main import app
 
 client = TestClient(app)
@@ -84,7 +86,7 @@ async def test_fetch_all_orders_returns_every_order_not_scoped_to_the_caller():
         result = await service.fetch_all_orders(ADMIN)
 
     # No status filter: the admin's "All" view passes None through to the database query, so nothing is narrowed.
-    mock_fetch.assert_called_once_with(ADMIN.access_token, None)
+    mock_fetch.assert_called_once_with(ADMIN.access_token, None, None, OVERDUE_STATUSES)
     assert result == orders
 
 
@@ -93,7 +95,7 @@ async def test_fetch_all_orders_passes_the_status_filter_to_the_database():
     with patch("app.common.orders.service.repo.fetch_all_orders", return_value=[]) as mock_fetch:
         await service.fetch_all_orders(ADMIN, "disputed")
 
-    mock_fetch.assert_called_once_with(ADMIN.access_token, "disputed")
+    mock_fetch.assert_called_once_with(ADMIN.access_token, "disputed", None, OVERDUE_STATUSES)
 
 
 def test_platform_stats_route_rejects_non_admin():
@@ -155,3 +157,13 @@ def test_platform_orders_route_returns_orders_for_admin():
         app.dependency_overrides.pop(get_current_user, None)
     assert response.status_code == 200
     assert response.json() == []
+
+
+@pytest.mark.asyncio
+async def test_the_overdue_filter_asks_the_database_for_open_orders_unmoved_for_three_days():
+    with patch("app.common.orders.service.repo.fetch_all_orders", return_value=[]) as fetch:
+        await service.fetch_all_orders(ADMIN, overdue=True)
+    _, status, since, stalled = fetch.call_args.args
+    assert status is None
+    assert datetime.now(UTC) - datetime.fromisoformat(since) >= timedelta(days=3)
+    assert not {"completed", "pending"} & set(stalled)

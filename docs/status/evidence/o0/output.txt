@@ -1,0 +1,41 @@
+F01 CONFIRMED      an order holds no delivery address or contact phone
+      orders lacks ['buyer_note', 'contact_phone', 'delivery_address']
+F02 CONFIRMED      no order number, and a deleted listing leaves an unnamed line in old orders
+      order_items name columns: []; the line's listing after deletion: None
+F03 CONFIRMED      the buyer chooses the delivery charge
+      checkout -> 200, total 1000099.0 for a 100 item
+F04 CONFIRMED      quantity 0 is not refused up front and leaves an order with no items
+      checkout -> 422; empty orders now: 1
+F05 CONFIRMED      a failed two-seller checkout still creates orders, and a retry duplicates them
+      two failed checkouts [422, 422] left 4 new orders
+F06 CONFIRMED      after dispatch the buyer has no action at all
+      buyer on a dispatched order: {'cancelled': 422, 'disputed': 422, 'completed': 403}
+F07 CONFIRMED      a failed delivery or return cannot be recorded
+      seller on a dispatched order: {'cancelled': 422, 'rejected': 422, 'payment_failed': 422}; only 'completed' remains
+F08 CONFIRMED      stock is not reserved: two orders can both take the last unit
+      both accepted: [204, 204]
+F09 CONFIRMED      a short order is stuck in 'ready' for both sides
+      {'dispatch': 422, 'seller cancel': 422, 'buyer cancel': 422}
+F10 CONFIRMED      a cash order completes with the cash never recorded
+      complete -> 204; payment still 'pending'
+F11 CONFIRMED      cash can be marked received before the order is even accepted
+      mark received on a pending order -> 200
+F12 CONFIRMED      a failed cash collection leaves no way forward
+      mark failed -> 200; order stays 'dispatched'; new payment -> 409
+F13 CONFIRMED      the seller is told about an online order before it is paid
+      seller notifications 11 -> 12 while the payment is unpaid
+F14 CONFIRMED      an unfinished online payment locks the method
+      switch to cash -> 409
+F15 CONFIRMED      the seller is not told when the buyer pays
+      payment 'successful'; seller notifications 12 -> 12
+F16 CONFIRMED      nobody can give a reason for cancel or reject
+      {'buyer cancel': 422, 'seller reject': 422}
+F17 CONFIRMED      a settled dispute can be opened again, without limit or window
+      after admin 'completed' the buyer's new dispute gives 'disputed'
+F18 CONFIRMED      an order expires only when someone reads it
+      49 h old, unread: 'pending'; after one read: 'expired'
+F19 CONFIRMED      no server cart, no return request and no refund record
+      missing tables: ['cart_items', 'carts', 'refunds', 'return_requests']
+cleanup: users left = 0
+
+19 of 19 findings confirmed

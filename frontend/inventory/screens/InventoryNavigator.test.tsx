@@ -106,9 +106,9 @@ describe('the approved dealer', () => {
 
     // Its own app bar (the business name, the location switcher) and its own tabs, apart from the marketplace's.
     expect(await screen.findByText('Ali Traders')).toBeTruthy();
-    expect(await screen.findByLabelText('Location: Main shop. Change location')).toBeTruthy();
-    expect(tabLabels()).toEqual(['Dashboard', 'Products', 'Stock', 'Reports', 'More']);
-    expect(await screen.findByLabelText('Products: 3')).toBeTruthy();
+    expect(await screen.findByLabelText('Location: All places. Change location')).toBeTruthy();
+    expect(tabLabels()).toEqual(['Home', 'Stock', 'History', 'More']);
+    expect(await screen.findByLabelText('I sold')).toBeTruthy();
 
     await fireEvent.press(screen.getAllByRole('button', { name: 'Back to ZaraiLink' })[0]!);
     expect(await screen.findByLabelText('Open inventory system')).toBeTruthy();
@@ -119,7 +119,7 @@ describe('the approved dealer', () => {
     await signIn('dealer');
     await renderTree(<AppNavigator />);
     await fireEvent.press(await screen.findByLabelText('Open inventory system'));
-    await fireEvent.press(await screen.findByLabelText('Location: Main shop. Change location'));
+    await fireEvent.press(await screen.findByLabelText('Location: All places. Change location'));
     await fireEvent.press(within(screen.getByLabelText('Location')).getByText('Back godown'));
     expect(await screen.findByLabelText('Location: Back godown. Change location')).toBeTruthy();
   });
@@ -194,9 +194,9 @@ describe('everyone else', () => {
   it('a dealer whose approval is withdrawn while inside is shown the refusal at once', async () => {
     await signIn('dealer');
     await renderTree(<InventoryNavigator navigation={{ goBack: jest.fn() }} />);
-    expect(await screen.findByLabelText('Products: 3')).toBeTruthy();
+    expect(await screen.findByLabelText('I sold')).toBeTruthy();
     await signIn('dealer', 'approved', true);
     expect(await screen.findByText('Inventory Management is for approved dealers')).toBeTruthy();
-    expect(screen.queryByLabelText('Products: 3')).toBeNull();
+    expect(screen.queryByLabelText('I sold')).toBeNull();
   });
 });

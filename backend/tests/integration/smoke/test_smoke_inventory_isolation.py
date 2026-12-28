@@ -81,12 +81,11 @@ def test_dealer_b_cannot_link_their_product_to_dealer_a_listing_or_move_stock_in
         ),
         (
             "POST",
-            f"{inv}/stock/transfer",
+            f"{inv}/transfers",
             {
-                "product_id": b.ids["product"],
                 "from_location_id": b.ids["shop"],
                 "to_location_id": a.ids["shop"],
-                "quantity": 1,
+                "lines": [{"product_id": b.ids["product"], "quantity": 1}],
             },
         ),
         (

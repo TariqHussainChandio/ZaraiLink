@@ -17,7 +17,8 @@
     "error": "الرٹ لوڈ نہیں ہو سکے",
     "left": "{{quantity}} باقی",
     "reorderAt": "{{quantity}} پر دوبارہ منگوائیں",
-    "settings": "الرٹ سیٹنگز"
+    "settings": "الرٹ سیٹنگز",
+    "moveFrom": "{{place}} سے منگوائیں ({{quantity}})"
   },
   "business": {
     "fallback": "میرا کاروبار"
@@ -51,16 +52,17 @@
     "recentRestocks": "حالیہ نیا اسٹاک",
     "retryFailed": "ناکام روانگیاں دوبارہ چلائیں",
     "seeAll": "سب دیکھیں",
-    "stockUnits": "اسٹاک کے یونٹ",
+    "stockUnits": "اسٹاک ({{unit}})",
     "syncAllGood": "منڈی کی ہر روانگی آپ کے اسٹاک تک پہنچ گئی ہے۔",
     "syncFailed_one": "منڈی کی {{count}} روانگی آپ کے اسٹاک پر لاگو نہیں ہو سکی۔",
     "syncFailed_other": "منڈی کی {{count}} روانگیاں آپ کے اسٹاک پر لاگو نہیں ہو سکیں۔",
     "syncLog": "ہم آہنگی کا ریکارڈ",
     "trendSummary": "{{title}}، پچھلے 30 دن: کل {{total}}۔ سب سے زیادہ: {{day}} کو {{peak}}۔",
-    "valueAtCost": "اسٹاک کی مالیت (لاگت پر)"
+    "valueAtCost": "اسٹاک کی مالیت (لاگت پر)",
+    "restock": "سٹاک شامل کریں: {{name}}"
   },
   "dates": {
-    "utcDays": "{{range}} (UTC دن)"
+    "utcDays": "{{range}}"
   },
   "errors": {
     "alreadySent": "یہ اندراج پہلے ہی مختلف تفصیل کے ساتھ بھیجا جا چکا ہے؛ سرگرمی کا ریکارڈ دیکھیں۔",
@@ -130,7 +132,12 @@
     "removeMessage": "جس جگہ پر اسٹاک یا ریکارڈ ہو وہ غیر فعال کر کے رکھی جاتی ہے تاکہ کھاتہ پورا رہے۔",
     "removeTitle": "یہ جگہ ہٹا دیں؟",
     "removed": "جگہ ہٹا دی گئی",
-    "saved": "جگہ محفوظ ہو گئی"
+    "saved": "جگہ محفوظ ہو گئی",
+    "city": "شہر",
+    "keeperName": "ذمہ دار شخص",
+    "keeperPhone": "ان کا فون نمبر",
+    "capacity": "تقریباً گنجائش (بوری)",
+    "capacityInvalid": "صفر سے بڑا عدد لکھیں، یا خالی چھوڑ دیں"
   },
   "locationKind": {
     "godown": "گودام",
@@ -145,8 +152,6 @@
     "error": "آپ کی جگہیں لوڈ نہیں ہو سکیں"
   },
   "more": {
-    "activity": "سرگرمی کا ریکارڈ",
-    "activityMeta": "اسٹاک کی ہر آمد و رفت",
     "alertSettings": "الرٹ سیٹنگز",
     "alertSettingsMeta": "دوبارہ منگوانے کی عمومی حد اور اطلاعات",
     "buying": "خریداری",
@@ -161,7 +166,12 @@
     "suppliers": "سپلائر",
     "suppliersMeta": "جن سے آپ مال خریدتے ہیں",
     "sync": "منڈی سے ہم آہنگی",
-    "syncMeta": "منڈی کی ہر روانگی نے آپ کے اسٹاک پر کیا اثر ڈالا"
+    "syncMeta": "منڈی کی ہر روانگی نے آپ کے اسٹاک پر کیا اثر ڈالا",
+    "numbers": "حساب",
+    "totals": "کل حساب",
+    "totalsMeta": "مال کی مالیت، رجحان اور حالیہ تبدیلیاں",
+    "reports": "رپورٹیں",
+    "reportsMeta": "مدت کے حساب سے فروخت، مال اور خریداری"
   },
   "movementHistory": {
     "allProducts": "تمام اشیا",
@@ -176,7 +186,9 @@
       "all": "شروع سے اب تک"
     },
     "product": "چیز",
-    "source": "ذریعہ"
+    "source": "ذریعہ",
+    "filters": "چھانٹیں",
+    "hideFilters": "چھانٹی بند کریں"
   },
   "movementRow": {
     "in": "آمد {{quantity}}",
@@ -204,70 +216,75 @@
     "suppliers": "سپلائر",
     "sync": "منڈی سے ہم آہنگی",
     "tabs": {
-      "dashboard": "ڈیش بورڈ",
-      "more": "مزید",
-      "products": "اشیا",
-      "reports": "رپورٹیں",
-      "stock": "اسٹاک"
-    }
+      "home": "گھر",
+      "stock": "مال",
+      "history": "پرانا حساب",
+      "more": "مزید"
+    },
+    "totals": "کل حساب",
+    "reports": "رپورٹیں",
+    "location": "جگہ",
+    "grid": "جگہوں کا موازنہ",
+    "send": "مال منتقل کریں",
+    "onTheWay": "راستے میں مال",
+    "receive": "مال وصول کریں",
+    "count": "مال گنیں",
+    "expiring": "میعاد والا مال",
+    "receivePurchase": "مال آیا",
+    "returnGoods": "واپسی"
   },
   "operation": {
-    "chooseDestination": "چنیں کہ مال کہاں جائے گا",
-    "chooseDifferent": "کوئی دوسری جگہ چنیں",
+    "addNote": "نوٹ لکھیں",
+    "adds": "اس سے اسٹاک میں {{quantity}} بڑھ جائے گا۔",
+    "after": "اس کے بعد آپ کے پاس {{quantity}} ہوں گے۔",
+    "change": "بدلیں",
     "chooseLocation": "جگہ چنیں",
-    "chooseProduct": "چیز چنیں",
-    "descriptions": {
-      "adjust": "گنتی کے بعد درستی۔ وجہ لکھیں: وجہ تبدیلی کے ساتھ محفوظ رہتی ہے۔",
-      "in": "ہاتھ سے آنے والا نیا اسٹاک: ایسا مال جو درج شدہ خریداری کے ذریعے نہیں آیا۔",
-      "out": "منڈی کے علاوہ نکلنے والا اسٹاک: دکان پر فروخت، نقصان، میعاد ختم یا اپنا استعمال۔",
-      "transfer": "اسٹاک ایک جگہ سے دوسری جگہ منتقل کریں۔ کل مقدار نہیں بدلتی۔"
-    },
-    "direction": "سمت",
-    "directions": {
-      "in": "اسٹاک میں شامل کریں",
-      "out": "اسٹاک سے نکالیں"
-    },
-    "fromLocation": "کہاں سے",
-    "inStockHere": "یہاں اسٹاک میں: {{quantity}}",
-    "location": "جگہ",
+    "countRequired": "لکھیں کہ کتنے گنے",
+    "from": "کہاں سے",
+    "here": "یہاں {{quantity}}",
+    "matches": "گنتی ٹھیک ہے۔ کچھ بدلنے کی ضرورت نہیں۔",
     "note": "نوٹ",
+    "notEnough": "یہاں اتنا مال نہیں ہے۔",
     "outReasons": {
-      "DAMAGE": "نقصان",
-      "EXPIRY": "میعاد ختم",
-      "LOCAL_SALE": "دکان پر فروخت",
+      "DAMAGE": "خراب",
+      "EXPIRY": "پرانا ہو گیا",
+      "LOCAL_SALE": "بیچا",
       "OTHER": "دیگر",
       "OWN_USE": "اپنا استعمال"
     },
-    "product": "چیز",
+    "pick": {
+      "in": "کیا آیا؟",
+      "out": "کیا بیچا؟",
+      "adjust": "کس کی گنتی کی؟"
+    },
     "quantity": "مقدار",
-    "reason": "وجہ",
-    "reasonRequired": "لکھیں کہ اسٹاک کیوں درست کیا جا رہا ہے",
+    "question": {
+      "in": "کتنا آیا؟",
+      "out": "کتنا نکلا؟",
+      "adjust": "اب کتنے ہیں؟"
+    },
+    "removes": "اس سے اسٹاک میں {{quantity}} کم ہو جائے گا۔",
     "save": {
-      "adjust": "ایڈجسٹمنٹ محفوظ کریں",
-      "in": "اسٹاک کی آمد محفوظ کریں",
-      "out": "اسٹاک کی نکاسی محفوظ کریں",
-      "transfer": "منتقلی محفوظ کریں"
+      "in": "محفوظ کریں: {{quantity}} آیا",
+      "out": "محفوظ کریں: {{quantity}} نکلا",
+      "adjust": "محفوظ کریں: {{quantity}} گنے"
     },
-    "saved": {
-      "adjust": "ایڈجسٹمنٹ محفوظ ہو گئی",
-      "in": "اسٹاک کی آمد محفوظ ہو گئی",
-      "out": "اسٹاک کی نکاسی محفوظ ہو گئی",
-      "transfer": "منتقلی محفوظ ہو گئی"
-    },
+    "saveEmpty": "محفوظ کریں",
+    "step": "مرحلہ {{step}} از 2",
     "titles": {
-      "adjust": "ایڈجسٹمنٹ",
-      "in": "اسٹاک کی آمد",
-      "out": "اسٹاک کی نکاسی",
-      "transfer": "منتقلی"
+      "in": "مال آیا",
+      "out": "مال بیچا",
+      "adjust": "گنتی کریں"
     },
-    "toLocation": "کہاں تک",
-    "whyLeft": "مال کیوں نکلا"
+    "to": "کہاں بھیجیں",
+    "where": "کہاں؟",
+    "whyLeft": "کیا ہوا؟"
   },
   "operations": {
-    "adjust": "ایڈجسٹ",
-    "in": "اسٹاک آمد",
-    "out": "اسٹاک نکاسی",
-    "transfer": "منتقلی"
+    "in": "مال آیا",
+    "out": "مال بیچا",
+    "transfer": "مال بھیجیں",
+    "adjust": "گنتی کریں"
   },
   "productDetail": {
     "all": "سب",
@@ -328,16 +345,13 @@
     "unitRequired": "وہ یونٹ لکھیں جس میں آپ گنتے ہیں، جیسے بوری یا کلو"
   },
   "productList": {
-    "add": "چیز شامل کریں",
-    "atDefault": "{{quantity}} بنیادی جگہ پر",
+    "add": "نیا مال شامل کریں",
     "emptyDescription": "جو اشیا آپ رکھتے ہیں انہیں شامل کریں تاکہ ان کی مقدار کا حساب رکھا جا سکے۔",
     "emptyTitle": "ابھی کوئی چیز نہیں",
     "error": "آپ کی اشیا لوڈ نہیں ہو سکیں",
-    "inTotal": "کل {{quantity}}",
-    "meta": "{{sku}} · بنیادی جگہ پر {{atDefault}} · کل {{total}}",
     "noMatchDescription": "کوئی اور نام یا SKU آزمائیں۔",
     "noMatchTitle": "کوئی چیز نہیں ملی",
-    "search": "نام یا SKU سے تلاش کریں",
+    "search": "نام سے تلاش کریں",
     "searchLabel": "اشیا تلاش کریں"
   },
   "purchaseDetail": {
@@ -488,12 +502,11 @@
     "sources": "ذرائع",
     "stockByLocation": "جگہ وار اسٹاک",
     "stockIn": "اسٹاک کی آمد",
-    "stockOnHand": "موجودہ اسٹاک",
+    "stockOnHand": "موجود اسٹاک ({{unit}})",
     "stockOut": "اسٹاک کی نکاسی",
     "suppliers": "سپلائر",
-    "units": "یونٹ",
+    "units": "وصول شدہ ({{unit}})",
     "unitsByChannel": "ذریعہ فروخت کے لحاظ سے بکے یونٹ",
-    "unitsCount": "{{quantity}} یونٹ",
     "unitsOverTime": "وقت کے ساتھ بکے یونٹ",
     "valueAtCost": "اسٹاک کی مالیت (لاگت پر)"
   },
@@ -539,7 +552,8 @@
     "kindDefault": "{{kind}} · بنیادی",
     "loadingLocations": "جگہیں لوڈ ہو رہی ہیں",
     "sheetTitle": "جگہ",
-    "stockAlerts": "اسٹاک الرٹ"
+    "stockAlerts": "اسٹاک الرٹ",
+    "allPlaces": "تمام جگہیں"
   },
   "stepper": {
     "decrease": "{{label}} کم کریں",
@@ -547,14 +561,17 @@
   },
   "stock": {
     "addLocation": "جگہ شامل کریں",
-    "emptyDescription": "اس جگہ پر اسٹاک کی آمد درج کریں یا کوئی خریداری وصول کریں۔",
-    "emptyTitle": "یہاں ابھی کوئی اسٹاک نہیں",
     "error": "اسٹاک لوڈ نہیں ہو سکا",
     "locationsError": "آپ کی جگہیں لوڈ نہیں ہو سکیں",
     "noLocationDescription": "اسٹاک جگہ وار رکھا جاتا ہے۔ پہلے اپنی دکان یا گودام شامل کریں۔",
     "noLocationTitle": "ابھی کوئی جگہ نہیں",
-    "operations": "کارروائیاں",
-    "stockAt": "{{name}} پر اسٹاک"
+    "stockAt": "{{name}} پر اسٹاک",
+    "filters": {
+      "all": "سارا مال",
+      "low": "کم ہے",
+      "out": "ختم"
+    },
+    "compare": "جگہوں کا موازنہ"
   },
   "supplierForm": {
     "add": "سپلائر شامل کریں",
@@ -597,5 +614,243 @@
     "retryFailed": "ناکام دوبارہ چلائیں ({{count}})",
     "view": "آرڈر دیکھیں",
     "viewLabel": "آرڈر {{order}} دیکھیں"
+  },
+  "home": {
+    "question": "آج کیا ہوا؟",
+    "runningLow": "مال کم ہے",
+    "nothingLow": "کوئی مال کم نہیں۔",
+    "left": "صرف {{quantity}} باقی",
+    "places": "میری جگہیں",
+    "placeLow_one": "{{count}} کم",
+    "placeLow_other": "{{count}} کم",
+    "placeEnough": "کافی"
+  },
+  "saved": {
+    "title": "محفوظ ہو گیا",
+    "done": "ٹھیک ہے",
+    "undo": "غلطی ہوئی؟ واپس کریں",
+    "undoneTitle": "واپس ہو گیا",
+    "undoneBody": "آپ کا اسٹاک پہلے جیسا ہے۔",
+    "in": "{{name}}: {{quantity}} آیا۔",
+    "adjust": "{{name}}: آپ نے {{quantity}} گنے۔",
+    "left": "{{place}} میں اب {{quantity}}۔",
+    "out": {
+      "LOCAL_SALE": "{{name}}: آپ نے {{quantity}} بیچا۔",
+      "DAMAGE": "{{name}}: {{quantity}} خراب مال نکالا۔",
+      "EXPIRY": "{{name}}: {{quantity}} میعاد ختم مال نکالا۔",
+      "OWN_USE": "{{name}}: {{quantity}} اپنے استعمال میں لیا۔",
+      "OTHER": "{{name}}: {{quantity}} نکالا۔"
+    }
+  },
+  "ledger": {
+    "LOCAL_SALE": "بیچا: {{name}}",
+    "RESTOCK": "آیا: {{name}}",
+    "PURCHASE": "خریدا: {{name}}",
+    "DAMAGE": "خراب ہوا: {{name}}",
+    "EXPIRY": "میعاد ختم: {{name}}",
+    "OTHER": "دیگر: {{name}}",
+    "ZARAILINK_ORDER": "آن لائن آرڈر: {{name}}",
+    "ZARAILINK_RETURN": "آرڈر واپس آیا: {{name}}",
+    "TRANSFER_in": "منتقل ہو کر آیا: {{name}}",
+    "TRANSFER_out": "منتقل کر کے بھیجا: {{name}}",
+    "MANUAL_ADJUSTMENT_in": "گنتی میں بڑھا: {{name}}",
+    "MANUAL_ADJUSTMENT_out": "گنتی میں گھٹا: {{name}}",
+    "undone": "واپس کیا: {{name}}",
+    "SUPPLIER_RETURN": "واپس بھیجا: {{name}}"
+  },
+  "undo": {
+    "button": "واپس کریں",
+    "title": "یہ اندراج واپس کریں؟",
+    "message": "{{entry}}، {{quantity}}۔ آپ کا اسٹاک پہلے جیسا ہو جائے گا۔",
+    "confirm": "جی، واپس کریں"
+  },
+  "scope": {
+    "showing": "دکھا رہے ہیں: {{place}}",
+    "countIn": "کس اکائی میں جوڑیں"
+  },
+  "warehouse": {
+    "keeper": "ذمہ دار: {{keeper}}",
+    "capacity": "تقریباً گنجائش {{quantity}}",
+    "edit": "اس جگہ میں تبدیلی کریں",
+    "moveFrom": "یہاں سے مال منتقل کریں",
+    "history": "اس جگہ کی تاریخ",
+    "goods": "یہاں کا مال",
+    "empty": "ابھی یہاں کوئی مال نہیں۔",
+    "tapToSet": "کم سے کم حد مقرر کرنے کے لیے کسی چیز کو دبائیں۔",
+    "tapPlace": "وہاں کی کم سے کم حد مقرر کرنے کے لیے جگہ کو دبائیں۔",
+    "noMinimum": "کم سے کم حد مقرر نہیں",
+    "minimum": "کم سے کم حد {{quantity}}"
+  },
+  "minimum": {
+    "title": "{{place}} میں {{name}}",
+    "label": "کم سے کم حد ({{unit}})",
+    "help": "جب یہاں مال اس عدد تک آ جائے گا تو آپ کو خبر دی جائے گی۔",
+    "invalid": "0 یا اس سے زیادہ لکھیں، اعشاریہ کے بعد دو ہندسوں تک",
+    "save": "کم سے کم حد محفوظ کریں",
+    "saved": "کم سے کم حد محفوظ ہو گئی",
+    "useUsual": "عام حد استعمال کریں ({{quantity}})"
+  },
+  "grid": {
+    "product": "چیز",
+    "total": "کل",
+    "low": "کم",
+    "out": "ختم",
+    "help": "پیلا خانہ اس جگہ کی کم سے کم حد پر یا اس سے نیچے ہے۔ منتقل کرنے، گننے یا حد مقرر کرنے کے لیے خانہ دبائیں۔",
+    "move": "یہاں سے مال منتقل کریں",
+    "count": "یہاں مال گنیں",
+    "minimum": "یہاں کی کم سے کم حد مقرر کریں"
+  },
+  "move": {
+    "question": "مال کہاں جا رہا ہے؟",
+    "addGoods": "مال شامل کریں",
+    "pickTitle": "آپ کیا بھیج رہے ہیں؟",
+    "howMany": "{{name}} کتنا؟",
+    "remove": "{{name}} ہٹائیں",
+    "vehicle": "گاڑی یا لے جانے والا",
+    "send": "مال بھیجیں",
+    "explain": "مال ابھی نکل جائے گا۔ وصول کرنے تک یہ راستے میں دکھے گا۔",
+    "badAmount": "صفر سے بڑا عدد لکھیں",
+    "nothingTitle": "شامل کرنے کو کچھ نہیں",
+    "nothingBody": "{{place}} میں اور مال نہیں ہے۔",
+    "sentTitle": "بھیج دیا",
+    "sentBody": "{{place}} کی طرف راستے میں ہے۔ پہنچنے پر وصول کریں۔",
+    "error": "راستے کا مال نہیں کھل سکا",
+    "noneTitle": "راستے میں کچھ نہیں",
+    "noneBody": "جو مال آپ بھیجیں گے وہ وصولی تک یہاں دکھے گا۔",
+    "tapToReceive": "مال پہنچنے پر اسے دبائیں۔",
+    "route": "{{from}} سے {{to}}",
+    "sentAt": "بھیجا گیا {{time}}",
+    "countArrived": "جو پہنچا اسے گنیں",
+    "arrivedOf": "{{name}} (بھیجا {{quantity}})",
+    "moreThanSent": "بھیجے ہوئے سے زیادہ نہیں",
+    "shortTitle": "کچھ مال کم ہے",
+    "short": "{{name}} کا {{quantity}} نقصان میں لکھا جائے گا۔",
+    "shortReason": "مال کم کیوں ہے؟",
+    "receive": "مال وصول کریں",
+    "received": "مال اب {{place}} میں ہے۔",
+    "calledBack": "مال واپس {{place}} میں ہے۔",
+    "callBack": "مال واپس منگوائیں",
+    "callBackTitle": "مال واپس منگوائیں؟",
+    "callBackBody": "اگر مال نکلا ہی نہیں تو یہ استعمال کریں۔ یہ {{place}} میں واپس چلا جائے گا۔",
+    "closed": {
+      "received": "یہ مال وصول ہو چکا ہے۔",
+      "cancelled": "یہ مال واپس منگوا لیا گیا تھا۔"
+    },
+    "waiting_one": "{{count}} کھیپ راستے میں",
+    "waiting_other": "{{count}} کھیپیں راستے میں",
+    "waitingAction": "مال وصول کریں"
+  },
+  "count": {
+    "which": "آپ کون سی جگہ گن رہے ہیں؟",
+    "question": "{{place}} میں کتنا ہے؟",
+    "progress": "{{total}} میں سے {{done}} گن لیے",
+    "expected": "ریکارڈ میں {{quantity}}",
+    "counted": "{{name}} کی گنتی",
+    "countedShort": "گنتی",
+    "same": "اتنا ہی",
+    "sameFor": "{{name}} ریکارڈ کے مطابق ہے",
+    "matches": "درست",
+    "short": "{{quantity}} کم",
+    "extra": "{{quantity}} زیادہ",
+    "notCounted": "نہیں گنا",
+    "explain": "پوسٹ کرنے تک کچھ نہیں بدلتا۔ گنتی کے دوران کی فروخت کا حساب رہتا ہے۔",
+    "review": "دیکھ کر پوسٹ کریں",
+    "later": "بعد میں مکمل کریں",
+    "cancel": "یہ گنتی ہٹا دیں",
+    "cancelTitle": "یہ گنتی ہٹا دیں؟",
+    "cancelBody": "آپ کا اسٹاک ویسا ہی رہے گا۔",
+    "postTitle": "ریکارڈ بدلیں؟",
+    "post": "گنتی پوسٹ کریں",
+    "allMatch": "گنا ہوا سب مال ریکارڈ کے مطابق ہے۔",
+    "shortOf": "{{name}}: {{quantity}} کم",
+    "extraOf": "{{name}}: {{quantity}} زیادہ",
+    "corrected_one": "{{count}} چیز درست کی گئی۔",
+    "corrected_other": "{{count}} چیزیں درست کی گئیں۔",
+    "nothingChanged": "کچھ بدلنے کی ضرورت نہیں تھی۔",
+    "emptyTitle": "گننے کو کوئی مال نہیں",
+    "emptyBody": "اس جگہ ابھی کوئی مال نہیں رکھا گیا۔",
+    "tryAgain": "دوبارہ کوشش کریں"
+  },
+  "availability": {
+    "title": "بیچنے کے لیے",
+    "kept": "آرڈرز کے لیے رکھا",
+    "free": "بیچنے کو خالی",
+    "onTheWay": "راستے میں",
+    "order": "آرڈر ZL-{{number}}",
+    "waiting": "اسٹاک سے نکلنا باقی",
+    "notDispatched": "قبول شدہ، ابھی نہیں بھیجا",
+    "sendFrom": "کہاں سے بھیجیں",
+    "here": "یہاں {{quantity}}، چاہیے {{needed}}",
+    "notEnough": "یہاں کافی نہیں"
+  },
+  "lots": {
+    "filters": {
+      "30": "30 دن",
+      "90": "90 دن",
+      "expired": "میعاد ختم"
+    },
+    "noneTitle": "کچھ نہیں",
+    "noneBody": "اس فہرست میں کوئی لاٹ نہیں۔ مال آنے پر میعاد کا مہینہ لکھیں تو وقت پر یہاں دکھائی دے گا۔",
+    "error": "لاٹ لوڈ نہیں ہو سکیں",
+    "note": "فروخت اور روانگی پہلے وہ لاٹ لیتی ہے جس کی میعاد پہلے ختم ہو۔ میعاد ختم مال دستیاب نہیں گنا جاتا۔",
+    "lot": "لاٹ {{lot}}",
+    "expires": "میعاد {{date}}",
+    "daysLeft_one": "{{count}} دن باقی",
+    "daysLeft_other": "{{count}} دن باقی",
+    "today": "آج آخری دن",
+    "ago_one": "{{count}} دن پہلے میعاد ختم",
+    "ago_other": "{{count}} دن پہلے میعاد ختم",
+    "remove": "میعاد ختم مال نکالیں",
+    "removeTitle": "میعاد ختم مال نکالیں؟",
+    "removeBody": "{{name}} کے {{quantity}} {{place}} سے میعاد ختم لکھ کر نکل جائیں گے۔ ایک دن کے اندر سرگزشت سے واپس کر سکتے ہیں۔",
+    "removed": "میعاد ختم مال نکال دیا",
+    "homeExpired_one": "{{count}} لاٹ کی میعاد ختم",
+    "homeExpired_other": "{{count}} لاٹوں کی میعاد ختم",
+    "homeSoon_one": "{{count}} لاٹ کی میعاد 30 دن میں ختم",
+    "homeSoon_other": "{{count}} لاٹوں کی میعاد 30 دن میں ختم",
+    "see": "میعاد والا مال دیکھیں",
+    "more": "میعاد والا مال",
+    "moreMeta": "جن لاٹوں کی میعاد قریب یا ختم ہے"
+  },
+  "arrival": {
+    "title": "ابھی کیا آیا؟",
+    "due": "{{name}}: {{quantity}} باقی ہیں",
+    "arriving": "ابھی آیا",
+    "into": "کس گودام میں",
+    "lotNumber": "لاٹ نمبر",
+    "expiry": "میعاد: مہینہ/سال",
+    "expiryHelp": "بوری سے دیکھ کر، جیسے 08/2027",
+    "expiryError": "مہینہ اور سال لکھیں، جیسے 08/2027",
+    "expiryPast": "وہ مہینہ گزر چکا ہے",
+    "until": "{{date}} تک ٹھیک",
+    "tooMany": "باقی سے زیادہ ہے",
+    "cost": "{{name}} کی اوسط لاگت {{from}} سے {{to}} ہو جائے گی",
+    "nothing": "کم از کم ایک سطر میں آیا ہوا مال لکھیں",
+    "receive": "مال وصول کریں",
+    "done": "مال سٹاک میں آ گیا",
+    "lotNumberFor": "{{name}} کا لاٹ نمبر",
+    "expiryFor": "{{name}} کی میعاد کا مہینہ اور سال"
+  },
+  "returns": {
+    "title": "کیا واپس جا رہا ہے؟",
+    "product": "چیز",
+    "from": "کہاں سے",
+    "quantity": "کتنا واپس",
+    "reason": "کیوں واپس جا رہا ہے؟",
+    "send": "واپس بھیجیں",
+    "done": "سپلائر کو واپسی درج ہو گئی",
+    "most": "اس خرید سے زیادہ سے زیادہ {{quantity}} واپس ہو سکتے ہیں",
+    "none": "اس خرید سے کچھ واپس نہیں ہو سکتا"
+  },
+  "buying": {
+    "arrived": "{{ordered}} میں سے {{received}} آئے",
+    "returned": "{{quantity}} واپس بھیجے",
+    "receiveRest": "باقی مال وصول کریں",
+    "partNote": "کچھ مال ابھی آنا ہے۔",
+    "close": "اور مال نہیں آئے گا",
+    "closeTitle": "یہ خرید بند کریں؟",
+    "closeBody": "جو آ گیا اسی پر ختم ہو گی۔ باقی بعد میں وصول نہیں ہو سکے گا۔",
+    "closed": "خرید بند ہو گئی",
+    "sendBack": "مال واپس بھیجیں"
   }
 }

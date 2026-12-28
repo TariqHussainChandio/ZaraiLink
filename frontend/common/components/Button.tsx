@@ -11,7 +11,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** primary: the one main action on a screen; secondary: an alternative; quiet: low emphasis; danger: destructive (it
  * always opens a confirm sheet first); dangerQuiet: a text-only destructive entry point ("Cancel this order") that opens
@@ -43,6 +46,8 @@ export function Button({
   fullWidth = true,
   disabled,
   style,
+  onPressIn,
+  onPressOut,
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
@@ -51,20 +56,35 @@ export function Button({
   const isDisabled = disabled || loading;
   const { button } = theme.components;
   const height = button.height[size];
+  // Urdu only: a first letter's strokes can reach past its advance width and Android cuts them off (the kaf of "کوڈ"); padding
+  // does not help, a leading space does.
+  const drawn = theme.singleLine ? ` ${theme.fitText(label)}` : theme.fitText(label);
   const filled = variant === 'primary' || variant === 'danger';
   const tone = isDisabled ? styles.disabled : styles[variant];
   const labelColor = isDisabled ? theme.colors.inkDisabled : foreground(theme, accent, variant);
+  // D29: the button gives a little under the finger. With the phone set to remove animations it jumps instead.
+  const scale = useSharedValue(1);
+  const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const scaleTo = (value: number) =>
+    scale.set(withTiming(value, { duration: theme.motion.duration.instant, reduceMotion: ReduceMotion.System }));
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       hitSlop={theme.components.hitSlop(height)}
-      // Press shows the Android ripple and never scales or moves anything (D15, "Motion answers a hand").
       android_ripple={{ color: filled ? theme.colors.rippleOnFill : theme.colors.ripple }}
-      style={[styles.base, fullWidth && styles.fullWidth, { minHeight: height, paddingHorizontal: button.paddingX[size] }, tone, style]}
+      onPressIn={event => {
+        scaleTo(theme.motion.pressScale);
+        onPressIn?.(event);
+      }}
+      onPressOut={event => {
+        scaleTo(1);
+        onPressOut?.(event);
+      }}
+      style={[styles.base, fullWidth && styles.fullWidth, { minHeight: height, paddingHorizontal: button.paddingX[size] }, tone, style, pressed]}
       {...rest}
     >
       <View style={styles.content}>
@@ -74,11 +94,20 @@ export function Button({
         ) : Icon ? (
           <Icon color={labelColor} size={theme.size.iconButton} />
         ) : null}
-        <Text style={[size === 'sm' ? styles.labelSm : styles.label, { color: labelColor }]}>{theme.fitText(label)}</Text>
+        {/* One line for a short Urdu label: Android can wrap Nastaliq that fits and hide the last word ("آرڈر دیں"). */}
+        <Text
+          numberOfLines={label.length <= SHORT_LABEL ? theme.singleLine : undefined}
+          style={[size === 'sm' ? styles.labelSm : styles.label, { color: labelColor }]}
+        >
+          {drawn}
+        </Text>
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
+
+// Longer labels may need two lines, so they are left to wrap.
+const SHORT_LABEL = 20;
 
 // Picks the label and icon colour for a button variant.
 function foreground({ colors }: Theme, accent: Accent, variant: ButtonVariant): string {
@@ -95,6 +124,7 @@ function makeStyles({ colors, components, borders, typography, fontWeight }: The
       borderRadius: components.button.radius,
       borderWidth: borders.control,
       borderColor: 'transparent',
+      paddingVertical: components.button.paddingY,
       alignItems: 'center',
       justifyContent: 'center',
       // The ripple is clipped to the rounded corners.

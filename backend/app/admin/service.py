@@ -124,8 +124,8 @@ async def fetch_queue_counts(user: AuthenticatedUser) -> dict:
 
 
 # Lists every order, through the orders module.
-async def fetch_all_orders(user: AuthenticatedUser, status: str | None = None) -> list[dict]:
-    return await orders_service.fetch_all_orders(user, status)
+async def fetch_all_orders(user: AuthenticatedUser, status: str | None = None, overdue: bool = False) -> list[dict]:
+    return await orders_service.fetch_all_orders(user, status, overdue)
 
 
 # --- dealer applications (A3b; SRDS §8, §12). The dealer's tables belong to the dealer module, reached through its

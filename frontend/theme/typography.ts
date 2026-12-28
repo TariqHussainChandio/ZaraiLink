@@ -1,15 +1,15 @@
 // The app's type scale: font families, sizes, line heights and weights for every text style.
 import type { TextStyle } from 'react-native';
 
-// The design system's type scale (D15, Rate Board). Two families, each with one job:
-//  - `board` (Barlow Semi Condensed, only 600 and 700 exist) for headlines, titles and every figure: letters from road
-//    signs and number plates, compact and readable at a distance, like a mandi rate board. Never a sentence in it.
+// The design system's type scale (D15, faces from D29). Two families, each with one job:
+//  - `board` (Bricolage Grotesque, D29) for headlines, titles and every figure: a warm grotesque with tabular figures.
+//    Never a sentence in it.
 //  - `text` (Atkinson Hyperlegible Next) for everything people read; drawn for low-vision readers, so easily confused
 //    letters stay distinct in glare and on low-resolution screens.
 // Both are embedded at build time by the expo-font plugin (app.config.ts) as Android font families, so `fontWeight`
 // picks the file. Figures use tabular numerals so columns of prices and quantities line up.
 const fontFamily = {
-  board: 'BarlowSemiCondensed',
+  board: 'BricolageGrotesque',
   text: 'AtkinsonHyperlegibleNext',
 } as const;
 
@@ -35,21 +35,21 @@ const tabular: Pick<TypeStyle, 'fontVariant'> = { fontVariant: ['tabular-nums'] 
 // Every named text style in the app (display, titles, body, labels, figures).
 export const typography = {
   /** The situation line at the top of a home screen ("3 orders to dispatch"). Once per screen. */
-  display: style(board, 34, 38, '700', { letterSpacing: -0.2, ...tabular }),
+  display: style(board, 32, 38, '800', { letterSpacing: -0.4, ...tabular }),
   /** The large title on a tab's first screen; sign-in and registration titles. */
-  headline: style(board, 28, 32, '700', tabular),
+  headline: style(board, 26, 32, '800', { letterSpacing: -0.3, ...tabular }),
   /** The product, order or application name on its detail screen. */
-  titleLg: style(board, 24, 28, '700', tabular),
+  titleLg: style(board, 24, 30, '800', { letterSpacing: -0.2, ...tabular }),
   /** An inner screen's app-bar title. */
-  titleBar: style(board, 20, 24, '700', tabular),
+  titleBar: style(board, 20, 26, '700', tabular),
   /** The price on a detail screen; the total at checkout. */
-  figureXl: style(board, 40, 44, '700', tabular),
+  figureXl: style(board, 36, 42, '800', tabular),
   /** The price on a listing card; a count on a home screen. */
-  figureLg: style(board, 28, 32, '700', tabular),
+  figureLg: style(board, 24, 30, '800', tabular),
   /** Prices in rows and line items. */
-  price: style(board, 20, 24, '700', tabular),
+  price: style(board, 19, 24, '700', tabular),
   /** Quantities, stock counts and table cells. */
-  figure: style(board, 17, 22, '600', tabular),
+  figure: style(board, 16, 22, '600', tabular),
   /** Order numbers, SKUs, receipt and registration numbers. */
   code: style(board, 15, 20, '600', { letterSpacing: 0.3, ...tabular }),
   /** Section headings, sheet and dialog titles. */
@@ -66,7 +66,7 @@ export const typography = {
   caption: style(text, 14, 20, '500'),
 } satisfies Record<string, TypeStyle>;
 
-// D21: the styles that hold digits only (prices, counts, codes) keep Barlow, because digits stay Western in Urdu.
+// D21: the styles that hold digits only (prices, counts, codes) keep the board face, because digits stay Western in Urdu.
 const FIGURE_STYLES = new Set<string>(['figureXl', 'figureLg', 'price', 'figure', 'code']);
 
 /** Noto Nastaliq Urdu's own line height, as a multiple of the font size: its ascent (1.904) plus descent (0.596). A

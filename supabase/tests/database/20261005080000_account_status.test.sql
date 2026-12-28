@@ -75,9 +75,9 @@ with x as (insert into public.listings (owner_id, title, price, quantity, status
   insert into tests.fixtures select 'LF2', id from x;
 select tests.expect(tests.fx('PD'), 'insert into public.conversations (participant_one, participant_two, context_type, context_id) values (' || tests.l('PD') || ', ' || tests.l('F2') || $$, 'listing', $$ || tests.l('LF2') || ')', 'err:42501', 'conversations: a pending dealer cannot start a chat');
 select tests.expect(tests.fx('D'), 'insert into public.conversations (participant_one, participant_two, context_type, context_id) values (' || tests.l('D') || ', ' || tests.l('F2') || $$, 'listing', $$ || tests.l('LF2') || ')', 'n:1', 'conversations: an approved dealer can');
-select tests.expect(tests.fx('PD'), 'insert into public.orders (buyer_id, seller_id, delivery_charge) values (' || tests.l('PD') || ', ' || tests.l('F') || ', 0)', 'err:42501', 'orders: a pending dealer cannot buy');
-select tests.expect(tests.fx('B2'), 'insert into public.orders (buyer_id, seller_id, delivery_charge) values (' || tests.l('B2') || ', ' || tests.l('PD') || ', 0)', 'err:23514', 'orders: nobody can buy from a pending dealer (is_seller_role)');
-select tests.expect(tests.fx('B2'), 'insert into public.orders (buyer_id, seller_id, delivery_charge) values (' || tests.l('B2') || ', ' || tests.l('D') || ', 0)', 'n:1', 'orders: but from an approved dealer, yes');
+select tests.expect(tests.fx('PD'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id, delivery_charge) values (''pickup'', ''+923001234567'', ' || tests.l('PD') || ', ' || tests.l('F') || ', 0)', 'err:42501', 'orders: a pending dealer cannot buy');
+select tests.expect(tests.fx('B2'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id, delivery_charge) values (''pickup'', ''+923001234567'', ' || tests.l('B2') || ', ' || tests.l('PD') || ', 0)', 'err:23514', 'orders: nobody can buy from a pending dealer (is_seller_role)');
+select tests.expect(tests.fx('B2'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id, delivery_charge) values (''pickup'', ''+923001234567'', ' || tests.l('B2') || ', ' || tests.l('D') || ', 0)', 'n:1', 'orders: but from an approved dealer, yes');
 select tests.expect(tests.fx('PD'), 'insert into public.reports (reporter_id, target_type, target_id, reason) values (' || tests.l('PD') || $$, 'user', $$ || tests.l('F') || $$, 'spam')$$, 'err:42501', 'reports: a pending dealer cannot file a report');
 select tests.expect(tests.fx('PD'), 'insert into public.farms (owner_id, name) values (' || tests.l('PD') || $$, 'Farm')$$, 'err:42501', 'farms: a pending dealer cannot');
 select tests.expect(tests.fx('PD'), 'insert into public.disease_cases (user_id, storage_path) values (' || tests.l('PD') || ', ' || quote_literal(tests.fx('PD') || '/leaf.jpg') || ')', 'err:42501', 'disease_cases: a pending dealer cannot scan');
@@ -138,7 +138,7 @@ select is((select verification_status::text from public.experts where id = tests
 -- A role change is not an approval ---------------------------------------------------------------------------------
 select tests.expect(tests.fx('A'), $$update public.profiles set role = 'dealer' where id = $$ || tests.l('F2'), 'n:1', 'role change: an admin with a second factor makes a farmer a dealer', 'aal2');
 select is((select account_status::text from public.profiles where id = tests.fx('F2')), 'pending', 'role change: the new dealer waits for a decision');
-select tests.expect(tests.fx('B2'), 'insert into public.orders (buyer_id, seller_id, delivery_charge) values (' || tests.l('B2') || ', ' || tests.l('F2') || ', 0)', 'err:23514', 'role change: and cannot be sold to until approved');
+select tests.expect(tests.fx('B2'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id, delivery_charge) values (''pickup'', ''+923001234567'', ' || tests.l('B2') || ', ' || tests.l('F2') || ', 0)', 'err:23514', 'role change: and cannot be sold to until approved');
 
 -- No decision outside decide_account_status(): an admin with a second factor cannot write an expert record's decision
 -- either (verification round 1, L1).

@@ -2,4 +2,6 @@
 // listed here: what the other modules use, nothing more.
 export { ProfilePhoto } from './components/ProfilePhoto';
 export { useUpdatePassword } from './hooks/profile';
+export { useAddresses, useDeleteAddress, useMakeDefaultAddress, useSaveAddress } from './hooks/addresses';
+export type { SavedAddress } from './types/address';
 export { registerProfileLanguageSaver } from './services/languageSaver';

@@ -1,8 +1,8 @@
 // The seller's own listings, with a button to add one.
 import { Package } from 'lucide-react-native';
 import React, { useMemo } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
-import { Button, ListGroup, ListRow, QueryState, ScreenScaffold, StatusBadge } from '../../components';
+import { StyleSheet, View } from 'react-native';
+import { Button, ListGroup, ListRow, QueryState, ScreenScaffold, StatusBadge, Photo } from '../../components';
 import { APP_TABS, MARKETPLACE_ROUTES } from '../../constants/routes';
 import { useMyListings } from '../hooks/marketplace';
 import { navigateInTab } from '../../../navigation/navigateInTab';
@@ -49,8 +49,8 @@ export function MyListingsScreen() {
               leading={
                 item.images[0] ? (
                   // Decorative: the row's title names the listing, so TalkBack skips the picture.
-                  <Image
-                    source={{ uri: item.images[0] }}
+                  <Photo
+                    uri={item.images[0]}
                     style={styles.thumb}
                     accessible={false}
                     importantForAccessibility="no"
@@ -60,7 +60,7 @@ export function MyListingsScreen() {
                   <View style={styles.thumb} />
                 )
               }
-              onPress={() => navigateInTab(tabs, APP_TABS.Marketplace, MARKETPLACE_ROUTES.ListingDetail, { listingId: item.id })}
+              onPress={() => navigateInTab(tabs, APP_TABS.Marketplace, MARKETPLACE_ROUTES.ListingDetail, { listingId: item.id, manage: true })}
             />
           ))}
         </ListGroup>

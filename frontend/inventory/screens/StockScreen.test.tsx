@@ -3,7 +3,7 @@ import React from 'react';
 import { renderWithProviders } from '../../testUtils/renderWithProviders';
 import * as service from '../services/inventoryService';
 import { answerReads, type MockedInventoryApi } from '../testUtils/api';
-import { apiError, product, screenProps, signInApprovedDealer, stockLevel } from '../testUtils/fixtures';
+import { apiError, location, product, screenProps, signInApprovedDealer, stockLevel } from '../testUtils/fixtures';
 import { INVENTORY_ROUTES } from '../types/navigation';
 import { StockScreen } from './StockScreen';
 
@@ -19,6 +19,7 @@ async function renderStock() {
 beforeEach(async () => {
   jest.clearAllMocks();
   answerReads(api);
+  api.fetchLocations.mockResolvedValue([location()]);
   await signInApprovedDealer();
 });
 
@@ -30,16 +31,17 @@ describe('StockScreen', () => {
     expect(await screen.findByText('Stock at Main shop')).toBeTruthy();
     expect(await screen.findByText('DAP 50kg')).toBeTruthy();
     expect(screen.getByText('Out of stock')).toBeTruthy();
-    expect(screen.getByText('20 bag')).toBeTruthy();
+    expect(screen.getByText('20')).toBeTruthy();
     expect(api.fetchStock).toHaveBeenCalledWith({ locationId: 'loc-shop' });
     const names = screen.getAllByText(/^(DAP|Urea) 50kg$/).map(node => node.props.children);
     expect(names).toEqual(['DAP 50kg', 'Urea 50kg']);
   });
 
-  it('says when nothing is stocked here yet', async () => {
+  it('says when there are no goods yet', async () => {
+    api.fetchProducts.mockResolvedValue([]);
     api.fetchStock.mockResolvedValue([]);
     await renderStock();
-    expect(await screen.findByText('Nothing stocked here yet')).toBeTruthy();
+    expect(await screen.findByText('No products yet')).toBeTruthy();
   });
 
   it('asks for a location first when the dealer has none (rather than loading for ever)', async () => {
@@ -59,11 +61,42 @@ describe('StockScreen', () => {
     expect(await screen.findByText('Urea 50kg')).toBeTruthy();
   });
 
-  it('opens the operations and a product', async () => {
+  it('keeps a finished product listed, filters by status and searches', async () => {
+    api.fetchProducts.mockResolvedValue([product(), product({ id: 'p-dap', name: 'DAP 50kg', sku: 'DAP-50' })]);
     await renderStock();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Transfer' }));
-    expect(navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.Operation, { operation: 'transfer' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Finished' }));
+    expect(screen.queryByText('Urea 50kg')).toBeNull();
+    expect(screen.getByText('DAP 50kg')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'All goods' }));
+    await fireEvent.changeText(screen.getByLabelText('Search products'), 'zzz');
+    expect(screen.getByText('No product matches')).toBeTruthy();
+  });
+
+  it('adds new goods and opens a product', async () => {
+    await renderStock();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add new goods' }));
+    expect(navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.ProductForm, {});
     await fireEvent.press(await screen.findByText('Urea 50kg'));
     expect(navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.ProductDetail, { productId: 'prod-urea' });
+  });
+});
+
+describe('StockScreen with several places (D30)', () => {
+  it('shows each product’s total and where it is, without asking for one place’s stock', async () => {
+    api.fetchLocations.mockResolvedValue([location(), location({ id: 'loc-godown', name: 'Back godown', is_default: false })]);
+    api.fetchProducts.mockResolvedValue([
+      product({
+        total_quantity: 278,
+        stock: [
+          { location_id: 'loc-shop', quantity: 8 },
+          { location_id: 'loc-godown', quantity: 270 },
+        ],
+      }),
+    ]);
+    await renderStock();
+    expect(await screen.findByText('Stock at All places')).toBeTruthy();
+    expect(screen.getByText('278')).toBeTruthy();
+    expect(screen.getByText('bag · Main shop 8 · Back godown 270')).toBeTruthy();
+    expect(api.fetchStock).not.toHaveBeenCalled();
   });
 });

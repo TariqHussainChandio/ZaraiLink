@@ -7,7 +7,7 @@ import { ListGroup, Sheet, TopAppBar } from '../../common/components';
 import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
 import { useBusinessName } from '../hooks/business';
 import { useStockAlerts } from '../hooks/inventory';
-import { useSelectedLocation } from '../hooks/location';
+import { ALL_LOCATIONS, useSelectedLocation } from '../hooks/location';
 import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryStackParamList } from '../types/navigation';
 import { useExitInventory } from './InventoryExit';
@@ -26,11 +26,18 @@ export function InventoryShellHeader() {
   const navigation = useNavigation<NavigationProp<InventoryStackParamList>>();
   const exit = useExitInventory();
   const businessName = useBusinessName();
-  const { data: alerts = [] } = useStockAlerts();
-  const { location, locations, isPending, select } = useSelectedLocation();
+  const { location, scopeId, locations, isPending, select } = useSelectedLocation();
+  const { data: alerts = [] } = useStockAlerts(true, scopeId);
+  // Products needing attention, however many places each is low at.
+  const attention = new Set(alerts.map(alert => alert.product_id)).size;
   // A new dealer has no location until they add one; the switcher then says so and opens the form.
-  const noLocation = !location && !isPending;
+  const noLocation = locations.length === 0 && !isPending;
+  const name =
+    location?.name ??
+    t(locations.length > 0 ? 'shellHeader.allPlaces' : noLocation ? 'shellHeader.addLocation' : 'shellHeader.loadingLocations');
   const [choosing, setChoosing] = useState(false);
+  // One place leaves nothing to switch between (D30); none still offers to add the first.
+  const showSwitcher = locations.length !== 1;
 
   return (
     <View>
@@ -42,32 +49,40 @@ export function InventoryShellHeader() {
             icon: TriangleAlert,
             label: t('shellHeader.stockAlerts'),
             onPress: () => navigation.navigate(INVENTORY_ROUTES.Alerts),
-            count: alerts.length,
+            count: attention,
             countLabel: count => t('shellHeader.attention', { count }),
           },
           { icon: LogOut, label: t('shared.backToZaraiLink'), onPress: exit },
         ]}
       />
+      {showSwitcher ? (
       <Pressable
         style={styles.switcher}
         onPress={() => (noLocation ? navigation.navigate(INVENTORY_ROUTES.LocationForm, {}) : setChoosing(true))}
         disabled={!noLocation && locations.length === 0}
         accessibilityRole="button"
-        accessibilityLabel={
-          location
-            ? t('shellHeader.changeLocation', { name: location.name })
-            : t(noLocation ? 'shellHeader.addLocation' : 'shellHeader.loadingLocations')
-        }
+        accessibilityLabel={locations.length > 0 ? t('shellHeader.changeLocation', { name }) : name}
         accessibilityState={{ disabled: !noLocation && locations.length === 0 }}
       >
         <MapPin color={accent.ink} size={theme.size.iconSm} />
         <Text style={styles.switcherText} numberOfLines={1}>
-          {location ? location.name : t(noLocation ? 'shellHeader.addLocation' : 'shellHeader.loadingLocations')}
+          {name}
         </Text>
         <ChevronDown color={theme.colors.ink2} size={theme.size.iconSm} />
       </Pressable>
+      ) : null}
       <Sheet visible={choosing} onClose={() => setChoosing(false)} title={t('shellHeader.sheetTitle')}>
         <ListGroup>
+          <SpokenRow
+            label={t('shellHeader.allPlaces')}
+            selected={!location}
+            title={t('shellHeader.allPlaces')}
+            trailing={location ? undefined : <Check color={accent.ink} size={theme.size.iconMd} />}
+            onPress={() => {
+              select(ALL_LOCATIONS);
+              setChoosing(false);
+            }}
+          />
           {locations.map(item => (
             // The chosen location is read as selected, not only marked with a check (A8).
             <SpokenRow

@@ -1,13 +1,18 @@
 // Marketplace hooks: queries and mutations for listings, categories and crops.
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createListing,
+  fetchBanners,
+  fetchHomeRows,
   deleteListing,
   fetchCategories,
   fetchCrops,
   fetchListingById,
   fetchListingFilterOptions,
+  fetchListingCount,
   fetchListings,
+  fetchRelatedListings,
+  fetchSellerSummary,
   recordListingView,
   updateListing,
   uploadListingImages,
@@ -187,5 +192,52 @@ export function useDeleteListing() {
   return useMutation({
     mutationFn: (id: string) => deleteListing(id),
     onSuccess: invalidate,
+  });
+}
+
+// How many listings the filters being chosen would show.
+export function useListingCount(filters: FetchListingsParams, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.marketplace.count(filters),
+    queryFn: () => fetchListingCount(filters),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// Loads what a product page shows below the listing.
+export function useRelatedListings(listingId: string) {
+  return useQuery({
+    queryKey: queryKeys.marketplace.related(listingId),
+    queryFn: () => fetchRelatedListings(listingId),
+  });
+}
+
+// Loads a seller's public facts.
+export function useSellerSummary(sellerId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.marketplace.seller(sellerId ?? ''),
+    queryFn: () => fetchSellerSummary(sellerId ?? ''),
+    enabled: !!sellerId,
+  });
+}
+
+// The home screen's product rows.
+export function useHomeRows(city: string | null) {
+  return useQuery({ queryKey: queryKeys.marketplace.home(city), queryFn: () => fetchHomeRows(city ?? undefined) });
+}
+
+// The admin's home banners.
+export function useBanners() {
+  return useQuery({ queryKey: queryKeys.marketplace.banners(), queryFn: fetchBanners });
+}
+
+/** These listings as they are now, in this order, without the ones that are gone or no longer for sale. Prices are never
+ * kept on the phone: only the ids are. */
+export function useListingsByIds(ids: string[]) {
+  return useQueries({
+    queries: ids.map(id => ({ queryKey: queryKeys.marketplace.listing(id), queryFn: () => fetchListingById(id) })),
+    combine: results =>
+      results.flatMap(result => (result.data && result.data.status === 'active' ? [result.data] : [])),
   });
 }

@@ -79,7 +79,10 @@
     "agriculturalInfo": "Agricultural information",
     "agriculturalInfoPlaceholder": "Practices, specialties, certifications, etc.",
     "saveFailed": "Couldn't save your profile",
-    "submit": "Save profile"
+    "submit": "Save profile",
+    "deliveryCharge": "Delivery charge",
+    "deliveryChargeHelper": "What you charge to deliver one order. Leave empty for free delivery.",
+    "deliveryChargeMax": "Enter Rs 100,000 or less"
   },
   "mfa": {
     "loadFailed": "Could not check two-step verification. Try again.",
@@ -120,6 +123,7 @@
     "addPlace": "Add your location",
     "address": "Address",
     "addAddress": "Add your address",
-    "businessDetails": "Business details"
+    "businessDetails": "Business details",
+    "myDocuments": "My documents"
   }
 }

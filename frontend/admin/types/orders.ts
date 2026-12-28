@@ -2,5 +2,5 @@
 // (AGENTS.md rule 9).
 export type { OrderStatusHistoryEntry } from '../../services/api/generated/types.gen';
 
-/** The outcomes the order status graph allows from a dispute (guard_orders_update): the admin settles it either way. */
-export type DisputeOutcome = 'refunded' | 'completed';
+/** The outcomes the order status graph allows from a dispute (guard_orders_update): one of three ways. */
+export type DisputeOutcome = 'refunded' | 'returned' | 'completed';

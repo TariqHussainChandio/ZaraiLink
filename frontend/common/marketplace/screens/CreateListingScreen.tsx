@@ -3,10 +3,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NavigationAction } from '@react-navigation/native';
 import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Banner, Button, ConfirmSheet, FormCard, ScreenScaffold, useSnackbar } from '../../components';
+import { Banner, Button, ConfirmSheet, ScreenScaffold, StepIndicator, StickyActionBar, useSnackbar } from '../../components';
 import { ListingFormFields, listingFormDefaults, listingSchema, type ListingFormInput, type ListingFormValues } from '../components/ListingFormFields';
 import { useMarketplaceText } from '../i18n/translations';
 import { ListingPhotos, MAX_LISTING_PHOTOS } from '../components/ListingPhotos';
+import { ListingPreview } from '../components/ListingPreview';
 import { MARKETPLACE_ROUTES } from '../../constants/routes';
 import { useCreateListing } from '../hooks/marketplace';
 import { useAuthStore } from '../../../state/authStore';
@@ -14,8 +15,8 @@ import { pickPhotos, type PickedPhoto } from '../../../utils/photoPicker';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
 import { errorMessage } from '../../../utils/errorMessage';
 
-/** A new listing: photos first, then what it is, its price and quantity, where it is. Back from a half-filled form asks
- * before throwing it away; Publish ends on the new listing with "Listing published". */
+/** A new listing in three steps (U6): photos, what it is, price and quantity; then where it is and the optional details;
+ * then a preview. Back goes a step back, and from the first step of a half-filled form asks before throwing it away; Publish ends on the new listing with "Listing published". */
 export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'CreateListing'>) {
   const userId = useAuthStore(state => state.user?.id);
   const profile = useAuthStore(state => state.profile);
@@ -29,12 +30,16 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
   const createListing = useCreateListing();
   // Set once the listing is saved, so leaving the screen after Publish is not mistaken for abandoning the form.
   const done = useRef(false);
+  const [step, setStep] = useState(0);
 
   const {
     control,
     handleSubmit,
     setValue,
     watch,
+    trigger,
+    getValues,
+    getFieldState,
     formState: { errors, isDirty },
   } = useForm<ListingFormInput, any, ListingFormValues>({
     resolver: zodResolver(listingSchema),
@@ -42,15 +47,30 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
     defaultValues: { ...listingFormDefaults, country: profile?.country ?? null, province: profile?.province ?? null, city: profile?.city ?? null },
   });
 
+  // Checking one step with trigger() does not turn on react-hook-form's re-checking, so without this a corrected field
+  // stayed marked wrong until Continue was pressed again.
+  useEffect(() => {
+    const subscription = watch((_values, { name }) => {
+      if (name && getFieldState(name).invalid) trigger(name);
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, getFieldState, trigger]);
+
   const unsaved = isDirty || images.length > 0;
   useEffect(
     () =>
       navigation.addListener('beforeRemove', event => {
-        if (done.current || !unsaved) return;
+        if (done.current) return;
+        if (step > 0) {
+          event.preventDefault();
+          setStep(step - 1);
+          return;
+        }
+        if (!unsaved) return;
         event.preventDefault();
         setDiscarding(event.data.action);
       }),
-    [navigation, unsaved],
+    [navigation, unsaved, step],
   );
 
   // Picks photos from the camera or gallery and adds them.
@@ -84,22 +104,44 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
     }
   };
 
-  // An invalid form still reports a missing photo, so every problem is on screen at once.
-  const submit = () =>
-    handleSubmit(onSubmit, () => {
-      if (images.length === 0) setPhotoError(t('create.noPhoto'));
-    })();
+  // Each step is checked before the next, with every problem on it shown at once.
+  const next = async () => {
+    const valid = await trigger(step === 0 ? ['title', 'price', 'unit', 'quantity'] : ['specifications', 'deliveryDays']);
+    if (step === 0 && images.length === 0) {
+      setPhotoError(t('create.noPhoto'));
+      return;
+    }
+    if (valid) setStep(step + 1);
+  };
+
+  // An answer changed since its step was checked sends the seller back to the first step.
+  const submit = () => handleSubmit(onSubmit, () => setStep(0))();
+
+  const steps = [t('create.steps.basics'), t('create.steps.details'), t('create.steps.preview')];
+  const last = steps.length - 1;
 
   return (
     <>
-      {/* D20: the form is a centred card with its button at the end, as sign-up is. */}
-      <ScreenScaffold centred>
-        <FormCard>
-          {submitError ? (
-            <Banner tone="danger" title={t('create.failed')}>
-              {submitError}
-            </Banner>
-          ) : null}
+      <ScreenScaffold
+        // A new step starts at its top; the form keeps its values.
+        key={step}
+        footer={
+          <StickyActionBar>
+            {step === last ? (
+              <Button label={t('create.publish')} size="lg" loading={createListing.isPending} onPress={submit} />
+            ) : (
+              <Button label={t('create.next')} size="lg" onPress={next} />
+            )}
+          </StickyActionBar>
+        }
+      >
+        <StepIndicator steps={steps} current={step} />
+        {submitError ? (
+          <Banner tone="danger" title={t('create.failed')}>
+            {submitError}
+          </Banner>
+        ) : null}
+        {step === 0 ? (
           <ListingPhotos
             uris={images.map(image => image.uri)}
             onAdd={pickImages}
@@ -107,9 +149,13 @@ export function CreateListingScreen({ navigation }: MarketplaceScreenProps<'Crea
             error={photoError}
             disabled={createListing.isPending}
           />
-          <ListingFormFields control={control} errors={errors} setValue={setValue} watch={watch} />
-          <Button label={t('create.publish')} size="lg" loading={createListing.isPending} onPress={submit} />
-        </FormCard>
+        ) : null}
+        {step < last ? (
+          <ListingFormFields control={control} errors={errors} setValue={setValue} watch={watch} section={step === 0 ? 'basics' : 'details'} />
+        ) : (
+          <ListingPreview values={getValues()} photo={images[0]?.uri} />
+        )}
+        {step > 0 ? <Button label={t('create.back')} variant="quiet" onPress={() => setStep(step - 1)} /> : null}
       </ScreenScaffold>
       <ConfirmSheet
         visible={discarding !== null}

@@ -1,8 +1,12 @@
 // Hook giving bottom and keyboard offsets for screens with a bottom composer.
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
-import { useContext } from 'react';
+import { createContext, useContext } from 'react';
 import { useTheme } from '../theme';
 import { useInsets } from './useInsets';
+
+/** Set around a tab navigator that draws no tab bar (the guest's and the admin's): React Navigation still reports a tab
+ * bar height there, but nothing on screen clears the gesture area. */
+export const NoTabBarContext = createContext(false);
 
 /** Insets for a screen with a control fixed to its bottom edge, such as a chat composer.
  *
@@ -13,10 +17,11 @@ import { useInsets } from './useInsets';
  * KeyboardAvoidingView. */
 export function useComposerInsets(): { bottom: number; keyboardOffset: number } {
   const tabBarHeight = useContext(BottomTabBarHeightContext);
+  const noTabBar = useContext(NoTabBarContext);
   const insets = useInsets();
   const theme = useTheme();
   return {
-    bottom: tabBarHeight === undefined ? insets.bottom : 0,
+    bottom: tabBarHeight === undefined || noTabBar ? insets.bottom : 0,
     keyboardOffset: insets.top + theme.size.appBar,
   };
 }

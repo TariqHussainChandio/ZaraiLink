@@ -73,7 +73,7 @@ async def fetch_farmer_analytics(user: AuthenticatedUser) -> dict:
     # run concurrently rather than as four sequential round trips.
     farms, orders, consultations, listings = await asyncio.gather(
         farmer_service.fetch_farms(user),
-        orders_service.read_orders_for_user(user, "seller"),
+        orders_service.fetch_orders_for_user(user, "seller"),
         consultations_service.fetch_for_user(user),
         repo.fetch_own_listings(user.access_token, user.id),
     )
@@ -113,7 +113,7 @@ async def fetch_dealer_analytics(user: AuthenticatedUser) -> dict:
     # entry", BR-03/04: dealer inventory is dealer-only and the IMS owns it). The stores and suppliers counts use the
     # same legacy reads the dealer's store and supplier screens use, so the dashboard and those lists always agree.
     orders, summary, stores, suppliers, listings = await asyncio.gather(
-        orders_service.read_orders_for_user(user, "seller"),
+        orders_service.fetch_orders_for_user(user, "seller"),
         inventory_service.fetch_dealer_inventory_summary(user),
         inventory_service.legacy_list_stores(user),
         inventory_service.legacy_list_suppliers(user),
@@ -124,12 +124,15 @@ async def fetch_dealer_analytics(user: AuthenticatedUser) -> dict:
     product_stats: dict[str, dict] = {}
     _accumulate_product_stats(completed_orders, product_stats)
 
-    # The chart shows units sold per month, as before the IMS. A sale is a stock movement out, so its quantity may be
-    # stored signed; abs() turns "stock went down by 4" into "4 units moved", which is what a movement chart shows.
+    # The chart shows units sold per month, as before the IMS; a return is already negative in the summary.
     movement_by_month: dict[str, float] = defaultdict(float)
     for row in summary["sales"]:
-        movement_by_month[_month_key(row["created_at"])] += abs(row["quantity"])
+        movement_by_month[_month_key(row["created_at"])] += row["quantity"]
     inventory_movement = [{"month": month, "value": value} for month, value in sorted(movement_by_month.items())[-6:]]
+
+    sales_by_month: dict[str, float] = defaultdict(float)
+    for order in completed_orders:
+        sales_by_month[_month_key(order["created_at"])] += order["total"]
 
     return {
         "totalSales": sum(o["total"] for o in completed_orders),
@@ -142,6 +145,7 @@ async def fetch_dealer_analytics(user: AuthenticatedUser) -> dict:
         "bestSellers": _top_products(product_stats),
         "storeCount": len(stores),
         "supplierCount": len(suppliers),
+        "salesByMonth": [{"month": month, "value": value} for month, value in sorted(sales_by_month.items())[-6:]],
     }
 
 

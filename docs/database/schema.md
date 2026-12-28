@@ -5,11 +5,42 @@
 
 What each table is for, and the business rules behind the design, are in [notes.md](notes.md).
 
-46 tables, 1 view(s), 16 enum types, 116 row-level-security policies on tables and 22 on storage objects.
+62 tables, 1 view(s), 16 enum types, 146 row-level-security policies on tables and 27 on storage objects.
 
 Realtime publishes changes of: `consultation_messages`, `messages`, `notifications`.
 
 ## Tables
+
+### `addresses`
+
+Row-level security: **on**. Grants: authenticated: delete, insert, select, update.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `user_id` | uuid | no |  |
+| `label` | text | no |  |
+| `address` | text | no |  |
+| `city` | text | no |  |
+| `phone` | text | no |  |
+| `is_default` | boolean | no | false |
+| `created_at` | timestamp with time zone | no | now() |
+
+Constraints: `addresses_address_check`: CHECK (((char_length(btrim(address)) >= 1) AND (char_length(btrim(address)) <= 300))); `addresses_city_check`: CHECK (((char_length(btrim(city)) >= 1) AND (char_length(btrim(city)) <= 80))); `addresses_label_check`: CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 40))); `addresses_phone_check`: CHECK ((phone ~ '^\+[1-9][0-9]{6,14}$'::text)); `addresses_pkey`: PRIMARY KEY (id); `addresses_user_id_fkey`: FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE.
+
+Indexes:
+- `CREATE INDEX addresses_user_id_idx ON public.addresses USING btree (user_id, created_at)`
+- `CREATE UNIQUE INDEX addresses_one_default_idx ON public.addresses USING btree (user_id) WHERE is_default`
+- `CREATE UNIQUE INDEX addresses_pkey ON public.addresses USING btree (id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `addresses_delete_own` | DELETE | (user_id = ( SELECT auth.uid() AS uid)) | - |
+| `addresses_insert_own` | INSERT | - | ((user_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) |
+| `addresses_select_own` | SELECT | (user_id = ( SELECT auth.uid() AS uid)) | - |
+| `addresses_update_own` | UPDATE | ((user_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) | (user_id = ( SELECT auth.uid() AS uid)) |
+
+Triggers: `guard_addresses`.
 
 ### `audit_event_names`
 
@@ -60,6 +91,67 @@ Indexes:
 
 Triggers: `a_guard_audit_logs_insert`.
 
+### `banners`
+
+Row-level security: **on**. Grants: anon: select; authenticated: delete, insert, select, update; service_role: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `title` | text | no |  |
+| `title_ur` | text | yes |  |
+| `image_url` | text | no |  |
+| `category_id` | uuid | yes |  |
+| `is_active` | boolean | no | true |
+| `sort_order` | integer | no | 0 |
+| `created_at` | timestamp with time zone | no | now() |
+
+Constraints: `banners_category_id_fkey`: FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL; `banners_image_url_check`: CHECK ((char_length(image_url) <= 500)); `banners_pkey`: PRIMARY KEY (id); `banners_sort_order_check`: CHECK (((sort_order >= 0) AND (sort_order <= 999))); `banners_title_check`: CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 80))); `banners_title_ur_check`: CHECK (((title_ur IS NULL) OR ((char_length(btrim(title_ur)) >= 1) AND (char_length(btrim(title_ur)) <= 80)))).
+
+Indexes:
+- `CREATE INDEX banners_active_order_idx ON public.banners USING btree (sort_order, created_at) WHERE is_active`
+- `CREATE INDEX banners_category_id_idx ON public.banners USING btree (category_id)`
+- `CREATE UNIQUE INDEX banners_pkey ON public.banners USING btree (id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `banners_admin_delete` | DELETE | ( SELECT is_admin_aal2() AS is_admin_aal2) | - |
+| `banners_admin_insert` | INSERT | - | ( SELECT is_admin_aal2() AS is_admin_aal2) |
+| `banners_admin_update` | UPDATE | ( SELECT is_admin_aal2() AS is_admin_aal2) | ( SELECT is_admin_aal2() AS is_admin_aal2) |
+| `banners_select_anon` | SELECT | is_active | - |
+| `banners_select_authenticated` | SELECT | (is_active OR ( SELECT is_admin() AS is_admin)) | - |
+
+Triggers: `audit_admin_write`.
+
+### `cart_items`
+
+Row-level security: **on**. Grants: authenticated: delete, insert, select, update.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `user_id` | uuid | no |  |
+| `listing_id` | uuid | no |  |
+| `quantity` | integer | no |  |
+| `seen_price` | numeric(12,2) | yes |  |
+| `added_at` | timestamp with time zone | no | now() |
+
+Constraints: `cart_items_listing_id_fkey`: FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE; `cart_items_pkey`: PRIMARY KEY (id); `cart_items_quantity_check`: CHECK (((quantity >= 1) AND (quantity <= 100000))); `cart_items_user_id_fkey`: FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE; `cart_items_user_id_listing_id_key`: UNIQUE (user_id, listing_id).
+
+Indexes:
+- `CREATE INDEX cart_items_listing_id_idx ON public.cart_items USING btree (listing_id)`
+- `CREATE UNIQUE INDEX cart_items_pkey ON public.cart_items USING btree (id)`
+- `CREATE UNIQUE INDEX cart_items_user_id_listing_id_key ON public.cart_items USING btree (user_id, listing_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `cart_items_delete_own` | DELETE | (user_id = ( SELECT auth.uid() AS uid)) | - |
+| `cart_items_insert_own` | INSERT | - | ((user_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved) AND (( SELECT caller_role() AS caller_role) = ANY (ARRAY['farmer'::user_role, 'buyer'::user_role, 'dealer'::user_role])) AND (EXISTS ( SELECT 1 FROM listings l WHERE ((l.id = cart_items.listing_id) AND (l.status = 'active'::listing_status) AND (l.owner_id <> ( SELECT auth.uid() AS uid)))))) |
+| `cart_items_select_own` | SELECT | (user_id = ( SELECT auth.uid() AS uid)) | - |
+| `cart_items_update_own` | UPDATE | (user_id = ( SELECT auth.uid() AS uid)) | ((user_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) |
+
+Triggers: `stamp_cart_item`.
+
 ### `categories`
 
 Row-level security: **on**. Grants: anon: select; authenticated: delete, insert, select, update.
@@ -72,8 +164,9 @@ Row-level security: **on**. Grants: anon: select; authenticated: delete, insert,
 | `icon` | text | yes |  |
 | `created_at` | timestamp with time zone | no | now() |
 | `name_ur` | text | yes |  |
+| `image_url` | text | yes |  |
 
-Constraints: `categories_name_ur_check`: CHECK (((char_length(btrim(name_ur)) >= 1) AND (char_length(btrim(name_ur)) <= 120))); `categories_pkey`: PRIMARY KEY (id); `categories_slug_key`: UNIQUE (slug).
+Constraints: `categories_image_url_check`: CHECK (((image_url IS NULL) OR (char_length(image_url) <= 500))); `categories_name_ur_check`: CHECK (((char_length(btrim(name_ur)) >= 1) AND (char_length(btrim(name_ur)) <= 120))); `categories_pkey`: PRIMARY KEY (id); `categories_slug_key`: UNIQUE (slug).
 
 Indexes:
 - `CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)`
@@ -288,7 +381,7 @@ Indexes:
 | Policy | Command | Using | With check |
 |---|---|---|---|
 | `dealer_documents_delete_own` | DELETE | ((dealer_id = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'dealer'::user_role) AND ( SELECT is_application_editable() AS is_application_editable)) | - |
-| `dealer_documents_insert_own` | INSERT | - | ((dealer_id = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'dealer'::user_role) AND ( SELECT is_application_editable() AS is_application_editable)) |
+| `dealer_documents_insert_own` | INSERT | - | ((dealer_id = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'dealer'::user_role) AND ( SELECT can_add_application_document() AS can_add_application_document)) |
 | `dealer_documents_select_own_or_admin` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)) | - |
 
 Triggers: `fill_application_document`, `guard_application_document_delete`.
@@ -439,7 +532,7 @@ Indexes:
 | Policy | Command | Using | With check |
 |---|---|---|---|
 | `expert_documents_delete_own` | DELETE | ((expert_id = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'expert'::user_role) AND ( SELECT is_application_editable() AS is_application_editable)) | - |
-| `expert_documents_insert_own` | INSERT | - | ((expert_id = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'expert'::user_role) AND ( SELECT is_application_editable() AS is_application_editable)) |
+| `expert_documents_insert_own` | INSERT | - | ((expert_id = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'expert'::user_role) AND ( SELECT can_add_application_document() AS can_add_application_document)) |
 | `expert_documents_select_own_or_admin` | SELECT | ((expert_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)) | - |
 
 Triggers: `fill_application_document`, `guard_application_document_delete`.
@@ -666,6 +759,103 @@ Indexes:
 
 Triggers: `set_inventory_alert_settings_updated_at`.
 
+### `inventory_batch_stock`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `batch_id` | uuid | no |  |
+| `location_id` | uuid | no |  |
+| `dealer_id` | uuid | no |  |
+| `quantity` | numeric(12,2) | no | 0 |
+
+Constraints: `inventory_batch_stock_batch_id_fkey`: FOREIGN KEY (batch_id) REFERENCES inventory_batches(id) ON DELETE CASCADE; `inventory_batch_stock_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_batch_stock_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id) ON DELETE RESTRICT; `inventory_batch_stock_pkey`: PRIMARY KEY (batch_id, location_id); `inventory_batch_stock_quantity_check`: CHECK ((quantity >= (0)::numeric)).
+
+Indexes:
+- `CREATE INDEX inventory_batch_stock_dealer_id_idx ON public.inventory_batch_stock USING btree (dealer_id)`
+- `CREATE INDEX inventory_batch_stock_location_id_idx ON public.inventory_batch_stock USING btree (location_id)`
+- `CREATE UNIQUE INDEX inventory_batch_stock_pkey ON public.inventory_batch_stock USING btree (batch_id, location_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_batch_stock_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+
+### `inventory_batches`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `dealer_id` | uuid | no |  |
+| `product_id` | uuid | no |  |
+| `purchase_id` | uuid | yes |  |
+| `lot_number` | text | yes |  |
+| `expiry_date` | date | yes |  |
+| `created_at` | timestamp with time zone | no | now() |
+
+Constraints: `inventory_batches_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_batches_lot_number_check`: CHECK ((char_length(lot_number) <= 60)); `inventory_batches_pkey`: PRIMARY KEY (id); `inventory_batches_product_id_fkey`: FOREIGN KEY (product_id) REFERENCES inventory_products(id) ON DELETE RESTRICT; `inventory_batches_purchase_id_fkey`: FOREIGN KEY (purchase_id) REFERENCES inventory_purchases(id) ON DELETE SET NULL.
+
+Indexes:
+- `CREATE INDEX inventory_batches_dealer_id_idx ON public.inventory_batches USING btree (dealer_id, expiry_date)`
+- `CREATE INDEX inventory_batches_product_id_idx ON public.inventory_batches USING btree (product_id)`
+- `CREATE INDEX inventory_batches_purchase_id_idx ON public.inventory_batches USING btree (purchase_id)`
+- `CREATE UNIQUE INDEX inventory_batches_pkey ON public.inventory_batches USING btree (id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_batches_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+
+### `inventory_count_lines`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `count_id` | uuid | no |  |
+| `product_id` | uuid | no |  |
+| `dealer_id` | uuid | no |  |
+| `counted` | numeric(12,2) | yes |  |
+| `expected` | numeric(12,2) | yes |  |
+| `counted_at` | timestamp with time zone | yes |  |
+
+Constraints: `inventory_count_lines_check`: CHECK (((counted IS NULL) = (expected IS NULL))); `inventory_count_lines_count_id_fkey`: FOREIGN KEY (count_id) REFERENCES inventory_counts(id) ON DELETE CASCADE; `inventory_count_lines_counted_check`: CHECK (((counted >= (0)::numeric) AND (counted <> 'NaN'::numeric))); `inventory_count_lines_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_count_lines_expected_check`: CHECK (((expected >= (0)::numeric) AND (expected <> 'NaN'::numeric))); `inventory_count_lines_pkey`: PRIMARY KEY (count_id, product_id); `inventory_count_lines_product_id_fkey`: FOREIGN KEY (product_id) REFERENCES inventory_products(id) ON DELETE CASCADE.
+
+Indexes:
+- `CREATE INDEX inventory_count_lines_dealer_id_idx ON public.inventory_count_lines USING btree (dealer_id)`
+- `CREATE INDEX inventory_count_lines_product_id_idx ON public.inventory_count_lines USING btree (product_id)`
+- `CREATE UNIQUE INDEX inventory_count_lines_pkey ON public.inventory_count_lines USING btree (count_id, product_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_count_lines_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+
+### `inventory_counts`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `dealer_id` | uuid | no |  |
+| `location_id` | uuid | no |  |
+| `status` | text | no | 'open'::text |
+| `started_at` | timestamp with time zone | no | now() |
+| `closed_at` | timestamp with time zone | yes |  |
+
+Constraints: `inventory_counts_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_counts_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id); `inventory_counts_pkey`: PRIMARY KEY (id); `inventory_counts_status_check`: CHECK ((status = ANY (ARRAY['open'::text, 'posted'::text, 'cancelled'::text]))).
+
+Indexes:
+- `CREATE INDEX inventory_counts_dealer_id_idx ON public.inventory_counts USING btree (dealer_id, started_at DESC)`
+- `CREATE INDEX inventory_counts_location_id_idx ON public.inventory_counts USING btree (location_id)`
+- `CREATE UNIQUE INDEX inventory_counts_one_open_idx ON public.inventory_counts USING btree (location_id) WHERE (status = 'open'::text)`
+- `CREATE UNIQUE INDEX inventory_counts_pkey ON public.inventory_counts USING btree (id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_counts_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+
 ### `inventory_locations`
 
 Row-level security: **on**. Grants: authenticated: delete, insert, select, update; service_role: select.
@@ -681,8 +871,12 @@ Row-level security: **on**. Grants: authenticated: delete, insert, select, updat
 | `is_active` | boolean | no | true |
 | `created_at` | timestamp with time zone | no | now() |
 | `updated_at` | timestamp with time zone | no | now() |
+| `city` | text | yes |  |
+| `keeper_name` | text | yes |  |
+| `keeper_phone` | text | yes |  |
+| `capacity` | numeric(12,2) | yes |  |
 
-Constraints: `check_inventory_default_location`: TRIGGER DEFERRABLE INITIALLY DEFERRED; `inventory_locations_address_length`: CHECK ((char_length(address) <= 300)); `inventory_locations_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_locations_kind_check`: CHECK ((kind = ANY (ARRAY['shop'::text, 'godown'::text, 'shelf'::text, 'other'::text]))); `inventory_locations_name_check`: CHECK ((length(TRIM(BOTH FROM name)) > 0)); `inventory_locations_name_length`: CHECK ((char_length(name) <= 120)); `inventory_locations_pkey`: PRIMARY KEY (id).
+Constraints: `check_inventory_default_location`: TRIGGER DEFERRABLE INITIALLY DEFERRED; `inventory_locations_address_length`: CHECK ((char_length(address) <= 300)); `inventory_locations_capacity_check`: CHECK (((capacity > (0)::numeric) AND (capacity <> 'NaN'::numeric))); `inventory_locations_city_check`: CHECK ((length(city) <= 80)); `inventory_locations_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_locations_keeper_name_check`: CHECK ((length(keeper_name) <= 120)); `inventory_locations_keeper_phone_check`: CHECK ((length(keeper_phone) <= 30)); `inventory_locations_kind_check`: CHECK ((kind = ANY (ARRAY['shop'::text, 'godown'::text, 'shelf'::text, 'other'::text]))); `inventory_locations_name_check`: CHECK ((length(TRIM(BOTH FROM name)) > 0)); `inventory_locations_name_length`: CHECK ((char_length(name) <= 120)); `inventory_locations_pkey`: PRIMARY KEY (id).
 
 Indexes:
 - `CREATE INDEX inventory_locations_dealer_id_idx ON public.inventory_locations USING btree (dealer_id)`
@@ -696,7 +890,29 @@ Indexes:
 | `inventory_locations_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
 | `inventory_locations_update_owner` | UPDATE | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended))) | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended))) |
 
-Triggers: `check_inventory_default_location`, `guard_inventory_default_location`, `set_inventory_locations_updated_at`.
+Triggers: `check_inventory_default_location`, `guard_inventory_default_location`, `guard_inventory_location_close`, `set_inventory_locations_updated_at`.
+
+### `inventory_movement_batches`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `movement_id` | uuid | no |  |
+| `batch_id` | uuid | no |  |
+| `dealer_id` | uuid | no |  |
+| `quantity` | numeric(12,2) | no |  |
+
+Constraints: `inventory_movement_batches_batch_id_fkey`: FOREIGN KEY (batch_id) REFERENCES inventory_batches(id) ON DELETE CASCADE; `inventory_movement_batches_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_movement_batches_movement_id_fkey`: FOREIGN KEY (movement_id) REFERENCES inventory_movements(id) ON DELETE CASCADE; `inventory_movement_batches_pkey`: PRIMARY KEY (movement_id, batch_id); `inventory_movement_batches_quantity_check`: CHECK ((quantity > (0)::numeric)).
+
+Indexes:
+- `CREATE INDEX inventory_movement_batches_batch_id_idx ON public.inventory_movement_batches USING btree (batch_id)`
+- `CREATE INDEX inventory_movement_batches_dealer_id_idx ON public.inventory_movement_batches USING btree (dealer_id)`
+- `CREATE UNIQUE INDEX inventory_movement_batches_pkey ON public.inventory_movement_batches USING btree (movement_id, batch_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_movement_batches_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
 
 ### `inventory_movements`
 
@@ -720,8 +936,9 @@ Row-level security: **on**. Grants: authenticated: select; service_role: select.
 | `purchase_id` | uuid | yes |  |
 | `transfer_id` | uuid | yes |  |
 | `created_at` | timestamp with time zone | no | now() |
+| `reversal_of` | uuid | yes |  |
 
-Constraints: `inventory_movements_actor_fkey`: FOREIGN KEY (actor) REFERENCES profiles(id) ON DELETE SET NULL; `inventory_movements_balance`: CHECK (((quantity <> 'NaN'::numeric) AND (quantity_before <> 'NaN'::numeric) AND (quantity_after <> 'NaN'::numeric) AND (quantity_after = (quantity_before + CASE direction WHEN 'in'::inventory_movement_direction THEN quantity ELSE (- quantity) END)))); `inventory_movements_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_movements_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id) ON DELETE RESTRICT; `inventory_movements_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL; `inventory_movements_order_item_id_fkey`: FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE SET NULL; `inventory_movements_order_source`: CHECK (((order_item_id IS NULL) OR (source = 'ZARAILINK_ORDER'::inventory_movement_source))); `inventory_movements_pkey`: PRIMARY KEY (id); `inventory_movements_product_id_fkey`: FOREIGN KEY (product_id) REFERENCES inventory_products(id) ON DELETE RESTRICT; `inventory_movements_purchase_id_fkey`: FOREIGN KEY (purchase_id) REFERENCES inventory_purchases(id) ON DELETE SET NULL; `inventory_movements_quantity_after_check`: CHECK ((quantity_after <> 'NaN'::numeric)); `inventory_movements_quantity_before_check`: CHECK ((quantity_before <> 'NaN'::numeric)); `inventory_movements_quantity_check`: CHECK (((quantity > (0)::numeric) AND (quantity <> 'NaN'::numeric))); `inventory_movements_reason_length`: CHECK ((char_length(reason) <= 1000)).
+Constraints: `inventory_movements_actor_fkey`: FOREIGN KEY (actor) REFERENCES profiles(id) ON DELETE SET NULL; `inventory_movements_balance`: CHECK (((quantity <> 'NaN'::numeric) AND (quantity_before <> 'NaN'::numeric) AND (quantity_after <> 'NaN'::numeric) AND (quantity_after = (quantity_before + CASE direction WHEN 'in'::inventory_movement_direction THEN quantity ELSE (- quantity) END)))); `inventory_movements_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_movements_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id) ON DELETE RESTRICT; `inventory_movements_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL; `inventory_movements_order_item_id_fkey`: FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE SET NULL; `inventory_movements_order_source`: CHECK (((order_item_id IS NULL) OR (source = ANY (ARRAY['ZARAILINK_ORDER'::inventory_movement_source, 'ZARAILINK_RETURN'::inventory_movement_source])))); `inventory_movements_pkey`: PRIMARY KEY (id); `inventory_movements_product_id_fkey`: FOREIGN KEY (product_id) REFERENCES inventory_products(id) ON DELETE RESTRICT; `inventory_movements_purchase_id_fkey`: FOREIGN KEY (purchase_id) REFERENCES inventory_purchases(id) ON DELETE SET NULL; `inventory_movements_quantity_after_check`: CHECK ((quantity_after <> 'NaN'::numeric)); `inventory_movements_quantity_before_check`: CHECK ((quantity_before <> 'NaN'::numeric)); `inventory_movements_quantity_check`: CHECK (((quantity > (0)::numeric) AND (quantity <> 'NaN'::numeric))); `inventory_movements_reason_length`: CHECK ((char_length(reason) <= 1000)); `inventory_movements_reversal_of_fkey`: FOREIGN KEY (reversal_of) REFERENCES inventory_movements(id) ON DELETE CASCADE.
 
 Indexes:
 - `CREATE INDEX inventory_movements_actor_idx ON public.inventory_movements USING btree (actor)`
@@ -731,11 +948,15 @@ Indexes:
 - `CREATE INDEX inventory_movements_product_id_idx ON public.inventory_movements USING btree (product_id)`
 - `CREATE INDEX inventory_movements_purchase_id_idx ON public.inventory_movements USING btree (purchase_id)`
 - `CREATE UNIQUE INDEX inventory_movements_order_item_once_idx ON public.inventory_movements USING btree (order_item_id) WHERE (source = 'ZARAILINK_ORDER'::inventory_movement_source)`
+- `CREATE UNIQUE INDEX inventory_movements_order_item_return_once_idx ON public.inventory_movements USING btree (order_item_id) WHERE (source = 'ZARAILINK_RETURN'::inventory_movement_source)`
 - `CREATE UNIQUE INDEX inventory_movements_pkey ON public.inventory_movements USING btree (id)`
+- `CREATE UNIQUE INDEX inventory_movements_reversal_once_idx ON public.inventory_movements USING btree (reversal_of) WHERE (reversal_of IS NOT NULL)`
 
 | Policy | Command | Using | With check |
 |---|---|---|---|
 | `inventory_movements_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+
+Triggers: `inventory_batches_follow_movement`, `inventory_batches_follow_undo`.
 
 ### `inventory_products`
 
@@ -786,6 +1007,7 @@ Row-level security: **on**. Grants: authenticated: select; service_role: select.
 | `quantity` | numeric | no |  |
 | `unit_cost` | numeric | yes |  |
 | `created_at` | timestamp with time zone | no | now() |
+| `quantity_received` | numeric(12,2) | no | 0 |
 
 Constraints: `inventory_purchase_items_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_purchase_items_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id) ON DELETE RESTRICT; `inventory_purchase_items_pkey`: PRIMARY KEY (id); `inventory_purchase_items_product_id_fkey`: FOREIGN KEY (product_id) REFERENCES inventory_products(id) ON DELETE RESTRICT; `inventory_purchase_items_purchase_id_fkey`: FOREIGN KEY (purchase_id) REFERENCES inventory_purchases(id) ON DELETE CASCADE; `inventory_purchase_items_quantity_check`: CHECK (((quantity > (0)::numeric) AND (quantity <> 'NaN'::numeric) AND (quantity = round(quantity, 2)) AND (quantity < ('10000000000'::bigint)::numeric))); `inventory_purchase_items_unit_cost_check`: CHECK (((unit_cost >= (0)::numeric) AND (unit_cost <> 'NaN'::numeric) AND (unit_cost = round(unit_cost, 2)) AND (unit_cost < ('10000000000'::bigint)::numeric))).
 
@@ -801,6 +1023,35 @@ Indexes:
 | `inventory_purchase_items_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
 
 Triggers: `guard_inventory_purchase_items_references`.
+
+### `inventory_purchase_receipts`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `dealer_id` | uuid | no |  |
+| `purchase_id` | uuid | no |  |
+| `item_id` | uuid | no |  |
+| `location_id` | uuid | no |  |
+| `quantity` | numeric(12,2) | no |  |
+| `batch_id` | uuid | yes |  |
+| `received_at` | timestamp with time zone | no | now() |
+
+Constraints: `inventory_purchase_receipts_batch_id_fkey`: FOREIGN KEY (batch_id) REFERENCES inventory_batches(id) ON DELETE SET NULL; `inventory_purchase_receipts_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_purchase_receipts_item_id_fkey`: FOREIGN KEY (item_id) REFERENCES inventory_purchase_items(id) ON DELETE CASCADE; `inventory_purchase_receipts_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id) ON DELETE RESTRICT; `inventory_purchase_receipts_pkey`: PRIMARY KEY (id); `inventory_purchase_receipts_purchase_id_fkey`: FOREIGN KEY (purchase_id) REFERENCES inventory_purchases(id) ON DELETE CASCADE; `inventory_purchase_receipts_quantity_check`: CHECK ((quantity > (0)::numeric)).
+
+Indexes:
+- `CREATE INDEX inventory_purchase_receipts_batch_id_idx ON public.inventory_purchase_receipts USING btree (batch_id)`
+- `CREATE INDEX inventory_purchase_receipts_dealer_id_idx ON public.inventory_purchase_receipts USING btree (dealer_id, received_at DESC)`
+- `CREATE INDEX inventory_purchase_receipts_item_id_idx ON public.inventory_purchase_receipts USING btree (item_id)`
+- `CREATE INDEX inventory_purchase_receipts_location_id_idx ON public.inventory_purchase_receipts USING btree (location_id)`
+- `CREATE INDEX inventory_purchase_receipts_purchase_id_idx ON public.inventory_purchase_receipts USING btree (purchase_id)`
+- `CREATE UNIQUE INDEX inventory_purchase_receipts_pkey ON public.inventory_purchase_receipts USING btree (id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_purchase_receipts_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
 
 ### `inventory_purchases`
 
@@ -819,7 +1070,7 @@ Row-level security: **on**. Grants: authenticated: delete, select, update; servi
 | `created_at` | timestamp with time zone | no | now() |
 | `updated_at` | timestamp with time zone | no | now() |
 
-Constraints: `inventory_purchases_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_purchases_notes_length`: CHECK ((char_length(notes) <= 1000)); `inventory_purchases_pkey`: PRIMARY KEY (id); `inventory_purchases_purchased_on_check`: CHECK ((isfinite(purchased_on) AND (purchased_on >= '2000-01-01'::date))); `inventory_purchases_reference_length`: CHECK ((char_length(reference) <= 80)); `inventory_purchases_status_check`: CHECK ((status = ANY (ARRAY['draft'::text, 'received'::text, 'cancelled'::text]))); `inventory_purchases_supplier_id_fkey`: FOREIGN KEY (supplier_id) REFERENCES inventory_suppliers(id) ON DELETE SET NULL.
+Constraints: `inventory_purchases_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_purchases_notes_length`: CHECK ((char_length(notes) <= 1000)); `inventory_purchases_pkey`: PRIMARY KEY (id); `inventory_purchases_purchased_on_check`: CHECK ((isfinite(purchased_on) AND (purchased_on >= '2000-01-01'::date))); `inventory_purchases_reference_length`: CHECK ((char_length(reference) <= 80)); `inventory_purchases_status_check`: CHECK ((status = ANY (ARRAY['draft'::text, 'part_received'::text, 'received'::text, 'cancelled'::text]))); `inventory_purchases_supplier_id_fkey`: FOREIGN KEY (supplier_id) REFERENCES inventory_suppliers(id) ON DELETE SET NULL.
 
 Indexes:
 - `CREATE INDEX inventory_purchases_dealer_id_idx ON public.inventory_purchases USING btree (dealer_id)`
@@ -833,6 +1084,34 @@ Indexes:
 | `inventory_purchases_update_owner` | UPDATE | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND (status = 'draft'::text)) | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND (status = ANY (ARRAY['draft'::text, 'cancelled'::text]))) |
 
 Triggers: `guard_inventory_purchase_day`, `guard_inventory_purchases_references`, `set_inventory_purchases_updated_at`.
+
+### `inventory_reorder_rules`
+
+Row-level security: **on**. Grants: authenticated: delete, insert, select, update.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `product_id` | uuid | no |  |
+| `location_id` | uuid | no |  |
+| `dealer_id` | uuid | no |  |
+| `min_quantity` | numeric(12,2) | no |  |
+| `updated_at` | timestamp with time zone | no | now() |
+
+Constraints: `inventory_reorder_rules_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_reorder_rules_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id) ON DELETE CASCADE; `inventory_reorder_rules_min_quantity_check`: CHECK (((min_quantity >= (0)::numeric) AND (min_quantity <> 'NaN'::numeric))); `inventory_reorder_rules_pkey`: PRIMARY KEY (product_id, location_id); `inventory_reorder_rules_product_id_fkey`: FOREIGN KEY (product_id) REFERENCES inventory_products(id) ON DELETE CASCADE.
+
+Indexes:
+- `CREATE INDEX inventory_reorder_rules_dealer_id_idx ON public.inventory_reorder_rules USING btree (dealer_id)`
+- `CREATE INDEX inventory_reorder_rules_location_id_idx ON public.inventory_reorder_rules USING btree (location_id)`
+- `CREATE UNIQUE INDEX inventory_reorder_rules_pkey ON public.inventory_reorder_rules USING btree (product_id, location_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_reorder_rules_delete_owner` | DELETE | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended))) | - |
+| `inventory_reorder_rules_insert_owner` | INSERT | - | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND (EXISTS ( SELECT 1 FROM inventory_products p WHERE ((p.id = inventory_reorder_rules.product_id) AND (p.dealer_id = ( SELECT auth.uid() AS uid))))) AND (EXISTS ( SELECT 1 FROM inventory_locations l WHERE ((l.id = inventory_reorder_rules.location_id) AND (l.dealer_id = ( SELECT auth.uid() AS uid)))))) |
+| `inventory_reorder_rules_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+| `inventory_reorder_rules_update_owner` | UPDATE | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended))) | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND (EXISTS ( SELECT 1 FROM inventory_products p WHERE ((p.id = inventory_reorder_rules.product_id) AND (p.dealer_id = ( SELECT auth.uid() AS uid))))) AND (EXISTS ( SELECT 1 FROM inventory_locations l WHERE ((l.id = inventory_reorder_rules.location_id) AND (l.dealer_id = ( SELECT auth.uid() AS uid)))))) |
+
+Triggers: `set_inventory_reorder_rules_updated_at`.
 
 ### `inventory_stock`
 
@@ -857,7 +1136,7 @@ Indexes:
 |---|---|---|---|
 | `inventory_stock_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
 
-Triggers: `notify_inventory_stock_low`.
+Triggers: `notify_inventory_stock_low`, `reopen_stocked_location`.
 
 ### `inventory_suppliers`
 
@@ -921,6 +1200,57 @@ Indexes:
 |---|---|---|---|
 | `inventory_sync_log_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
 
+### `inventory_transfer_lines`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `transfer_id` | uuid | no |  |
+| `product_id` | uuid | no |  |
+| `dealer_id` | uuid | no |  |
+| `quantity_sent` | numeric(12,2) | no |  |
+| `quantity_received` | numeric(12,2) | yes |  |
+
+Constraints: `inventory_transfer_lines_check`: CHECK (((quantity_received >= (0)::numeric) AND (quantity_received <= quantity_sent))); `inventory_transfer_lines_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_transfer_lines_pkey`: PRIMARY KEY (transfer_id, product_id); `inventory_transfer_lines_product_id_fkey`: FOREIGN KEY (product_id) REFERENCES inventory_products(id); `inventory_transfer_lines_quantity_sent_check`: CHECK (((quantity_sent > (0)::numeric) AND (quantity_sent <> 'NaN'::numeric))); `inventory_transfer_lines_transfer_id_fkey`: FOREIGN KEY (transfer_id) REFERENCES inventory_transfers(id) ON DELETE CASCADE.
+
+Indexes:
+- `CREATE INDEX inventory_transfer_lines_dealer_id_idx ON public.inventory_transfer_lines USING btree (dealer_id)`
+- `CREATE INDEX inventory_transfer_lines_product_id_idx ON public.inventory_transfer_lines USING btree (product_id)`
+- `CREATE UNIQUE INDEX inventory_transfer_lines_pkey ON public.inventory_transfer_lines USING btree (transfer_id, product_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_transfer_lines_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+
+### `inventory_transfers`
+
+Row-level security: **on**. Grants: authenticated: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `dealer_id` | uuid | no |  |
+| `from_location_id` | uuid | no |  |
+| `to_location_id` | uuid | no |  |
+| `status` | text | no | 'sent'::text |
+| `vehicle` | text | yes |  |
+| `shortage_reason` | text | yes |  |
+| `sent_at` | timestamp with time zone | no | now() |
+| `closed_at` | timestamp with time zone | yes |  |
+
+Constraints: `inventory_transfers_check`: CHECK ((from_location_id <> to_location_id)); `inventory_transfers_dealer_id_fkey`: FOREIGN KEY (dealer_id) REFERENCES profiles(id) ON DELETE CASCADE; `inventory_transfers_from_location_id_fkey`: FOREIGN KEY (from_location_id) REFERENCES inventory_locations(id); `inventory_transfers_pkey`: PRIMARY KEY (id); `inventory_transfers_shortage_reason_check`: CHECK ((length(shortage_reason) <= 300)); `inventory_transfers_status_check`: CHECK ((status = ANY (ARRAY['sent'::text, 'received'::text, 'cancelled'::text]))); `inventory_transfers_to_location_id_fkey`: FOREIGN KEY (to_location_id) REFERENCES inventory_locations(id); `inventory_transfers_vehicle_check`: CHECK ((length(vehicle) <= 80)).
+
+Indexes:
+- `CREATE INDEX inventory_transfers_dealer_id_idx ON public.inventory_transfers USING btree (dealer_id, sent_at DESC)`
+- `CREATE INDEX inventory_transfers_from_location_id_idx ON public.inventory_transfers USING btree (from_location_id)`
+- `CREATE INDEX inventory_transfers_to_location_id_idx ON public.inventory_transfers USING btree (to_location_id)`
+- `CREATE UNIQUE INDEX inventory_transfers_pkey ON public.inventory_transfers USING btree (id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `inventory_transfers_select_owner` | SELECT | ((dealer_id = ( SELECT auth.uid() AS uid)) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
+
 ### `listing_views`
 
 Row-level security: **on**. Grants: authenticated: insert, select.
@@ -968,15 +1298,22 @@ Row-level security: **on**. Grants: anon: select; authenticated: delete, insert,
 | `location` | jsonb | yes |  |
 | `seller_role` | user_role | yes |  |
 | `inventory_product_id` | uuid | yes |  |
+| `specifications` | jsonb | no | '[]'::jsonb |
+| `delivery_days` | smallint | yes |  |
+| `rating_avg` | numeric(3,2) | yes |  |
+| `rating_count` | integer | no | 0 |
 
-Constraints: `listings_category_id_fkey`: FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL; `listings_inventory_product_id_fkey`: FOREIGN KEY (inventory_product_id) REFERENCES inventory_products(id) ON DELETE SET NULL; `listings_owner_id_fkey`: FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE; `listings_pkey`: PRIMARY KEY (id); `listings_price_check`: CHECK ((price >= (0)::numeric)); `listings_price_not_nan`: CHECK ((price <> 'NaN'::numeric)); `listings_quantity_check`: CHECK ((quantity >= (0)::numeric)); `listings_quantity_not_nan`: CHECK ((quantity <> 'NaN'::numeric)).
+Constraints: `listings_category_id_fkey`: FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL; `listings_delivery_days_range`: CHECK (((delivery_days >= 1) AND (delivery_days <= 30))); `listings_inventory_product_id_fkey`: FOREIGN KEY (inventory_product_id) REFERENCES inventory_products(id) ON DELETE SET NULL; `listings_owner_id_fkey`: FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE; `listings_pkey`: PRIMARY KEY (id); `listings_price_check`: CHECK ((price >= (0)::numeric)); `listings_price_not_nan`: CHECK ((price <> 'NaN'::numeric)); `listings_quantity_check`: CHECK ((quantity >= (0)::numeric)); `listings_quantity_not_nan`: CHECK ((quantity <> 'NaN'::numeric)); `listings_specifications_shape`: CHECK (listing_specifications_valid(specifications)).
 
 Indexes:
 - `CREATE INDEX listings_category_id_idx ON public.listings USING btree (category_id)`
 - `CREATE INDEX listings_inventory_product_id_idx ON public.listings USING btree (inventory_product_id)`
 - `CREATE INDEX listings_owner_id_idx ON public.listings USING btree (owner_id)`
+- `CREATE INDEX listings_price_idx ON public.listings USING btree (price)`
+- `CREATE INDEX listings_rating_idx ON public.listings USING btree (rating_avg DESC NULLS LAST, rating_count DESC)`
 - `CREATE INDEX listings_seller_role_idx ON public.listings USING btree (seller_role)`
 - `CREATE INDEX listings_status_idx ON public.listings USING btree (status)`
+- `CREATE INDEX listings_status_newest_idx ON public.listings USING btree (status, created_at DESC, id)`
 - `CREATE UNIQUE INDEX listings_pkey ON public.listings USING btree (id)`
 
 | Policy | Command | Using | With check |
@@ -986,7 +1323,7 @@ Indexes:
 | `listings_owner_update` | UPDATE | (((owner_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_seller_role(( SELECT auth.uid() AS uid)) AS is_seller_role)) OR ( SELECT is_admin_aal2() AS is_admin_aal2)) | (((owner_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_seller_role(( SELECT auth.uid() AS uid)) AS is_seller_role)) OR ( SELECT is_admin_aal2() AS is_admin_aal2)) |
 | `listings_select_active_or_owner` | SELECT | ((status = 'active'::listing_status) OR (owner_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)) | - |
 
-Triggers: `audit_admin_write`, `guard_listings_admin_update`, `guard_listings_inventory_product`, `notify_listing_status_changed`, `reopen_sold_listing`, `set_listings_seller_role`, `set_listings_updated_at`.
+Triggers: `audit_admin_write`, `guard_listing_rating`, `guard_listings_admin_update`, `guard_listings_inventory_product`, `notify_listing_status_changed`, `reopen_sold_listing`, `set_listings_seller_role`, `set_listings_updated_at`.
 
 ### `messages`
 
@@ -1034,12 +1371,29 @@ Constraints: `notifications_pkey`: PRIMARY KEY (id); `notifications_user_id_fkey
 
 Indexes:
 - `CREATE INDEX notifications_user_id_read_idx ON public.notifications USING btree (user_id, read)`
+- `CREATE INDEX notifications_user_newest_idx ON public.notifications USING btree (user_id, created_at DESC)`
 - `CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)`
 
 | Policy | Command | Using | With check |
 |---|---|---|---|
 | `notifications_select_own` | SELECT | (user_id = ( SELECT auth.uid() AS uid)) | - |
 | `notifications_update_own` | UPDATE | ((user_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))) | ((user_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))) |
+
+### `order_dispatch_sources`
+
+Row-level security: **on**. Grants: service_role: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `order_id` | uuid | no |  |
+| `location_id` | uuid | no |  |
+| `chosen_at` | timestamp with time zone | no | now() |
+
+Constraints: `order_dispatch_sources_location_id_fkey`: FOREIGN KEY (location_id) REFERENCES inventory_locations(id) ON DELETE CASCADE; `order_dispatch_sources_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE; `order_dispatch_sources_pkey`: PRIMARY KEY (order_id).
+
+Indexes:
+- `CREATE INDEX order_dispatch_sources_location_id_idx ON public.order_dispatch_sources USING btree (location_id)`
+- `CREATE UNIQUE INDEX order_dispatch_sources_pkey ON public.order_dispatch_sources USING btree (order_id)`
 
 ### `order_events`
 
@@ -1057,10 +1411,12 @@ Row-level security: **on**. Grants: service_role: select.
 | `inventory_applied_at` | timestamp with time zone | yes |  |
 | `created_at` | timestamp with time zone | no | now() |
 | `inventory_product_id` | uuid | yes |  |
+| `inventory_location_id` | uuid | yes |  |
 
 Constraints: `order_events_inventory_product_id_fkey`: FOREIGN KEY (inventory_product_id) REFERENCES inventory_products(id) ON DELETE SET NULL; `order_events_item_type_key`: UNIQUE (order_item_id, type); `order_events_listing_id_fkey`: FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE SET NULL; `order_events_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE; `order_events_order_item_id_fkey`: FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE CASCADE; `order_events_pkey`: PRIMARY KEY (id); `order_events_quantity_check`: CHECK ((quantity > (0)::numeric)); `order_events_quantity_not_nan`: CHECK ((quantity <> 'NaN'::numeric)); `order_events_seller_id_fkey`: FOREIGN KEY (seller_id) REFERENCES profiles(id) ON DELETE CASCADE; `order_events_type_check`: CHECK ((type = 'dispatched'::text)).
 
 Indexes:
+- `CREATE INDEX order_events_inventory_location_id_idx ON public.order_events USING btree (inventory_location_id)`
 - `CREATE INDEX order_events_inventory_product_id_idx ON public.order_events USING btree (inventory_product_id)`
 - `CREATE INDEX order_events_listing_id_idx ON public.order_events USING btree (listing_id)`
 - `CREATE INDEX order_events_order_id_idx ON public.order_events USING btree (order_id)`
@@ -1080,6 +1436,9 @@ Row-level security: **on**. Grants: authenticated: insert, select.
 | `quantity` | numeric(12,2) | no |  |
 | `unit_price` | numeric(12,2) | no |  |
 | `created_at` | timestamp with time zone | no | now() |
+| `title` | text | yes |  |
+| `unit` | text | yes |  |
+| `image_url` | text | yes |  |
 
 Constraints: `order_items_listing_id_fkey`: FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE SET NULL; `order_items_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE; `order_items_pkey`: PRIMARY KEY (id); `order_items_quantity_check`: CHECK ((quantity > (0)::numeric)); `order_items_quantity_not_nan`: CHECK ((quantity <> 'NaN'::numeric)); `order_items_unit_price_check`: CHECK ((unit_price >= (0)::numeric)); `order_items_unit_price_not_nan`: CHECK ((unit_price <> 'NaN'::numeric)).
 
@@ -1094,7 +1453,53 @@ Indexes:
 | `order_items_insert_buyer` | INSERT | - | ((EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = order_items.order_id) AND (o.buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))))) AND ( SELECT is_account_approved() AS is_account_approved)) |
 | `order_items_select_participants` | SELECT | (EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = order_items.order_id) AND ((o.buyer_id = ( SELECT auth.uid() AS uid)) OR (o.seller_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin))))) | - |
 
-Triggers: `a_guard_order_items_insert`, `sync_order_subtotal`.
+Triggers: `a_guard_order_items_insert`, `b_snapshot_order_item`, `drop_ordered_from_cart`, `sync_order_subtotal`.
+
+### `order_refunds`
+
+Row-level security: **on**. Grants: authenticated: select; service_role: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `order_id` | uuid | no |  |
+| `amount` | numeric(12,2) | no |  |
+| `method` | text | no |  |
+| `reference` | text | yes |  |
+| `sent_at` | timestamp with time zone | no | now() |
+| `confirmed_at` | timestamp with time zone | yes |  |
+
+Constraints: `order_refunds_amount_check`: CHECK (((amount > (0)::numeric) AND (amount <> 'NaN'::numeric))); `order_refunds_method_check`: CHECK ((method = ANY (ARRAY['cash'::text, 'bank_transfer'::text, 'jazzcash'::text, 'easypaisa'::text]))); `order_refunds_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE; `order_refunds_pkey`: PRIMARY KEY (order_id); `order_refunds_reference_check`: CHECK ((char_length(reference) <= 100)).
+
+Indexes:
+- `CREATE UNIQUE INDEX order_refunds_pkey ON public.order_refunds USING btree (order_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `order_refunds_select` | SELECT | (EXISTS ( SELECT 1 FROM orders o WHERE (o.id = order_refunds.order_id))) | - |
+
+### `order_returns`
+
+Row-level security: **on**. Grants: authenticated: select; service_role: select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `order_id` | uuid | no |  |
+| `status` | text | no | 'requested'::text |
+| `reason` | text | no |  |
+| `decision_reason` | text | yes |  |
+| `resellable` | boolean | yes |  |
+| `requested_at` | timestamp with time zone | no | now() |
+| `decided_at` | timestamp with time zone | yes |  |
+| `received_at` | timestamp with time zone | yes |  |
+
+Constraints: `order_returns_decision_reason_check`: CHECK ((char_length(decision_reason) <= 500)); `order_returns_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE; `order_returns_pkey`: PRIMARY KEY (order_id); `order_returns_reason_check`: CHECK (((char_length(reason) >= 1) AND (char_length(reason) <= 500))); `order_returns_status_check`: CHECK ((status = ANY (ARRAY['requested'::text, 'approved'::text, 'rejected'::text, 'received'::text]))).
+
+Indexes:
+- `CREATE UNIQUE INDEX order_returns_pkey ON public.order_returns USING btree (order_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `order_returns_select` | SELECT | (EXISTS ( SELECT 1 FROM orders o WHERE (o.id = order_returns.order_id))) | - |
 
 ### `order_status_history`
 
@@ -1137,21 +1542,40 @@ Row-level security: **on**. Grants: authenticated: insert, select, update.
 | `total` | numeric(12,2) | yes | generated always as (product_subtotal + delivery_charge) stored |
 | `stock_cut_at_confirm` | boolean | no | false |
 | `admin_action_reason` | text | yes |  |
+| `order_number` | bigint | no |  |
+| `fulfilment` | text | no | 'delivery'::text |
+| `delivery_address` | text | yes |  |
+| `delivery_city` | text | yes |  |
+| `contact_phone` | text | yes |  |
+| `buyer_note` | text | yes |  |
+| `checkout_key` | text | yes |  |
+| `status_reason` | text | yes |  |
+| `dispatched_at` | timestamp with time zone | yes |  |
+| `delivered_at` | timestamp with time zone | yes |  |
+| `received_at` | timestamp with time zone | yes |  |
+| `disputed_at` | timestamp with time zone | yes |  |
+| `submitted_at` | timestamp with time zone | yes |  |
+| `delivery_failed_at` | timestamp with time zone | yes |  |
 
-Constraints: `orders_admin_action_reason_length`: CHECK ((char_length(admin_action_reason) <= 500)); `orders_buyer_id_fkey`: FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE CASCADE; `orders_delivery_charge_check`: CHECK ((delivery_charge >= (0)::numeric)); `orders_delivery_charge_not_nan`: CHECK ((delivery_charge <> 'NaN'::numeric)); `orders_pkey`: PRIMARY KEY (id); `orders_product_subtotal_not_nan`: CHECK ((product_subtotal <> 'NaN'::numeric)); `orders_seller_id_fkey`: FOREIGN KEY (seller_id) REFERENCES profiles(id) ON DELETE CASCADE; `orders_total_check`: CHECK ((product_subtotal >= (0)::numeric)).
+Constraints: `orders_admin_action_reason_length`: CHECK ((char_length(admin_action_reason) <= 500)); `orders_buyer_id_fkey`: FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE CASCADE; `orders_buyer_note_length`: CHECK ((char_length(buyer_note) <= 500)); `orders_checkout_key_length`: CHECK ((char_length(checkout_key) <= 128)); `orders_contact_phone_length`: CHECK ((char_length(contact_phone) <= 20)); `orders_delivery_address_length`: CHECK ((char_length(delivery_address) <= 300)); `orders_delivery_charge_check`: CHECK ((delivery_charge >= (0)::numeric)); `orders_delivery_charge_not_nan`: CHECK ((delivery_charge <> 'NaN'::numeric)); `orders_delivery_city_length`: CHECK ((char_length(delivery_city) <= 80)); `orders_fulfilment_known`: CHECK ((fulfilment = ANY (ARRAY['delivery'::text, 'pickup'::text]))); `orders_must_have_items`: TRIGGER DEFERRABLE INITIALLY DEFERRED; `orders_order_number_key`: UNIQUE (order_number); `orders_pkey`: PRIMARY KEY (id); `orders_product_subtotal_not_nan`: CHECK ((product_subtotal <> 'NaN'::numeric)); `orders_seller_id_fkey`: FOREIGN KEY (seller_id) REFERENCES profiles(id) ON DELETE CASCADE; `orders_status_reason_length`: CHECK ((char_length(status_reason) <= 500)); `orders_total_check`: CHECK ((product_subtotal >= (0)::numeric)).
 
 Indexes:
 - `CREATE INDEX orders_buyer_id_idx ON public.orders USING btree (buyer_id)`
+- `CREATE INDEX orders_buyer_newest_idx ON public.orders USING btree (buyer_id, created_at DESC)`
+- `CREATE INDEX orders_open_deadlines_idx ON public.orders USING btree (status, created_at, delivered_at) WHERE (status = ANY (ARRAY['pending'::order_status, 'delivered'::order_status]))`
 - `CREATE INDEX orders_seller_id_idx ON public.orders USING btree (seller_id)`
+- `CREATE INDEX orders_seller_newest_idx ON public.orders USING btree (seller_id, created_at DESC)`
+- `CREATE UNIQUE INDEX orders_checkout_key_idx ON public.orders USING btree (buyer_id, checkout_key, seller_id) WHERE (checkout_key IS NOT NULL)`
+- `CREATE UNIQUE INDEX orders_order_number_key ON public.orders USING btree (order_number)`
 - `CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)`
 
 | Policy | Command | Using | With check |
 |---|---|---|---|
 | `orders_insert_buyer` | INSERT | - | ((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) |
-| `orders_select_participants` | SELECT | ((buyer_id = ( SELECT auth.uid() AS uid)) OR (seller_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)) | - |
-| `orders_update_participants` | UPDATE | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'disputed'::order_status)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['pending'::order_status, 'confirmed'::order_status, 'processing'::order_status, 'ready'::order_status])))) | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['refunded'::order_status, 'completed'::order_status]))) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'cancelled'::order_status))) |
+| `orders_select_participants` | SELECT | ((buyer_id = ( SELECT auth.uid() AS uid)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (submitted_at IS NOT NULL)) OR ( SELECT is_admin() AS is_admin)) | - |
+| `orders_update_participants` | UPDATE | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'disputed'::order_status)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['awaiting_payment'::order_status, 'pending'::order_status, 'confirmed'::order_status, 'processing'::order_status, 'ready'::order_status])))) | (((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR ((seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = ANY (ARRAY['refunded'::order_status, 'completed'::order_status, 'returned'::order_status]))) OR (( SELECT is_admin_aal2() AS is_admin_aal2) AND (status = 'cancelled'::order_status))) |
 
-Triggers: `a_guard_orders_insert`, `a_guard_orders_update`, `apply_order_dispatch`, `audit_admin_write`, `b_check_sandbox_payment_on_confirm`, `check_stock_on_confirm`, `notify_new_order`, `notify_order_status_changed`, `record_order_history_insert`, `record_order_history_update`, `set_orders_updated_at`, `settle_sandbox_payment_on_order_end`.
+Triggers: `a_guard_orders_insert`, `a_guard_orders_update`, `a_number_order`, `apply_order_dispatch`, `audit_admin_write`, `b_check_sandbox_payment_on_confirm`, `b_reset_order_lifecycle`, `b_stamp_order_times`, `c_refuse_deleted_buyer`, `check_stock_on_confirm`, `notify_new_order`, `notify_order_status_changed`, `notify_submitted_order`, `orders_must_have_items`, `record_order_history_insert`, `record_order_history_update`, `set_orders_updated_at`, `settle_sandbox_payment_on_order_end`, `z_forget_finished_order`.
 
 ### `payment_transactions`
 
@@ -1207,7 +1631,7 @@ Indexes:
 | `payments_select_order_participants` | SELECT | ((buyer_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)))))) | - |
 | `payments_update_order_seller` | UPDATE | ((EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))))) AND ( SELECT is_account_approved() AS is_account_approved)) | ((EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = payments.order_id) AND (o.seller_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended))))) AND ( SELECT is_account_approved() AS is_account_approved)) |
 
-Triggers: `a_guard_payments_insert`, `a_guard_payments_update`, `b_guard_sandbox_payment_update`, `notify_payment_status_changed`, `record_payment_event`, `set_payments_updated_at`.
+Triggers: `a_guard_payments_insert`, `a_guard_payments_update`, `b_guard_sandbox_payment_update`, `complete_received_order`, `notify_payment_status_changed`, `record_payment_event`, `set_payments_updated_at`, `submit_paid_order`.
 
 ### `profiles`
 
@@ -1235,8 +1659,9 @@ Row-level security: **on**. Grants: anon: select; authenticated: insert, select,
 | `account_status_changed_at` | timestamp with time zone | yes |  |
 | `application_submitted_at` | timestamp with time zone | yes |  |
 | `preferred_language` | text | no | 'en'::text |
+| `delivery_charge` | numeric(12,2) | no | 0 |
 
-Constraints: `profiles_account_status_reason_check`: CHECK ((char_length(account_status_reason) <= 1000)); `profiles_id_fkey`: FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE; `profiles_pkey`: PRIMARY KEY (id); `profiles_preferred_language_check`: CHECK ((preferred_language = ANY (ARRAY['en'::text, 'ur'::text]))).
+Constraints: `profiles_account_status_reason_check`: CHECK ((char_length(account_status_reason) <= 1000)); `profiles_delivery_charge_range`: CHECK (((delivery_charge >= (0)::numeric) AND (delivery_charge <= (100000)::numeric))); `profiles_id_fkey`: FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE; `profiles_pkey`: PRIMARY KEY (id); `profiles_preferred_language_check`: CHECK ((preferred_language = ANY (ARRAY['en'::text, 'ur'::text]))).
 
 Indexes:
 - `CREATE INDEX profiles_application_queue_idx ON public.profiles USING btree (role, application_submitted_at) WHERE ((account_status = 'pending'::account_status) AND (application_submitted_at IS NOT NULL))`
@@ -1336,14 +1761,16 @@ Row-level security: **on**. Grants: anon: select; authenticated: select.
 | `hidden_at` | timestamp with time zone | yes |  |
 | `hidden_reason` | text | yes |  |
 | `hidden_by` | uuid | yes |  |
+| `photos` | text[] | no | '{}'::text[] |
 
-Constraints: `reviews_buyer_id_fkey`: FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE CASCADE; `reviews_consultation_id_fkey`: FOREIGN KEY (consultation_id) REFERENCES consultations(id) ON DELETE CASCADE; `reviews_exactly_one_subject`: CHECK ((((order_id IS NOT NULL) AND (consultation_id IS NULL)) OR ((order_id IS NULL) AND (consultation_id IS NOT NULL)))); `reviews_hidden_by_fkey`: FOREIGN KEY (hidden_by) REFERENCES profiles(id) ON DELETE SET NULL; `reviews_hidden_reason_check`: CHECK ((((hidden_at IS NULL) AND (hidden_reason IS NULL) AND (hidden_by IS NULL)) OR ((hidden_at IS NOT NULL) AND (hidden_reason IS NOT NULL) AND ((char_length(btrim(hidden_reason)) >= 1) AND (char_length(btrim(hidden_reason)) <= 500))))); `reviews_listing_id_fkey`: FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE SET NULL; `reviews_one_per_consultation`: UNIQUE (consultation_id); `reviews_one_per_order`: UNIQUE (order_id); `reviews_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE; `reviews_pkey`: PRIMARY KEY (id); `reviews_rating_check`: CHECK (((rating >= 1) AND (rating <= 5))); `reviews_seller_id_fkey`: FOREIGN KEY (seller_id) REFERENCES profiles(id) ON DELETE CASCADE.
+Constraints: `reviews_buyer_id_fkey`: FOREIGN KEY (buyer_id) REFERENCES profiles(id) ON DELETE CASCADE; `reviews_consultation_id_fkey`: FOREIGN KEY (consultation_id) REFERENCES consultations(id) ON DELETE CASCADE; `reviews_exactly_one_subject`: CHECK ((((order_id IS NOT NULL) AND (consultation_id IS NULL)) OR ((order_id IS NULL) AND (consultation_id IS NOT NULL)))); `reviews_hidden_by_fkey`: FOREIGN KEY (hidden_by) REFERENCES profiles(id) ON DELETE SET NULL; `reviews_hidden_reason_check`: CHECK ((((hidden_at IS NULL) AND (hidden_reason IS NULL) AND (hidden_by IS NULL)) OR ((hidden_at IS NOT NULL) AND (hidden_reason IS NOT NULL) AND ((char_length(btrim(hidden_reason)) >= 1) AND (char_length(btrim(hidden_reason)) <= 500))))); `reviews_listing_id_fkey`: FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE SET NULL; `reviews_one_per_consultation`: UNIQUE (consultation_id); `reviews_one_per_order`: UNIQUE (order_id); `reviews_order_id_fkey`: FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE; `reviews_photos_count`: CHECK ((cardinality(photos) <= 3)); `reviews_pkey`: PRIMARY KEY (id); `reviews_rating_check`: CHECK (((rating >= 1) AND (rating <= 5))); `reviews_seller_id_fkey`: FOREIGN KEY (seller_id) REFERENCES profiles(id) ON DELETE CASCADE.
 
 Indexes:
 - `CREATE INDEX reviews_buyer_id_idx ON public.reviews USING btree (buyer_id)`
 - `CREATE INDEX reviews_hidden_at_idx ON public.reviews USING btree (hidden_at)`
 - `CREATE INDEX reviews_hidden_by_idx ON public.reviews USING btree (hidden_by)`
 - `CREATE INDEX reviews_listing_id_idx ON public.reviews USING btree (listing_id)`
+- `CREATE INDEX reviews_photos_idx ON public.reviews USING gin (photos)`
 - `CREATE INDEX reviews_seller_id_idx ON public.reviews USING btree (seller_id)`
 - `CREATE UNIQUE INDEX reviews_one_per_consultation ON public.reviews USING btree (consultation_id)`
 - `CREATE UNIQUE INDEX reviews_one_per_order ON public.reviews USING btree (order_id)`
@@ -1355,7 +1782,7 @@ Indexes:
 | `reviews_insert_buyer_completed_order_or_consultation` | INSERT | - | ((buyer_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved) AND (((order_id IS NOT NULL) AND (EXISTS ( SELECT 1 FROM orders o WHERE ((o.id = reviews.order_id) AND (o.buyer_id = ( SELECT auth.uid() AS uid)) AND (o.status = 'completed'::order_status) AND (o.seller_id = reviews.seller_id) AND ((reviews.listing_id IS NULL) OR (EXISTS ( SELECT 1 FROM order_items oi WHERE ((oi.order_id = o.id) AND (oi.listing_id = reviews.listing_id))))))))) OR ((consultation_id IS NOT NULL) AND (EXISTS ( SELECT 1 FROM consultations c WHERE ((c.id = reviews.consultation_id) AND (c.user_id = ( SELECT auth.uid() AS uid)) AND (c.status = ANY (ARRAY['resolved'::consultation_status, 'closed'::consultation_status])) AND (c.expert_id = reviews.seller_id))))))) |
 | `reviews_select_all` | SELECT | ((hidden_at IS NULL) OR (buyer_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)) | - |
 
-Triggers: `a_guard_reviews_update`, `audit_admin_write`.
+Triggers: `a_guard_reviews_update`, `audit_admin_write`, `guard_review_photos`, `refresh_listing_rating`.
 
 ### `units`
 
@@ -1384,9 +1811,33 @@ Indexes:
 
 Triggers: `audit_admin_write`.
 
+### `wishlist_items`
+
+Row-level security: **on**. Grants: authenticated: delete, insert, select.
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() |
+| `user_id` | uuid | no |  |
+| `listing_id` | uuid | no |  |
+| `added_at` | timestamp with time zone | no | now() |
+
+Constraints: `wishlist_items_listing_id_fkey`: FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE; `wishlist_items_pkey`: PRIMARY KEY (id); `wishlist_items_user_id_fkey`: FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE; `wishlist_items_user_id_listing_id_key`: UNIQUE (user_id, listing_id).
+
+Indexes:
+- `CREATE INDEX wishlist_items_listing_id_idx ON public.wishlist_items USING btree (listing_id)`
+- `CREATE UNIQUE INDEX wishlist_items_pkey ON public.wishlist_items USING btree (id)`
+- `CREATE UNIQUE INDEX wishlist_items_user_id_listing_id_key ON public.wishlist_items USING btree (user_id, listing_id)`
+
+| Policy | Command | Using | With check |
+|---|---|---|---|
+| `wishlist_items_delete_own` | DELETE | (user_id = ( SELECT auth.uid() AS uid)) | - |
+| `wishlist_items_insert_own` | INSERT | - | ((user_id = ( SELECT auth.uid() AS uid)) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND (( SELECT caller_role() AS caller_role) = 'buyer'::user_role) AND (EXISTS ( SELECT 1 FROM listings l WHERE ((l.id = wishlist_items.listing_id) AND (l.status = 'active'::listing_status))))) |
+| `wishlist_items_select_own` | SELECT | (user_id = ( SELECT auth.uid() AS uid)) | - |
+
 ## Views
 
-- `profiles_public`: `SELECT id, full_name, avatar_url FROM profiles;`
+- `profiles_public`: `SELECT id, full_name, avatar_url, delivery_charge FROM profiles;`
 
 ## Enum types
 
@@ -1398,9 +1849,9 @@ Triggers: `audit_admin_write`.
 - `dealer_business_type`: agri_input_retailer · wholesaler · distributor · manufacturer · other
 - `expert_specialization`: crop_management · plant_diseases · pest_management · fertilizer_management · irrigation · soil_management · crop_nutrition · general_agriculture
 - `inventory_movement_direction`: in · out
-- `inventory_movement_source`: ZARAILINK_ORDER · LOCAL_SALE · PURCHASE · RESTOCK · MANUAL_ADJUSTMENT · DAMAGE · EXPIRY · TRANSFER · OTHER
+- `inventory_movement_source`: ZARAILINK_ORDER · ZARAILINK_RETURN · LOCAL_SALE · PURCHASE · RESTOCK · MANUAL_ADJUSTMENT · DAMAGE · EXPIRY · TRANSFER · OTHER · SUPPLIER_RETURN
 - `listing_status`: active · inactive · sold
-- `order_status`: pending · confirmed · completed · cancelled · processing · ready · dispatched · rejected · payment_failed · disputed · refunded · expired
+- `order_status`: awaiting_payment · pending · confirmed · completed · returned · cancelled · processing · ready · dispatched · delivery_failed · delivered · rejected · payment_failed · disputed · refunded · expired
 - `payment_status`: pending · processing · successful · failed · cancelled · refunded
 - `report_status`: open · investigating · resolved · dismissed
 - `report_target_type`: product · user · review · message · expert · listing
@@ -1414,6 +1865,7 @@ Triggers: `audit_admin_write`.
 | `admin_queue_counts()` | TABLE(pending_dealer_applications integer, pending_expert_applications integer, open_reports integer, disputed_orders integer, stale_consultations integer) | definer | search_path=public, pg_temp |
 | `apply_dispatch_event(uuid)` | text | definer | search_path=public, pg_temp |
 | `apply_order_dispatch()` | trigger | definer | search_path=public, pg_temp |
+| `assert_order_payable(uuid)` | void | definer | search_path=public, pg_temp |
 | `audit_admin_email_change()` | trigger | definer | search_path=public, pg_temp |
 | `audit_admin_moderation()` | trigger | definer | search_path=public, pg_temp |
 | `audit_changed(jsonb,jsonb)` | record | invoker | search_path=public, pg_temp |
@@ -1422,14 +1874,32 @@ Triggers: `audit_admin_write`.
 | `audit_required_documents()` | trigger | definer | search_path=public, pg_temp |
 | `available_stock(uuid[])` | TABLE(listing_id uuid, available numeric) | definer | search_path=public, pg_temp |
 | `caller_role()` | user_role | definer | search_path=public, pg_temp |
+| `can_add_application_document()` | boolean | definer | search_path=public, pg_temp |
+| `cancel_count(uuid)` | void | definer | search_path=public, pg_temp |
+| `cancel_transfer(uuid)` | void | definer | search_path=public, pg_temp |
+| `cart_lines()` | TABLE(listing_id uuid, quantity integer, seller_id uuid, title text, unit text, image text, price numeric, seen_price numeric, problem text) | definer | search_path=public, pg_temp |
+| `change_payment_method(uuid,text)` | payments | definer | search_path=public, pg_temp |
 | `check_inventory_default_location()` | trigger | definer | search_path=pg_catalog, pg_temp |
+| `check_order_has_items()` | trigger | invoker | search_path="" |
 | `check_sandbox_payment_on_confirm()` | trigger | definer | search_path=public, pg_temp |
 | `check_stock_on_confirm()` | trigger | definer | search_path=public, pg_temp |
+| `close_purchase(uuid)` | void | definer | search_path=public, pg_temp |
+| `complete_received_order()` | trigger | definer | search_path=public, pg_temp |
+| `confirm_receipt(uuid)` | void | definer | search_path=public, pg_temp |
+| `confirm_refund(uuid)` | void | definer | search_path=public, pg_temp |
 | `conversation_context_allowed(conversation_context,uuid,uuid)` | boolean | definer | search_path=public, pg_temp |
 | `create_notification(uuid,text,jsonb,boolean)` | void | definer | search_path=public, pg_temp |
 | `create_purchase(uuid,date,text,text,jsonb)` | uuid | definer | search_path=pg_catalog, pg_temp |
+| `deadline_at(orders)` | timestamp with time zone | invoker | search_path="" |
 | `decide_account_status(uuid,account_status,text)` | TABLE(role user_role, previous_status account_status, new_status account_status) | definer | search_path=public, pg_temp |
+| `decide_return(uuid,boolean,text)` | void | definer | search_path=public, pg_temp |
+| `dispute_until(orders)` | timestamp with time zone | invoker | search_path="" |
+| `drop_ordered_from_cart()` | trigger | definer | search_path=public, pg_temp |
+| `ensure_cash_payment(uuid)` | void | definer | search_path=public, pg_temp |
 | `fill_application_document()` | trigger | invoker | search_path=public, pg_temp |
+| `forget_deleted_buyer()` | trigger | definer | search_path=public, pg_temp |
+| `forget_finished_order()` | trigger | definer | search_path=public, pg_temp |
+| `guard_addresses()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_application_details()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_application_document_delete()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_audit_logs_insert()` | trigger | invoker | search_path=public, pg_temp |
@@ -1440,8 +1910,10 @@ Triggers: `audit_admin_write`.
 | `guard_experts_admin_update()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_experts_verification_status()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_inventory_default_location()` | trigger | invoker | search_path=pg_catalog, pg_temp |
+| `guard_inventory_location_close()` | trigger | definer | search_path=pg_catalog, pg_temp |
 | `guard_inventory_purchase_day()` | trigger | invoker | search_path=pg_catalog, pg_temp |
 | `guard_inventory_references()` | trigger | definer | search_path=public, pg_temp |
+| `guard_listing_rating()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_listings_admin_update()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_messages_updates()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_order_items_insert()` | trigger | invoker | search_path="" |
@@ -1452,13 +1924,22 @@ Triggers: `audit_admin_write`.
 | `guard_profiles_admin_update()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_profiles_role()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_reports_admin_update()` | trigger | invoker | search_path=public, pg_temp |
+| `guard_review_photos()` | trigger | invoker | search_path=public, pg_temp |
 | `guard_reviews_update()` | trigger | invoker | search_path="" |
 | `guard_sandbox_payment_update()` | trigger | invoker | search_path="" |
 | `handle_new_user()` | trigger | definer | search_path=public, pg_temp |
 | `inventory_apply_movement(uuid,uuid,uuid,inventory_movement_direction,inventory_movement_source,numeric,text,uuid,uuid,uuid,uuid,uuid)` | uuid | definer | search_path=public, pg_temp |
+| `inventory_batches_follow_movement()` | trigger | definer | search_path=public, pg_temp |
+| `inventory_batches_follow_undo()` | trigger | definer | search_path=public, pg_temp |
 | `inventory_caller()` | uuid | definer | search_path=public, pg_temp |
+| `inventory_expired_quantity(uuid,uuid,uuid)` | numeric | definer | search_path=public, pg_temp |
+| `inventory_put_batch(inventory_movements,uuid,numeric)` | void | definer | search_path=public, pg_temp |
 | `inventory_reconciliation()` | TABLE(product_id uuid, marketplace_sales numeric, local_sales numeric, adjustments numeric, restocks_and_purchases numeric, losses numeric, transfers numeric, other numeric, ledger_total numeric, current_stock numeric, balanced boolean) | invoker | search_path=public, pg_temp |
+| `inventory_reservations()` | TABLE(product_id uuid, order_id uuid, order_number bigint, status text, quantity numeric) | definer | search_path=public, pg_temp |
+| `inventory_sellable_at(uuid,uuid,uuid,uuid)` | numeric | definer | search_path=public, pg_temp |
 | `inventory_sellable(uuid,uuid,uuid)` | numeric | definer | search_path=public, pg_temp |
+| `inventory_take_batch(inventory_movements,uuid,numeric)` | numeric | definer | search_path=public, pg_temp |
+| `inventory_today()` | date | invoker | search_path=pg_catalog, pg_temp |
 | `inventory_write_purchase_lines(uuid,uuid,jsonb)` | void | definer | search_path=pg_catalog, pg_temp |
 | `is_account_approved()` | boolean | definer | search_path=public, pg_temp |
 | `is_admin_aal2()` | boolean | definer | search_path=public, pg_temp |
@@ -1471,7 +1952,11 @@ Triggers: `audit_admin_write`.
 | `is_seller_role(uuid)` | boolean | definer | search_path=public, pg_temp |
 | `is_suspended()` | boolean | definer | search_path=public, pg_temp |
 | `listing_availability(uuid[])` | TABLE(listing_id uuid, availability text) | definer | search_path=public, pg_temp |
+| `listing_specifications_valid(jsonb)` | boolean | invoker | search_path=public, pg_temp |
+| `lock_addable_application(uuid)` | boolean | invoker | search_path=public, pg_temp |
 | `lock_editable_application(uuid)` | boolean | invoker | search_path=public, pg_temp |
+| `mark_delivered(uuid,boolean)` | void | definer | search_path=public, pg_temp |
+| `merge_cart(jsonb)` | void | invoker | search_path=public, pg_temp |
 | `notify_account_status_changed()` | trigger | definer | search_path=public, pg_temp |
 | `notify_account_suspension_changed()` | trigger | definer | search_path=public, pg_temp |
 | `notify_consultation_assessed()` | trigger | definer | search_path=public, pg_temp |
@@ -1481,33 +1966,67 @@ Triggers: `audit_admin_write`.
 | `notify_listing_status_changed()` | trigger | definer | search_path=public, pg_temp |
 | `notify_new_message()` | trigger | definer | search_path=public, pg_temp |
 | `notify_new_order()` | trigger | definer | search_path=public, pg_temp |
+| `notify_order_event(uuid,uuid,text)` | void | definer | search_path=public, pg_temp |
 | `notify_order_status_changed()` | trigger | definer | search_path=public, pg_temp |
 | `notify_payment_status_changed()` | trigger | definer | search_path=public, pg_temp |
+| `number_order()` | trigger | invoker | search_path="" |
+| `open_stock(uuid,uuid)` | numeric | definer | search_path=public, pg_temp |
+| `order_is_paid(uuid)` | boolean | definer | search_path=public, pg_temp |
+| `own_order(uuid,text)` | orders | definer | search_path=public, pg_temp |
+| `place_orders(jsonb,jsonb,text,jsonb)` | SETOF orders | invoker | search_path="" |
+| `popular_listing_ids(integer)` | SETOF uuid | definer | search_path=public, pg_temp |
+| `post_count(uuid)` | integer | definer | search_path=public, pg_temp |
+| `receive_purchase_lines(uuid,jsonb)` | text | definer | search_path=public, pg_temp |
 | `receive_purchase(uuid)` | void | definer | search_path=public, pg_temp |
+| `receive_returned_goods(uuid,boolean)` | void | definer | search_path=public, pg_temp |
+| `receive_transfer(uuid,jsonb,text)` | void | definer | search_path=public, pg_temp |
 | `record_movement(uuid,uuid,inventory_movement_direction,inventory_movement_source,numeric,text)` | uuid | definer | search_path=public, pg_temp |
 | `record_order_history()` | trigger | definer | search_path=public, pg_temp |
 | `record_payment_event()` | trigger | definer | search_path=public, pg_temp |
+| `record_refund(uuid,numeric,text,text)` | void | definer | search_path=public, pg_temp |
+| `record_sandbox_wrong_code(uuid,uuid)` | integer | definer | search_path=public, pg_temp |
+| `refresh_listing_rating()` | trigger | definer | search_path=public, pg_temp |
+| `refuse_deleted_buyer()` | trigger | definer | search_path=public, pg_temp |
+| `remove_expired_stock(uuid,uuid)` | uuid | definer | search_path=public, pg_temp |
 | `reopen_sold_listing()` | trigger | invoker | search_path=public, pg_temp |
+| `reopen_stocked_location()` | trigger | definer | search_path=pg_catalog, pg_temp |
 | `replace_purchase_items(uuid,jsonb,jsonb)` | void | definer | search_path=pg_catalog, pg_temp |
+| `request_return(uuid,text)` | void | definer | search_path=public, pg_temp |
 | `reset_expert_on_role_change()` | trigger | definer | search_path=public, pg_temp |
+| `reset_order_lifecycle()` | trigger | invoker | search_path="" |
 | `retry_dispatch_events_for(uuid)` | integer | definer | search_path=public, pg_temp |
 | `retry_dispatch_events()` | integer | definer | search_path=public, pg_temp |
+| `return_to_supplier(uuid,uuid,uuid,numeric,text)` | uuid | definer | search_path=public, pg_temp |
 | `rls_auto_enable()` | event_trigger | definer | search_path=pg_catalog |
+| `run_order_deadlines()` | void | invoker | search_path=public, pg_temp |
+| `sandbox_code_expired(uuid)` | boolean | definer | search_path=public, pg_temp |
+| `save_count_line(uuid,uuid,numeric)` | void | definer | search_path=public, pg_temp |
+| `seller_summary(uuid)` | TABLE(member_since timestamp with time zone, rating_avg numeric, rating_count integer, active_listings integer) | definer | search_path=public, pg_temp |
+| `send_transfer(uuid,uuid,jsonb,text)` | uuid | definer | search_path=public, pg_temp |
 | `set_default_location(uuid)` | void | definer | search_path=pg_catalog, pg_temp |
+| `set_dispatch_location(uuid,uuid)` | void | definer | search_path=public, pg_temp, lock_timeout=2s |
 | `set_listings_seller_role()` | trigger | invoker | search_path=public, pg_temp |
 | `set_updated_at()` | trigger | invoker | search_path=public, pg_temp |
 | `settle_sandbox_payment_on_order_end()` | trigger | definer | search_path=public, pg_temp |
 | `settle_sandbox_payment(uuid,uuid,text,text,text)` | void | definer | search_path=public, pg_temp |
+| `snapshot_order_item()` | trigger | invoker | search_path="" |
+| `stamp_cart_item()` | trigger | definer | search_path=public, pg_temp |
+| `stamp_order_times()` | trigger | invoker | search_path="" |
+| `start_count(uuid)` | uuid | definer | search_path=public, pg_temp |
 | `start_sandbox_payment(uuid,uuid,text,text,text)` | void | definer | search_path=public, pg_temp |
 | `submit_application()` | account_status | definer | search_path=public, pg_temp |
+| `submit_paid_order()` | trigger | definer | search_path=public, pg_temp |
 | `sync_order_subtotal()` | trigger | definer | search_path=public, pg_temp |
 | `transfer_stock(uuid,uuid,uuid,numeric,text)` | uuid | definer | search_path=public, pg_temp |
+| `undo_entry(uuid)` | uuid | definer | search_path=public, pg_temp |
+| `undo_movement(uuid)` | uuid | definer | search_path=public, pg_temp |
 
 ## Storage buckets
 
 | Bucket | Public | Size limit (bytes) | Allowed types |
 |---|---|---|---|
 | `avatars` | yes | 5242880 | image/jpeg, image/png, image/webp |
+| `catalog-images` | yes | 2097152 | image/jpeg, image/png, image/webp |
 | `consultation-attachments` | no | 10485760 | image/jpeg, image/png, image/webp |
 | `dealer-documents` | no | 10485760 | application/pdf, image/jpeg, image/png, image/webp |
 | `disease-images` | no | 8388608 | image/jpeg, image/png, image/webp |
@@ -1516,6 +2035,7 @@ Triggers: `audit_admin_write`.
 | `listing-images` | yes | 8388608 | image/jpeg, image/png, image/webp |
 | `message-attachments` | no | 10485760 | image/jpeg, image/png, image/webp |
 | `ml-models` | no | 52428800 | application/octet-stream |
+| `review-photos` | no | 5242880 | image/jpeg, image/png, image/webp |
 
 ## Storage policies (`storage.objects`)
 
@@ -1525,17 +2045,20 @@ Triggers: `audit_admin_write`.
 | `avatars_owner_update` | UPDATE | ((bucket_id = 'avatars'::text) AND (owner = ( SELECT auth.uid() AS uid))) | - |
 | `avatars_owner_write` | INSERT | - | ((bucket_id = 'avatars'::text) AND (owner = ( SELECT auth.uid() AS uid))) |
 | `avatars_public_read` | SELECT | (bucket_id = 'avatars'::text) | - |
+| `catalog_images_admin_delete` | DELETE | ((bucket_id = 'catalog-images'::text) AND ( SELECT is_admin_aal2() AS is_admin_aal2)) | - |
+| `catalog_images_admin_insert` | INSERT | - | ((bucket_id = 'catalog-images'::text) AND ( SELECT is_admin_aal2() AS is_admin_aal2)) |
+| `catalog_images_admin_select` | SELECT | ((bucket_id = 'catalog-images'::text) AND ( SELECT is_admin() AS is_admin)) | - |
 | `consultation_attachments_participant_insert` | INSERT | - | ((bucket_id = 'consultation-attachments'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ( SELECT is_account_approved() AS is_account_approved) AND (EXISTS ( SELECT 1 FROM consultations c WHERE (((c.id)::text = (storage.foldername(objects.name))[1]) AND ((c.user_id = ( SELECT auth.uid() AS uid)) OR (c.expert_id = ( SELECT auth.uid() AS uid))))))) |
 | `consultation_attachments_select_participants` | SELECT | ((bucket_id = 'consultation-attachments'::text) AND (EXISTS ( SELECT 1 FROM consultations c WHERE (((c.id)::text = (storage.foldername(objects.name))[1]) AND ((c.user_id = ( SELECT auth.uid() AS uid)) OR (c.expert_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)))))) | - |
 | `dealer_documents_owner_delete` | DELETE | ((bucket_id = 'dealer-documents'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'dealer'::user_role) AND ( SELECT is_application_editable() AS is_application_editable) AND (NOT (EXISTS ( SELECT 1 FROM dealer_documents d WHERE (d.storage_path = objects.name))))) | - |
 | `dealer_documents_owner_or_admin_read` | SELECT | ((bucket_id = 'dealer-documents'::text) AND ((owner = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin))) | - |
-| `dealer_documents_owner_write` | INSERT | - | ((bucket_id = 'dealer-documents'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (( SELECT caller_role() AS caller_role) = 'dealer'::user_role) AND ( SELECT is_application_editable() AS is_application_editable)) |
+| `dealer_documents_owner_write` | INSERT | - | ((bucket_id = 'dealer-documents'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (( SELECT caller_role() AS caller_role) = 'dealer'::user_role) AND ( SELECT can_add_application_document() AS can_add_application_document)) |
 | `disease_images_owner_or_admin_read` | SELECT | ((bucket_id = 'disease-images'::text) AND ((owner = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin))) | - |
 | `disease_images_owner_update` | UPDATE | ((bucket_id = 'disease-images'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT is_account_approved() AS is_account_approved)) | - |
 | `disease_images_owner_write` | INSERT | - | ((bucket_id = 'disease-images'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT is_account_approved() AS is_account_approved) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND (( SELECT caller_role() AS caller_role) = 'farmer'::user_role)) |
 | `expert_documents_owner_delete` | DELETE | ((bucket_id = 'expert-documents'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND (( SELECT caller_role() AS caller_role) = 'expert'::user_role) AND ( SELECT is_application_editable() AS is_application_editable) AND (NOT (EXISTS ( SELECT 1 FROM expert_documents x WHERE (x.storage_path = objects.name))))) | - |
 | `expert_documents_owner_or_admin_read` | SELECT | ((bucket_id = 'expert-documents'::text) AND ((owner = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin))) | - |
-| `expert_documents_owner_write` | INSERT | - | ((bucket_id = 'expert-documents'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (( SELECT caller_role() AS caller_role) = 'expert'::user_role) AND ( SELECT is_application_editable() AS is_application_editable)) |
+| `expert_documents_owner_write` | INSERT | - | ((bucket_id = 'expert-documents'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (( SELECT caller_role() AS caller_role) = 'expert'::user_role) AND ( SELECT can_add_application_document() AS can_add_application_document)) |
 | `inventory_exports_owner_read` | SELECT | ((bucket_id = 'inventory-exports'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND ( SELECT is_approved_dealer() AS is_approved_dealer)) | - |
 | `listing_images_owner_delete` | DELETE | ((bucket_id = 'listing-images'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ( SELECT is_seller_role(( SELECT auth.uid() AS uid)) AS is_seller_role)) | - |
 | `listing_images_owner_update` | UPDATE | ((bucket_id = 'listing-images'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ( SELECT is_seller_role(( SELECT auth.uid() AS uid)) AS is_seller_role)) | - |
@@ -1543,3 +2066,5 @@ Triggers: `audit_admin_write`.
 | `listing_images_public_read` | SELECT | (bucket_id = 'listing-images'::text) | - |
 | `message_attachments_participant_insert` | INSERT | - | ((bucket_id = 'message-attachments'::text) AND (owner = ( SELECT auth.uid() AS uid)) AND ( SELECT is_account_approved() AS is_account_approved) AND (EXISTS ( SELECT 1 FROM conversations c WHERE (((c.id)::text = (storage.foldername(objects.name))[1]) AND ((c.participant_one = ( SELECT auth.uid() AS uid)) OR (c.participant_two = ( SELECT auth.uid() AS uid))))))) |
 | `message_attachments_select_participants` | SELECT | ((bucket_id = 'message-attachments'::text) AND (EXISTS ( SELECT 1 FROM conversations c WHERE (((c.id)::text = (storage.foldername(objects.name))[1]) AND ((c.participant_one = ( SELECT auth.uid() AS uid)) OR (c.participant_two = ( SELECT auth.uid() AS uid))))))) | - |
+| `review_photos_insert_own` | INSERT | - | ((bucket_id = 'review-photos'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (NOT ( SELECT is_suspended() AS is_suspended)) AND ( SELECT is_account_approved() AS is_account_approved)) |
+| `review_photos_read` | SELECT | ((bucket_id = 'review-photos'::text) AND (((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) OR ( SELECT is_admin() AS is_admin))) | - |

@@ -15,6 +15,7 @@ import time
 import uuid
 
 import httpx
+from checkout_bodies import COLLECT
 from conftest import _local_db_container
 from inventory_world import approved_dealer, sql
 
@@ -65,7 +66,7 @@ def _checkout(api_client, token: str, listing_id: str, quantity: float) -> httpx
         "POST",
         "/api/v1/orders/checkout",
         token,
-        json={"cart_items": [{"listing_id": listing_id, "quantity": quantity}]},
+        json={**COLLECT, "cart_items": [{"listing_id": listing_id, "quantity": quantity}]},
     )
 
 
@@ -140,7 +141,7 @@ def test_a_checkout_beyond_the_stock_is_told_it_is_short_never_how_much_there_is
     # the same for a farmer's listing, whose figure is its own quantity
     farmer_quantity = sql(f"select quantity from public.listings where id = '{world.farmer_listing_id}'")
     farmer_title = sql(f"select title from public.listings where id = '{world.farmer_listing_id}'")
-    refused = _checkout(api_client, world.buyer.token, world.farmer_listing_id, 10_000_000)
+    refused = _checkout(api_client, world.buyer.token, world.farmer_listing_id, 100_000)
     assert refused.status_code == 422, refused.text
     assert refused.json()["title"] == f"Not enough stock for {farmer_title}."
     assert str(int(float(farmer_quantity))) not in refused.text.replace(farmer_title, "")

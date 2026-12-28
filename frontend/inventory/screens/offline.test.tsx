@@ -11,7 +11,7 @@ import { apiError, dashboard, godown, location, product, screenProps, signInAppr
 import { INVENTORY_ROUTES } from '../types/navigation';
 import { DashboardScreen } from './DashboardScreen';
 import { OperationScreen } from './OperationScreen';
-import { ProductListScreen } from './ProductListScreen';
+import { StockScreen } from './StockScreen';
 import { ReportsScreen } from './ReportsScreen';
 import { rangeFor } from '../components/reportRange';
 import { REPORTS } from '../testUtils/reports';
@@ -54,7 +54,7 @@ describe('the inventory system offline', () => {
     await renderWithProviders(
       <View>
         <OfflineBanner />
-        <DashboardScreen {...screenProps<typeof INVENTORY_ROUTES.Dashboard>(undefined, { navigate: jest.fn() })} />
+        <DashboardScreen {...screenProps<typeof INVENTORY_ROUTES.Overview>(undefined, { navigate: jest.fn() })} />
       </View>,
       cachedClient(),
     );
@@ -65,7 +65,7 @@ describe('the inventory system offline', () => {
 
   it('shows the cached product list, not an error', async () => {
     await renderWithProviders(
-      <ProductListScreen {...screenProps<typeof INVENTORY_ROUTES.Products>(undefined, { navigate: jest.fn() })} />,
+      <StockScreen {...screenProps<typeof INVENTORY_ROUTES.Stock>(undefined, { navigate: jest.fn() })} />,
       cachedClient(),
     );
     expect(await screen.findByText('Urea 50kg')).toBeTruthy();
@@ -80,9 +80,9 @@ describe('the inventory system offline', () => {
       />,
       cachedClient(),
     );
-    await screen.findByText('In stock here: 20 bag');
+    await screen.findByText('20 bag here');
     await fireEvent.changeText(screen.getByLabelText('Quantity'), '2');
-    await fireEvent.press(screen.getByText('Save stock out'));
+    await fireEvent.press(screen.getByText('Save: 2 bag out'));
     expect(await screen.findByText("You're offline — this change wasn't saved.")).toBeTruthy();
     expect(api.postStockOut).not.toHaveBeenCalled();
     expect(navigation.goBack).not.toHaveBeenCalled();
@@ -93,7 +93,7 @@ describe('the inventory system offline', () => {
       <ReportsScreen {...screenProps<typeof INVENTORY_ROUTES.Reports>(undefined, { navigate: jest.fn() })} />,
       cachedClient(),
     );
-    expect(await screen.findByLabelText('Stock on hand: 32')).toBeTruthy();
+    expect(await screen.findByLabelText('Stock on hand (bag): 32')).toBeTruthy();
     expect(screen.queryByText("Couldn't load this report")).toBeNull();
     await fireEvent.press(screen.getByText('Export CSV'));
     expect(await screen.findByText("You're offline. Connect to the internet to export this report.")).toBeTruthy();

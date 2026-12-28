@@ -17,9 +17,18 @@ interface Names {
  * order is, this says what is waiting and on whom. ZaraiLink tracks no delivery (BR-10), so after dispatch the sentence is
  * about the two people settling it, not about a courier. A viewer who is neither side (an administrator) gets the facts.
  * `t` is the orders translate function, passed in so the sentence is built at render time in the current language. */
-export function orderNextStep(t: OrdersText, status: OrderStatus, viewer: OrderViewer, { buyer, seller }: Names, dealer: boolean): string {
+export function orderNextStep(
+  t: OrdersText,
+  status: OrderStatus,
+  viewer: OrderViewer,
+  { buyer, seller }: Names,
+  dealer: boolean,
+  received = false,
+): string {
   // A dealer's stock falls at dispatch (contract "Order dispatched event"), so only a dealer is told so.
-  const step = viewer === 'seller' && status === 'ready' && dealer ? 'readyDealer' : status;
+  let step: string = viewer === 'seller' && status === 'ready' && dealer ? 'readyDealer' : status;
+  // The buyer has the goods; only the cash is still to be recorded.
+  if (status === 'delivered' && received && viewer !== 'other') step = 'deliveredReceived';
   // An installed build meets statuses the API added after it shipped; the order still opens, with a plain line.
   return t(`nextStep.${viewer}.${step}`, { buyer, seller, defaultValue: t('nextStep.unknown') });
 }

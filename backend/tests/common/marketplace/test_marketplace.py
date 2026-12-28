@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
 
 from app.auth.dependencies import AuthenticatedUser, get_current_user, get_optional_user
+from app.common.marketplace.repository import ListingFilters
 from app.main import app
 
 client = TestClient(app)
@@ -24,7 +25,7 @@ def test_list_listings_passes_owner_id_filter_through_to_the_service():
     with patch("app.common.marketplace.router.service.fetch_listings", return_value=[]) as mock_fetch:
         response = client.get("/api/v1/marketplace/listings", params={"owner_id": "farmer-1"})
     assert response.status_code == 200
-    mock_fetch.assert_called_once_with(None, None, None, None, None, None, None, 0, "farmer-1", None)
+    mock_fetch.assert_called_once_with(ListingFilters(owner_id="farmer-1"), "newest", 0, None)
 
 
 def test_moderation_route_matched_before_generic_listing_id_route():
@@ -84,7 +85,7 @@ async def test_browsing_adds_each_listings_stock_word():
         patch("app.common.marketplace.service.repo.fetch_listings", return_value=rows),
         patch("app.common.marketplace.service.repo.fetch_availability", return_value={"l-1": "low_stock"}) as words,
     ):
-        listings = await service.fetch_listings()
+        listings = await service.fetch_listings(ListingFilters())
     words.assert_called_once_with(["l-1", "l-2"], None)
     # A listing the database gave no word for reads `unknown`, never a guess.
     assert [listing["availability"] for listing in listings] == ["low_stock", "unknown"]
@@ -368,10 +369,26 @@ async def test_filter_options_of_an_empty_market_have_no_cities_and_no_prices():
 
 # ---- D21: category names in the request's language (Accept-Language), filters by id or slug only
 
-SEEDS = {"id": "cat-1", "name": "Seeds", "name_ur": "بیج", "slug": "seeds", "icon": None, "created_at": "2026-10-01"}
+SEEDS = {
+    "id": "cat-1",
+    "name": "Seeds",
+    "name_ur": "بیج",
+    "slug": "seeds",
+    "icon": None,
+    "image_url": None,
+    "created_at": "2026-10-01",
+}
 BUYER = AuthenticatedUser(id="buyer-1", email="b@x.com", role="buyer", access_token="tok4")
 # A category the admin added after C1 has no Urdu name yet.
-TOOLS = {"id": "cat-2", "name": "Farm tools", "name_ur": None, "slug": "farm-tools", "icon": None, "created_at": "2026"}
+TOOLS = {
+    "id": "cat-2",
+    "name": "Farm tools",
+    "name_ur": None,
+    "slug": "farm-tools",
+    "icon": None,
+    "image_url": None,
+    "created_at": "2026",
+}
 
 
 @pytest.mark.parametrize(
@@ -567,7 +584,7 @@ def test_an_urdu_request_still_filters_listings_by_category_id():
             "/api/v1/marketplace/listings", params={"category_id": "cat-1"}, headers={"Accept-Language": "ur"}
         )
     assert response.status_code == 200, response.text
-    assert fetch.call_args.args[0] == "cat-1"
+    assert fetch.call_args.args[0].category_id == "cat-1"
 
 
 def test_the_category_embed_selects_the_urdu_name_beside_the_english():

@@ -1,6 +1,7 @@
 """Profile business logic: profile updates, account deletion and application submit."""
 
 from fastapi import HTTPException
+from postgrest.exceptions import APIError
 
 from app.auth.dependencies import AuthenticatedUser, forget_profile
 from app.common.errors import AppHTTPException
@@ -11,6 +12,28 @@ from app.common.profile import repository as repo
 # password (an Auth call from the app), preferences and, since D20, their photo; guard_profiles_role refuses the same
 # fields again (20261122090000_admin_profile_photo.sql).
 ADMIN_FIXED_FIELDS = frozenset({"full_name", "phone", "location", "country", "province", "city", "village", "street"})
+
+
+async def fetch_addresses(user: AuthenticatedUser) -> list[dict]:
+    return await repo.fetch_addresses(user.access_token)
+
+
+# The database allows ten per account and refuses the eleventh.
+async def create_address(user: AuthenticatedUser, fields: dict) -> dict:
+    try:
+        return await repo.insert_address(user.access_token, user.id, fields)
+    except APIError as exc:
+        if exc.code == "23514":
+            raise AppHTTPException(409, "You can keep up to 10 addresses. Delete one first.", "conflict") from exc
+        raise
+
+
+async def update_address(user: AuthenticatedUser, address_id: str, fields: dict) -> dict:
+    return await repo.update_address(user.access_token, address_id, fields)
+
+
+async def delete_address(user: AuthenticatedUser, address_id: str) -> None:
+    await repo.delete_address(user.access_token, address_id)
 
 
 # Updates the caller's profile; the admin cannot change the fields the system sets.

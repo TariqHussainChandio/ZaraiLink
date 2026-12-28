@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { OrderDetailScreen } from './OrderDetailScreen';
 import { fetchOrderById, fetchOrderStatusHistory, updateOrderStatus } from '../services/ordersService';
 import { findOrCreateConversation } from '../../messaging/services/messagingService';
-import { fetchPaymentByOrderId, markPaymentFailed, markPaymentReceived } from '../../payments/services/paymentsService';
+import { fetchPaymentByOrderId, markPaymentReceived } from '../../payments/services/paymentsService';
 import { fetchReviewByOrderId } from '../../reviews/services/reviewsService';
 import { useAuthStore } from '../../../state/authStore';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
@@ -27,6 +27,8 @@ jest.mock('@react-navigation/native', () => {
   };
 });
 
+// The "Send from" choice is the inventory module's own (tested there): a dealer's order asks it for places.
+jest.mock('../../../inventory/services/inventoryService', () => ({ fetchDispatchSources: jest.fn().mockResolvedValue([]) }));
 jest.mock('../services/ordersService', () => ({
   fetchOrderById: jest.fn(),
   fetchOrderStatusHistory: jest.fn(),
@@ -38,7 +40,6 @@ jest.mock('../../messaging/services/messagingService', () => ({
 jest.mock('../../payments/services/paymentsService', () => ({
   fetchPaymentByOrderId: jest.fn(),
   markPaymentReceived: jest.fn(),
-  markPaymentFailed: jest.fn(),
 }));
 jest.mock('../../reviews/services/reviewsService', () => ({
   fetchReviewByOrderId: jest.fn(),
@@ -50,7 +51,6 @@ const mockUpdateOrderStatus = updateOrderStatus as jest.Mock;
 const mockFindOrCreateConversation = findOrCreateConversation as jest.Mock;
 const mockFetchPaymentByOrderId = fetchPaymentByOrderId as jest.Mock;
 const mockMarkPaymentReceived = markPaymentReceived as jest.Mock;
-const mockMarkPaymentFailed = markPaymentFailed as jest.Mock;
 const mockFetchReviewByOrderId = fetchReviewByOrderId as jest.Mock;
 
 const order = (overrides: Partial<OrderWithItems> = {}): OrderWithItems =>
@@ -102,7 +102,6 @@ beforeEach(() => {
   mockFindOrCreateConversation.mockReset();
   mockFetchPaymentByOrderId.mockReset().mockResolvedValue(null);
   mockMarkPaymentReceived.mockReset().mockResolvedValue({});
-  mockMarkPaymentFailed.mockReset().mockResolvedValue({});
   mockFetchReviewByOrderId.mockReset().mockResolvedValue(null);
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
@@ -233,7 +232,7 @@ describe('OrderDetailScreen', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: 'Cancel order' }));
       await fireEvent.press(sheetButton('Cancel order'));
-      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', 'cancelled'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'cancelled', reason: undefined }));
       expect(await screen.findByText('Order cancelled')).toBeTruthy();
     });
 
@@ -245,7 +244,7 @@ describe('OrderDetailScreen', () => {
       expect(screen.queryByRole('button', { name: 'Dispatch order' })).toBeNull();
     });
 
-    it('writes a review for a completed order with none yet, and disputes only through a sheet', async () => {
+    it('writes a review for a completed order with none yet', async () => {
       signIn('buyer-1', 'buyer');
       mockFetchOrderById.mockResolvedValue(order({ status: 'completed' }));
       await renderWithQuery(<OrderDetailScreen />);
@@ -256,12 +255,47 @@ describe('OrderDetailScreen', () => {
         listingId: 'listing-1',
         sellerId: 'seller-1',
       });
+    });
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Dispute order' }));
-      expect(await screen.findByText('Dispute this order?')).toBeTruthy();
+    it('reports a problem only while the server leaves the window open, with a reason', async () => {
+      signIn('buyer-1', 'buyer');
+      mockFetchOrderById.mockResolvedValue(order({ status: 'completed', dispute_until: '2999-01-01T00:00:00.000Z' }));
+      await renderWithQuery(<OrderDetailScreen />);
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Report a problem' }));
+      expect(await screen.findByText('Report a problem?')).toBeTruthy();
+      expect(sheetButton('Send report')).toBeDisabled();
+      await fireEvent.changeText(screen.getByLabelText('What happened?'), 'Wrong seed');
+      await fireEvent.press(sheetButton('Send report'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'disputed', reason: 'Wrong seed' }));
+    });
+
+    it('offers no report once the window has passed', async () => {
+      signIn('buyer-1', 'buyer');
+      mockFetchOrderById.mockResolvedValue(order({ status: 'completed', dispute_until: '2001-01-01T00:00:00.000Z' }));
+      await renderWithQuery(<OrderDetailScreen />);
+      await screen.findByRole('button', { name: 'Write a review' });
+      expect(screen.queryByRole('button', { name: 'Report a problem' })).toBeNull();
+    });
+
+    it('confirms a dispatched order arrived, or reports that it has not', async () => {
+      signIn('buyer-1', 'buyer');
+      mockFetchOrderById.mockResolvedValue(order({ status: 'dispatched', dispute_until: '2999-01-01T00:00:00.000Z' }));
+      await renderWithQuery(<OrderDetailScreen />);
+
+      expect(await screen.findByRole('button', { name: "I haven't received it" })).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'I received it' }));
       expect(mockUpdateOrderStatus).not.toHaveBeenCalled();
-      await fireEvent.press(screen.getByRole('button', { name: 'Open dispute' }));
-      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', 'disputed'));
+      await fireEvent.press(sheetButton('I received it'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'completed' }));
+    });
+
+    it('asks nothing more of a buyer who has confirmed and waits for the cash to be recorded', async () => {
+      signIn('buyer-1', 'buyer');
+      mockFetchOrderById.mockResolvedValue(order({ status: 'delivered', received_at: '2026-01-02T00:00:00.000Z' }));
+      await renderWithQuery(<OrderDetailScreen />);
+      await screen.findByText('You have the goods. The order completes when Green Farms records your payment.');
+      expect(screen.queryByRole('button', { name: 'I received it' })).toBeNull();
     });
 
     it('opens a chat with the seller about this order, on top of the conversation list (MK-01, A5)', async () => {
@@ -309,7 +343,7 @@ describe('OrderDetailScreen', () => {
 
       await fireEvent.press(await screen.findByRole('button', { name: 'Confirm order' }));
 
-      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', 'confirmed'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'confirmed' }));
       expect(await screen.findByText('Order confirmed')).toBeTruthy();
       expect(Alert.alert).not.toHaveBeenCalled();
     });
@@ -324,9 +358,12 @@ describe('OrderDetailScreen', () => {
       expect(await screen.findByText('Reject this order?')).toBeTruthy();
       expect(screen.getByText("Ali Khan is told you rejected it. This can't be undone.")).toBeTruthy();
       expect(mockUpdateOrderStatus).not.toHaveBeenCalled();
+      // The buyer is owed a reason.
+      expect(sheetButton('Reject order')).toBeDisabled();
 
+      await fireEvent.changeText(screen.getByLabelText('Reason'), 'Out of season');
       await fireEvent.press(sheetButton('Reject order'));
-      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', 'rejected'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'rejected', reason: 'Out of season' }));
       expect(await screen.findByText('Order rejected')).toBeTruthy();
     });
 
@@ -337,8 +374,9 @@ describe('OrderDetailScreen', () => {
 
       await fireEvent.press(await screen.findByRole('button', { name: 'Cancel order' }));
       expect(screen.queryByRole('button', { name: 'Reject order' })).toBeNull();
+      await fireEvent.changeText(screen.getByLabelText('Reason'), 'Crop spoiled');
       await fireEvent.press(sheetButton('Cancel order'));
-      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', 'cancelled'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'cancelled', reason: 'Crop spoiled' }));
     });
 
     it('asks before dispatching, tells a dealer the stock is reduced, and dispatches the ready order (D5)', async () => {
@@ -354,7 +392,7 @@ describe('OrderDetailScreen', () => {
       expect(mockUpdateOrderStatus).not.toHaveBeenCalled();
 
       await fireEvent.press(sheetButton('Dispatch order'));
-      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', 'dispatched'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'dispatched' }));
     });
 
     it('does not mention inventory to a farmer, who has none', async () => {
@@ -391,17 +429,19 @@ describe('OrderDetailScreen', () => {
       expect(screen.getByText('Dispatch this order?')).toBeTruthy();
     });
 
-    it('completes a dispatched order and offers no cancel', async () => {
+    it('marks a dispatched order delivered, saying whether the cash came', async () => {
       signIn('seller-1', 'farmer');
       mockFetchOrderById.mockResolvedValue(order({ status: 'dispatched' }));
       await renderWithQuery(<OrderDetailScreen />);
-      await screen.findByText('Mark it completed once Ali Khan has the goods.');
+      await screen.findByText('Mark it delivered once Ali Khan has the goods.');
       expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Dispatch order' })).toBeNull();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Complete order' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Mark delivered' }));
+      expect(await screen.findByText('Did Ali Khan hand you Rs 550 in cash?')).toBeTruthy();
+      expect(mockUpdateOrderStatus).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Delivered, cash received' }));
 
-      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', 'completed'));
+      await waitFor(() => expect(mockUpdateOrderStatus).toHaveBeenCalledWith('order-1', { to: 'delivered', cash_collected: true }));
     });
 
     it('shows a Banner with the reason when a direct status change fails', async () => {
@@ -443,7 +483,7 @@ describe('OrderDetailScreen', () => {
 
     it('marks a pending payment as received only after a sheet that says who paid whom', async () => {
       signIn('seller-1', 'farmer');
-      mockFetchOrderById.mockResolvedValue(order({ status: 'dispatched' }));
+      mockFetchOrderById.mockResolvedValue(order({ status: 'delivered' }));
       mockFetchPaymentByOrderId.mockResolvedValue(payment());
       await renderWithQuery(<OrderDetailScreen />);
 
@@ -457,29 +497,13 @@ describe('OrderDetailScreen', () => {
       expect(await screen.findByText('Payment marked as received')).toBeTruthy();
     });
 
-    it('marks a payment as not received with an optional reason the payments API accepts', async () => {
+    it('does not offer to record cash before the order is delivered', async () => {
       signIn('seller-1', 'farmer');
       mockFetchOrderById.mockResolvedValue(order({ status: 'confirmed' }));
       mockFetchPaymentByOrderId.mockResolvedValue(payment());
       await renderWithQuery(<OrderDetailScreen />);
-
-      await fireEvent.press(await screen.findByRole('button', { name: 'Payment not received' }));
-      expect(await screen.findByText('Mark payment as not received?')).toBeTruthy();
-      await fireEvent.changeText(screen.getByLabelText('Reason'), 'Cash was not handed over');
-      await fireEvent.press(screen.getByRole('button', { name: 'Mark as not received' }));
-
-      await waitFor(() => expect(mockMarkPaymentFailed).toHaveBeenCalledWith('payment-1', 'Cash was not handed over'));
-    });
-
-    it('sends no reason when none was typed', async () => {
-      signIn('seller-1', 'farmer');
-      mockFetchOrderById.mockResolvedValue(order({ status: 'confirmed' }));
-      mockFetchPaymentByOrderId.mockResolvedValue(payment());
-      await renderWithQuery(<OrderDetailScreen />);
-
-      await fireEvent.press(await screen.findByRole('button', { name: 'Payment not received' }));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Mark as not received' }));
-      await waitFor(() => expect(mockMarkPaymentFailed).toHaveBeenCalledWith('payment-1', null));
+      await screen.findByText('Cash on delivery');
+      expect(screen.queryByRole('button', { name: /Mark payment|Payment not received/ })).toBeNull();
     });
   });
 

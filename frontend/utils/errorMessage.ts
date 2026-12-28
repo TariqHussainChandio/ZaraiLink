@@ -14,6 +14,7 @@ export const ERROR_CODE_MESSAGES: Record<ErrorCode, string> = lazyText({
   bad_request: 'errorCode.bad_request',
   unauthenticated: 'errorCode.unauthenticated',
   token_invalid: 'errorCode.token_invalid',
+  code_expired: 'errorCode.code_expired',
   session_expired: 'errorCode.session_expired',
   auth_unavailable: 'errorCode.auth_unavailable',
   account_suspended: 'errorCode.account_suspended',
@@ -30,6 +31,7 @@ export const ERROR_CODE_MESSAGES: Record<ErrorCode, string> = lazyText({
   validation_failed: 'errorCode.validation_failed',
   insufficient_stock: 'errorCode.insufficient_stock',
   listing_unavailable: 'errorCode.listing_unavailable',
+  checkout_changed: 'errorCode.checkout_changed',
   invalid_transition: 'errorCode.invalid_transition',
   // A3b. The review step lists what is missing itself; the server's list is in English, which is never shown.
   application_incomplete: 'errorCode.application_incomplete',

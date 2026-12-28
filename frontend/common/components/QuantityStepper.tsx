@@ -13,6 +13,8 @@ export interface QuantityStepperProps {
   min?: number;
   /** The most allowed: the stock. Without it the quantity is not capped. */
   max?: number;
+  /** What to say when a number is over `max`, when `max` is not the stock. */
+  overMaxMessage?: string;
   /** What is counted, singular: "bag". It names the buttons ("One more bag") and the message ("Only 340 bags in stock"). */
   unit: string;
   /** Defaults to the unit with an "s" in English (the unit itself in Urdu). */
@@ -22,7 +24,7 @@ export interface QuantityStepperProps {
 /** Sets a whole quantity: − / the number / +. Each button is a 48 dp target; − stops at `min` and + at `max`. The number
  * is in the board face, and tapping it opens a numeric box, for a large order. Over the stock it says so inline. Used
  * before Add to cart, in each cart line, and when recording stock. */
-export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlural: unitPluralProp }: QuantityStepperProps) {
+export function QuantityStepper({ value, onChange, min = 1, max, overMaxMessage, unit, unitPlural: unitPluralProp }: QuantityStepperProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const t = useCommonText();
@@ -113,7 +115,7 @@ export function QuantityStepper({ value, onChange, min = 1, max, unit, unitPlura
       {overStock && max !== undefined ? (
         <View style={styles.messageRow} accessibilityLiveRegion="polite">
           <CircleAlert color={theme.colors.status.danger.mark} size={theme.size.iconSm} />
-          <Text style={styles.message}>{t('stepper.onlyInStock', { amount: formatAmount(max), unit: noun(max) })}</Text>
+          <Text style={styles.message}>{overMaxMessage ?? t('stepper.onlyInStock', { amount: formatAmount(max), unit: noun(max) })}</Text>
         </View>
       ) : null}
     </View>

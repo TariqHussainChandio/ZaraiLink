@@ -139,10 +139,9 @@ profiles 1─* audit_logs (actor_id)
   (`product_subtotal + delivery_charge`) — it can never be written directly, and the two parts
   can never be silently merged.
 - Stale-order rule: `order_status` gained a terminal `expired` value (migration
-  `20260901140000_order_expiry_status.sql`). Applied lazily, not by a scheduler (none exists in
-  this stack) — a `pending` order older than 48h flips to `expired` the next time either party
-  reads their orders, reusing the existing `notify_order_status_changed` trigger to notify the
-  other party for free.
+  `20260901140000_order_expiry_status.sql`). Since plan O2 (`20261228090000_order_lifecycle.sql`) the
+  `order-deadlines` pg_cron job applies it, every five minutes (`run_order_deadlines`): a `pending` order older than
+  48h becomes `expired`, and a paid order delivered 3 days ago becomes `completed`.
 - Free-text geography (Phase 0.5b): `countries`/`provinces`/`cities`/`phone_codes` were dropped
   entirely — they were seeded with only Pakistan, the literal "hardcoded" complaint. `profiles`'
   `country_id`/`province_id`/`city_id` FKs became plain `country`/`province`/`city` text columns;
@@ -174,7 +173,7 @@ profiles 1─* audit_logs (actor_id)
   provider webhook. `guard_payments_columns` (mirrors `guard_profiles_role`) restricts a
   non-admin update to the `status` column only — `amount`/`method`/`provider`/
   `provider_transaction_ref` stay fixed once the buyer creates the payment row. Swapping in a
-  real gateway later only changes who calls `markPaymentReceived`/`markPaymentFailed`
+  real gateway later only changes who calls `markPaymentReceived`
   (`frontend/common/payments/services/paymentsService.ts`), not this schema.
 - `public.available_stock(listing_ids uuid[])` — a `security definer` RPC (same bypass pattern
   as `is_admin()`) that lets any authenticated session look up available stock for a set of

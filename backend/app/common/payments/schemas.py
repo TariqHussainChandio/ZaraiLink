@@ -17,9 +17,10 @@ class InitiatePaymentRequest(BaseModel):
     # Deliberately no `amount` field — see payments_service.initiate_payment's docstring.
 
 
-# Body for marking a payment as failed.
-class MarkPaymentFailedRequest(BaseModel):
-    reason: str | None = None
+# Body for paying an unpaid order another way.
+class ChangeMethodRequest(BaseModel):
+    order_id: str
+    method: PaymentMethod
 
 
 # One payment row.

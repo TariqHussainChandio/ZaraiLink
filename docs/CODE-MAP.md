@@ -45,7 +45,7 @@ Some reads (sign-in, realtime chat and notifications) go straight to Supabase th
 | Dealer/Expert application and approval status | `common/auth/screens/ApplicationWizardScreen.tsx`, `ApplicationStatusScreen.tsx`, `ApprovalGrantedScreen.tsx` | `common/application_documents.py`, `common/account_status.py` | `dealer_profiles`, `dealer_documents`, `experts`, `expert_documents`, `required_documents` |
 | Profile and settings | `common/profile/screens/` | `common/profile/` | `profiles` |
 | Marketplace (browse, listing, create/edit) | `common/marketplace/screens/` | `common/marketplace/` | `listings`, `categories`, `listing_views` |
-| Cart, checkout, orders, dispatch | `common/orders/screens/` | `common/orders/` | `orders`, `order_items`, `order_events`, `order_status_history` |
+| Cart, checkout, orders, dispatch, returns, receipt | `common/orders/screens/`, `common/orders/cartSync.ts` | `common/orders/` | `cart_items`, `orders`, `order_items`, `order_events`, `order_status_history`, `order_returns`, `order_refunds` |
 | Payments (cash on delivery, bank transfer) | `common/payments/screens/` | `common/payments/` | `payments`, `payment_transactions` |
 | Reviews | `common/reviews/screens/WriteReviewScreen.tsx` | `common/reviews/` | `reviews` |
 | Messaging | `common/messaging/screens/` | `common/messaging/` | `conversations`, `messages` |

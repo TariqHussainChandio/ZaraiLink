@@ -17,7 +17,7 @@ import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation
 // Status filter choices.
 type Filter = PurchaseStatus | 'all';
 
-const FILTERS: readonly Filter[] = ['all', 'draft', 'received', 'cancelled'];
+const FILTERS: readonly Filter[] = ['all', 'draft', 'part_received', 'received', 'cancelled'];
 
 /** Purchases from suppliers (SRDS §23): drafts waiting for the goods, and the ones received into stock. */
 export function PurchaseListScreen({ navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.Purchases>) {

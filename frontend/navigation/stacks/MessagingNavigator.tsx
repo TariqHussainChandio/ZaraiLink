@@ -6,7 +6,8 @@ import { MESSAGING_ROUTES } from '../../common/constants/routes';
 import { useCommonText } from '../../config/commonText';
 import { ChatScreen } from '../../common/messaging/screens/ChatScreen';
 import { ConversationListScreen } from '../../common/messaging/screens/ConversationListScreen';
-import { stackScreenOptions } from '../stackHeader';
+import { notificationsAction } from '../headerActions';
+import { stackOptionsWithActions } from '../stackHeader';
 
 export type MessagingStackParamList = {
   [MESSAGING_ROUTES.ConversationList]: undefined;
@@ -18,11 +19,13 @@ export type MessagingScreenProps<RouteName extends keyof MessagingStackParamList
 
 const Stack = createNativeStackNavigator<MessagingStackParamList>();
 
+const MESSAGING_STACK_OPTIONS = stackOptionsWithActions({ [MESSAGING_ROUTES.ConversationList]: notificationsAction });
+
 // Renders the conversation list and chat screens.
 export function MessagingNavigator() {
   const t = useCommonText();
   return (
-    <Stack.Navigator screenOptions={stackScreenOptions}>
+    <Stack.Navigator screenOptions={MESSAGING_STACK_OPTIONS}>
       <Stack.Screen
         name={MESSAGING_ROUTES.ConversationList}
         component={ConversationListScreen}

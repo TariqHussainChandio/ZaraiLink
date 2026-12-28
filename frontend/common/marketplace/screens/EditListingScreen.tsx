@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NavigationAction } from '@react-navigation/native';
 import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Banner, Button, ConfirmSheet, FormCard, QueryState, ScreenScaffold, useSnackbar } from '../../components';
+import { Banner, Button, ConfirmSheet, QueryState, ScreenScaffold, StickyActionBar, useSnackbar } from '../../components';
 import { ListingFormFields, listingFormDefaults, listingSchema, type ListingFormInput, type ListingFormValues } from '../components/ListingFormFields';
 import { useMarketplaceText } from '../i18n/translations';
 import { ListingPhotos, MAX_LISTING_PHOTOS } from '../components/ListingPhotos';
@@ -69,6 +69,8 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
       province: listing.location?.province ?? null,
       city: listing.location?.city ?? null,
       inventoryProductId: listing.inventory_product_id ?? null,
+      specifications: listing.specifications ?? [],
+      deliveryDays: listing.delivery_days ? String(listing.delivery_days) : '',
     });
     setExistingImages(listing.images);
   }, [listing, waitingForCurrent, reset]);
@@ -142,11 +144,18 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
 
   return (
     <>
-      {/* D20: the form is a centred card with its buttons at the end, as sign-up is. */}
-      <ScreenScaffold centred>
+      <ScreenScaffold
+        footer={
+          listing && !waitingForCurrent ? (
+            <StickyActionBar>
+              <Button label={t('edit.save')} size="lg" loading={updateListing.isPending} onPress={submit} />
+            </StickyActionBar>
+          ) : undefined
+        }
+      >
         {/* While the current copy is on its way the cached one is not shown, so the screen reads as loading. */}
         <QueryState query={waitingForCurrent ? { ...query, isPending: true, data: undefined } : query} failureTitle={t('shared.loadListingFailed')}>
-          <FormCard>
+          <>
             {submitError ? (
               <Banner tone="danger" title={t('edit.failed')}>
                 {submitError}
@@ -160,9 +169,8 @@ export function EditListingScreen({ route, navigation }: MarketplaceScreenProps<
               disabled={updateListing.isPending}
             />
             <ListingFormFields control={control} errors={errors} setValue={setValue} watch={watch} />
-            <Button label={t('edit.save')} size="lg" loading={updateListing.isPending} onPress={submit} />
             <Button label={t('shared.deleteListing')} variant="danger" onPress={() => setDeleting(true)} />
-          </FormCard>
+          </>
         </QueryState>
       </ScreenScaffold>
       <ConfirmSheet

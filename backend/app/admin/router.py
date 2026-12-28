@@ -182,8 +182,9 @@ async def list_all_orders(
     user: AuthenticatedUser = Depends(require_admin),
     page: Page = Depends(paginate),
     status: OrderStatus | None = None,
+    overdue: bool = False,
 ) -> list[dict]:
-    return page.finish(await service.fetch_all_orders(user, status))
+    return page.finish(await service.fetch_all_orders(user, status, overdue))
 
 
 @router.get("/ai-activity", response_model=AiActivity)

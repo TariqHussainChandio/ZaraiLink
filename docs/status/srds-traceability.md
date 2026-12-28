@@ -9,6 +9,11 @@ app now lets anyone browse the marketplace and fill a cart; checkout and messagi
 role, approval and server-side authorization rule below is unchanged (SRDS §53 rule 40). Evidence: the feature
 register row "Market open to anyone; account asked for at checkout".
 
+**Additions beyond the SRDS (2026-12-27, decisions D22–D28, [`plan-orders.md`](../plan-orders.md)):** payment before
+the seller sees an online order; `delivered` and automatic completion; stock reservation on accept; failed delivery,
+whole-order returns and recorded refunds; a cart kept on the server. They add no logistics entities (BR-10) and hold no
+money (BR-11). Built and tested on the local stack; not on the hosted project.
+
 **Status:** **Met** — proven by the test named. **Met, untested** — the code does it, but no test proves that
 exact path yet; the phase named adds one. **Partial** — part of the requirement works. **Not yet** — nothing, or something
 the SRDS contradicts. Phases are in [`docs/plan-ecommerce.md`](../plan-ecommerce.md) (A0–A9) and

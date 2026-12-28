@@ -15,11 +15,14 @@ import {
 } from '../../common/components';
 import { QuickActions } from '../../common/components/dashboards/QuickActions';
 import { useTheme } from '../../theme';
+import { Availability } from '../components/Availability';
 import { ConfirmSheet } from '../components/ConfirmSheet';
-import { formatMoney, formatQuantity, productStatus } from '../components/format';
+import { formatMoney, formatQuantity, levelAt, minimumRule, productStatus } from '../components/format';
+import { MinimumSheet, type MinimumSheetProps } from '../components/MinimumSheet';
 import { MovementRow } from '../components/MovementRow';
 import { makeScreenStyles } from '../components/screenStyles';
 import { Section } from '../components/Section';
+import { SpokenRow } from '../components/SpokenRow';
 import { inventoryErrorMessage } from '../hooks/errors';
 import {
   useLinkListing,
@@ -28,6 +31,7 @@ import {
   useProduct,
   useUnlinkListing,
 } from '../hooks/inventory';
+import { useSelectedLocation } from '../hooks/location';
 import { useLookups } from '../hooks/lookups';
 import { useInventoryText } from '../i18n/translations';
 import {
@@ -51,6 +55,8 @@ export function ProductDetailScreen({
   const { data: product, refetch, isRefetching } = result;
   const movements = useMovements({ productId });
   const { locationById } = useLookups();
+  const { locations: places } = useSelectedLocation();
+  const [setting, setSetting] = useState<MinimumSheetProps['target']>(null);
   const [linking, setLinking] = useState(false);
   const [listingId, setListingId] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -83,7 +89,7 @@ export function ProductDetailScreen({
   }
 
   // Opens a stock operation form for this product.
-  const operate = (operation: 'in' | 'out' | 'adjust' | 'transfer') =>
+  const operate = (operation: 'in' | 'out' | 'adjust') =>
     navigation.navigate(INVENTORY_ROUTES.Operation, { operation, productId });
 
   // Links the chosen listing to this product.
@@ -138,7 +144,7 @@ export function ProductDetailScreen({
           <Text style={[styles.figure, theme.typography.figureLg]}>
             {formatQuantity(product.total_quantity, product.unit)}
           </Text>
-          <StatusBadge kind="stock" status={productStatus(product)} />
+          <StatusBadge kind="stock" status={productStatus(product, places.find(place => place.is_default)?.id)} />
         </View>
         {/* The figure above is the total; the status is the default location's, as the alerts judge it (F3). */}
         <Text style={styles.caption}>
@@ -172,12 +178,40 @@ export function ProductDetailScreen({
           { label: t('operations.in'), onPress: () => operate('in') },
           { label: t('operations.out'), onPress: () => operate('out') },
           { label: t('operations.adjust'), onPress: () => operate('adjust') },
-          { label: t('operations.transfer'), onPress: () => operate('transfer') },
+          { label: t('operations.transfer'), onPress: () => navigation.navigate(INVENTORY_ROUTES.Send, { productId }) },
         ]}
       />
 
+      <Availability product={product} />
+
       <Section title={t('productDetail.stockByLocation')}>
-        {(product.stock ?? []).length === 0 ? (
+        {places.length > 1 ? (
+          <>
+            <Text style={styles.caption}>{t('warehouse.tapPlace')}</Text>
+            <ListGroup>
+              {places.map(place => {
+                const rule = minimumRule(product, place.id);
+                const quantity = formatQuantity(levelAt(product, place.id), product.unit);
+                const meta = [
+                  place.is_default ? t('productDetail.defaultMeta') : null,
+                  rule === null ? t('warehouse.noMinimum') : t('warehouse.minimum', { quantity: formatQuantity(rule, product.unit) }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <SpokenRow
+                    key={place.id}
+                    label={[place.name, quantity, meta].join(', ')}
+                    title={place.name}
+                    meta={meta}
+                    trailing={<Text style={styles.figure}>{quantity}</Text>}
+                    onPress={() => setSetting({ product, locationId: place.id, placeName: place.name })}
+                  />
+                );
+              })}
+            </ListGroup>
+          </>
+        ) : (product.stock ?? []).length === 0 ? (
           <Text style={styles.caption}>{t('productDetail.noStock')}</Text>
         ) : (
           <ListGroup>
@@ -185,16 +219,8 @@ export function ProductDetailScreen({
               <ListRow
                 key={level.location_id}
                 title={locationById.get(level.location_id)?.name ?? t('productDetail.location')}
-                meta={
-                  locationById.get(level.location_id)?.is_default
-                    ? t('productDetail.defaultMeta')
-                    : undefined
-                }
-                trailing={
-                  <Text style={styles.figure}>
-                    {formatQuantity(level.quantity, product.unit)}
-                  </Text>
-                }
+                meta={locationById.get(level.location_id)?.is_default ? t('productDetail.defaultMeta') : undefined}
+                trailing={<Text style={styles.figure}>{formatQuantity(level.quantity, product.unit)}</Text>}
               />
             ))}
           </ListGroup>
@@ -307,6 +333,7 @@ export function ProductDetailScreen({
           </ListGroup>
         )}
       </Section>
+      <MinimumSheet target={setting} onClose={() => setSetting(null)} />
       <ConfirmSheet
         visible={unlinking !== null}
         title={t('productDetail.unlinkTitle')}

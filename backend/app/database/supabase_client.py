@@ -2,7 +2,9 @@
 
 from functools import lru_cache
 
+import httpx
 import httpx._transports.default as _httpx_transport
+from postgrest import AsyncPostgrestClient
 from supabase import AsyncClient, AsyncClientOptions, create_async_client
 
 from app.config.settings import settings
@@ -18,6 +20,24 @@ _httpx_transport.create_ssl_context = lru_cache(maxsize=None)(_httpx_transport.c
 
 _service_role_client: AsyncClient | None = None
 _public_client: AsyncClient | None = None
+_database_pool: httpx.AsyncClient | None = None
+
+# How long an idle database connection is kept. httpx drops it after 5 s by default, so almost every screen paid for a
+# new TCP and TLS handshake (several round trips to Supabase) before its first query.
+_KEEPALIVE_SECONDS = 60.0
+
+
+def _pooled_database(client: AsyncClient) -> AsyncClient:
+    """Sends this client's PostgREST calls (tables and RPCs) over the one shared connection pool.
+
+    Safe across users because postgrest passes `apikey` and `Authorization` with each request from the client's own
+    header set and never writes them onto the session. Only PostgREST is shared: storage3 reads headers off its HTTP
+    client, so storage and auth keep their own. `_postgrest` is private in supabase-py (pinned; revisit on upgrade):
+    the public `httpx_client` option would share the pool with storage and auth too."""
+    client._postgrest = AsyncPostgrestClient(
+        str(client.rest_url), headers=client.options.headers, schema=client.options.schema, http_client=_database_pool
+    )
+    return client
 
 
 async def init_shared_clients() -> None:
@@ -26,9 +46,17 @@ async def init_shared_clients() -> None:
     request happens to need it first. Cheap: constructing an `AsyncClient` with no persisted
     session does no network I/O (confirmed against the installed `supabase`/`gotrue` source —
     `get_session()` on an empty in-memory store returns `None` synchronously)."""
-    global _service_role_client, _public_client
-    _service_role_client = await create_async_client(settings.supabase_url, settings.supabase_service_role_key)
-    _public_client = await create_async_client(settings.supabase_url, settings.supabase_anon_key)
+    global _service_role_client, _public_client, _database_pool
+    _database_pool = httpx.AsyncClient(
+        http2=True,
+        follow_redirects=True,
+        timeout=120.0,  # postgrest's own default; the database's statement timeouts end a slow query long before this.
+        limits=httpx.Limits(max_keepalive_connections=20, max_connections=100, keepalive_expiry=_KEEPALIVE_SECONDS),
+    )
+    _service_role_client = _pooled_database(
+        await create_async_client(settings.supabase_url, settings.supabase_service_role_key)
+    )
+    _public_client = _pooled_database(await create_async_client(settings.supabase_url, settings.supabase_anon_key))
 
 
 async def close_shared_clients() -> None:
@@ -38,9 +66,10 @@ async def close_shared_clients() -> None:
     for client in (_service_role_client, _public_client):
         if client is None:
             continue
-        await client.postgrest.aclose()
         await client.storage.session.aclose()
         await client.auth.close()
+    if _database_pool is not None:
+        await _database_pool.aclose()
 
 
 def get_service_role_client() -> AsyncClient:
@@ -74,7 +103,7 @@ async def get_user_scoped_client(access_token: str) -> AsyncClient:
     the same header, and without it a storage call (a signed link to an application document, A3b) ran as `anon`,
     which the private buckets' policies refuse."""
     options = AsyncClientOptions(headers={"Authorization": f"Bearer {access_token}"})
-    client = await create_async_client(settings.supabase_url, settings.supabase_anon_key, options)
+    client = _pooled_database(await create_async_client(settings.supabase_url, settings.supabase_anon_key, options))
     client.postgrest.auth(access_token)
     return client
 

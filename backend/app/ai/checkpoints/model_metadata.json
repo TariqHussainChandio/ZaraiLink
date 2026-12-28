@@ -1,4 +1,4 @@
-{
+ {
     "model_name": "MobileNetV2_PlantDisease_Classifier",
     "image_size": 224,
     "num_classes": 38,

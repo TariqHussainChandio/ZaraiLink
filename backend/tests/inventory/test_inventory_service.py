@@ -338,13 +338,13 @@ async def test_the_analytics_summary_reads_every_product_and_every_marketplace_s
     sales = [{"created_at": "2026-10-01T00:00:00+00:00", "quantity": "2", "product_id": "p"}] * 1500
     with (
         patch(f"{REPO}.fetch_products", return_value=[]) as products,
-        patch(f"{REPO}.fetch_default_location", return_value=SHOP),
+        patch(f"{REPO}.fetch_all_locations", return_value=[]),
         patch(f"{REPO}.fetch_all_movements", return_value=sales) as every,
         patch(f"{REPO}.fetch_movements") as capped,
         patch("app.inventory.service.trend_movements", AsyncMock(return_value=[])),
     ):
         summary = await service.fetch_dealer_inventory_summary(DEALER)
     assert products.call_args.kwargs == {"include_inactive": False, "paged": False}
-    assert every.call_args.kwargs["sources"] == ["ZARAILINK_ORDER"]
+    assert every.call_args.kwargs["sources"] == ["ZARAILINK_ORDER", "ZARAILINK_RETURN"]
     capped.assert_not_called()
     assert len(summary["sales"]) == 1500

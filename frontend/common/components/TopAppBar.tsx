@@ -7,6 +7,7 @@ import { useStatusBarStyle } from '../../hooks/useStatusBarStyle';
 import { type Theme, useTheme } from '../../theme';
 import { useCommonText } from '../../config/commonText';
 import { BackIcon } from './directionalIcons';
+import { PopOnRise } from './PopOnRise';
 
 export interface AppBarAction {
   icon: LucideIcon;
@@ -33,16 +34,16 @@ export interface TopAppBarProps {
   left?: React.ReactNode;
   /** large: tab roots, with a headline title; inventory: every screen of the dealer's inventory system (SRDS §15–§17). */
   variant?: 'default' | 'large' | 'inventory';
-  /** Under the olive bar, on the paper: the admin's menu bar (D20). Not tinted, since it is not on the bar. */
+  /** Under the bar, on the paper: the admin's menu bar (D20). Not tinted, since it is not on the bar. */
   below?: React.ReactNode;
   /** The title centred between the leading and trailing buttons, as a name rather than a screen title: the guest's
    * market says "ZaraiLink" there (D20). Takes the place of the large title. */
   centered?: boolean;
 }
 
-/** The colour of icon buttons drawn on a coloured bar. The app bar is olive (D20), so the actions the navigators hand it
- * (the bell, the cart, the profile button) take the bar's `onAppBar` from here instead of each passing a colour. */
-const BarTint = createContext<{ icon: string; ripple: string } | null>(null);
+/** How icon buttons are drawn on an app bar, so the actions the navigators hand it (the bell, the cart, the profile
+ * button) need no colour of their own: round discs on the page's bar (D29), plain icons on the inventory bar's fill. */
+const BarTint = createContext<{ icon: string; ripple: string; disc: string | null } | null>(null);
 
 /** A 48 dp icon button with a spoken label, and the amber count badge when `count` is set. `color` is for the rare dark
  * ground (the photo viewer); everywhere else the icon is `ink`. */
@@ -62,17 +63,19 @@ export function IconButton({ icon: Icon, label, onPress, count, countLabel, colo
       android_ripple={{ color: tint?.ripple ?? theme.colors.ripple, borderless: true, radius: theme.size.touchMin / 2 }}
       style={styles.iconButton}
     >
+      {tint?.disc ? <View style={[styles.disc, { backgroundColor: tint.disc }]} /> : null}
       <Icon color={color ?? tint?.icon ?? theme.colors.ink} size={theme.size.iconMd} />
-      {count ? (
-        <View style={styles.count}>
-          <Text style={styles.countText}>{count > 99 ? '99+' : count}</Text>
-        </View>
-      ) : null}
+      {/* Kept mounted at zero, so the first item added bounces too. */}
+      {count === undefined ? null : (
+        <PopOnRise value={count} style={count ? styles.count : undefined}>
+          {count ? <Text style={styles.countText}>{count > 99 ? '99+' : count}</Text> : null}
+        </PopOnRise>
+      )}
     </Pressable>
   );
 }
 
-/** Names the screen and holds back and up to three actions. Every ZaraiLink bar is the brand olive (D20). The inventory
+/** Names the screen and holds back and up to three actions. ZaraiLink's bar sits on the page (D29). The inventory
  * variant draws the Dealer Inventory Management System as a separate app in earth brown, with the warehouse mark beside
  * the title (the business name on a tab's first screen). */
 export function TopAppBar({ title, subtitle, onBack, actions = [], right, left, variant = 'default', below, centered = false }: TopAppBarProps) {
@@ -84,11 +87,15 @@ export function TopAppBar({ title, subtitle, onBack, actions = [], right, left, 
   const inventory = variant === 'inventory';
   // Icon and ripple colours for buttons on this bar.
   const tint = useMemo(
-    () => ({ icon: inventory ? theme.colors.onAccent : theme.colors.onAppBar, ripple: theme.colors.rippleOnFill }),
+    () =>
+      inventory
+        ? { icon: theme.colors.onAccent, ripple: theme.colors.rippleOnFill, disc: null }
+        : { icon: theme.colors.onAppBar, ripple: theme.colors.ripple, disc: theme.colors.surface },
     [theme, inventory],
   );
-  // Light system icons over the olive bar; over the earth-brown inventory bar they follow its text (dark in dark mode).
-  useStatusBarStyle(inventory && theme.dark ? 'dark-content' : 'light-content');
+  // The system icons follow the text of the bar under them: the page's bar is light in the light theme, the earth-brown
+  // inventory bar the other way round.
+  useStatusBarStyle(theme.dark === inventory ? 'dark-content' : 'light-content');
 
   return (
     <View>
@@ -139,7 +146,7 @@ export function TopAppBar({ title, subtitle, onBack, actions = [], right, left, 
 }
 
 // Theme-based styles for the app bar.
-function makeStyles({ colors, space, size, radius, borders, typography }: Theme) {
+function makeStyles({ colors, space, size, radius, typography }: Theme) {
   return StyleSheet.create({
     bar: { backgroundColor: colors.appBar },
     // The inventory system's own bar (SRDS §16, D20): the brand's second colour, earth brown, so the separate app looks
@@ -147,7 +154,7 @@ function makeStyles({ colors, space, size, radius, borders, typography }: Theme)
     inventoryBar: { backgroundColor: colors.secondary.fill },
     inventoryTitle: { ...typography.titleBar, color: colors.onAccent },
     inventorySubtitle: { ...typography.caption, color: colors.onAccent },
-    row: { flexDirection: 'row', alignItems: 'center', minHeight: size.appBar, paddingHorizontal: space[1] },
+    row: { flexDirection: 'row', alignItems: 'center', minHeight: size.appBar, paddingHorizontal: space[2] },
     inset: { width: space[3] },
     titleBox: { flex: 1, minWidth: 0, paddingHorizontal: space[2] },
     // The board face (D15): an inner screen's title is `titleBar`, a tab's first screen has the large `headline`.
@@ -158,6 +165,7 @@ function makeStyles({ colors, space, size, radius, borders, typography }: Theme)
     headline: { ...typography.headline, color: colors.onAppBar },
     subtitle: { ...typography.caption, color: colors.onAppBar },
     iconButton: { width: size.touchMin, height: size.touchMin, alignItems: 'center', justifyContent: 'center' },
+    disc: { position: 'absolute', width: size.buttonSm, height: size.buttonSm, borderRadius: radius.pill },
     // The badge grows with the text (A8: at 130% font a fixed 20 dp box covered the bell), and sits in the corner of the
     // 48 dp target so a larger badge spreads outwards, not over the icon.
     count: {

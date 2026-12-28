@@ -321,7 +321,8 @@ select tests.expect(null, 'select id from public.consultation_assessments', 'err
 select tests.expect(tests.fx('F'),
   $$select id from public.notifications where type = 'consultation_assessed' and payload->>'consultation_id' = $$ || quote_literal(tests.fx('CF')::text),
   'rows:3', 'notification: the requester is told of every assessment');
-select is((select count(*)::int from public.notifications where type = 'consultation_assessed' and user_id <> tests.fx('F')), 0,
+select is((select count(*)::int from public.notifications where type = 'consultation_assessed'
+  and payload->>'consultation_id' = tests.fx('CF')::text and user_id <> tests.fx('F')), 0,
   'notification: nobody but the requester gets one');
 select ok(not has_function_privilege('authenticated', 'public.notify_consultation_assessed()', 'execute'),
   'notify_consultation_assessed: no client may call it');

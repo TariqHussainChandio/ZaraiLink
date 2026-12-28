@@ -18,7 +18,7 @@ describe('buildReportView', () => {
 
   it('stock summary: stock on hand, by location, each product with its period in and out', () => {
     const view = buildReportView('stock-summary', REPORTS['stock-summary'], t);
-    expect(view.totals).toEqual([{ label: 'Stock on hand', value: '32' }]);
+    expect(view.totals).toEqual([{ label: 'Stock on hand (bag)', value: '32' }]);
     expect(view.charts[0]?.data).toEqual([{ label: 'Main shop', value: 32 }]);
     expect(view.sections[0]?.rows[0]).toMatchObject({
       title: 'Urea 50kg',
@@ -77,10 +77,10 @@ describe('buildReportView', () => {
     const view = buildReportView('supplier-purchases', REPORTS['supplier-purchases'], t);
     expect(view.totals).toEqual([
       { label: 'Purchases received', value: '1' },
-      { label: 'Units', value: '12' },
+      { label: 'Received (bag)', value: '12' },
       { label: 'Cost', value: 'Rs 37,200' },
     ]);
-    expect(view.sections[0]?.rows[0]).toMatchObject({ title: 'Engro Fertilizers', meta: '1 purchase · 12 units', figure: 'Rs 37,200' });
+    expect(view.sections[0]?.rows[0]).toMatchObject({ title: 'Engro Fertilizers', meta: '1 purchase · 12 bag', figure: 'Rs 37,200' });
   });
 
   it('sales split: marketplace and local units, by product', () => {

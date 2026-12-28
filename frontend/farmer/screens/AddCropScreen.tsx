@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
   Button,
   ConfirmSheet,
+  DateField,
   QueryState,
   ScreenScaffold,
   SelectField,
@@ -73,7 +74,7 @@ function cropToFormValues(crop: FarmCropWithCrop): CropFormValues {
 }
 
 /** Adds a crop to a farm, or edits one (FA-22): the crop is required, the rest are marked optional, the stage is chosen
- * from chips and the area is a number. Dates are typed with their format shown, until the native picker is allowed. */
+ * from chips and the area is a number. Dates come from the phone's calendar. */
 export function AddCropScreen({ route, navigation }: HomeScreenProps<'AddCrop'>) {
   const { farmId, cropId } = route.params;
   const t = useFarmerText();
@@ -148,7 +149,7 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
         },
       });
     } catch (err) {
-      snackbar.show(t('cropForm.saveFailed', { reason: errorMessage(err) }));
+      snackbar.show(t('cropForm.saveFailed', { reason: errorMessage(err) }), undefined, 'error');
       return;
     }
     snackbar.show(isEditing ? t('cropForm.updated') : t('cropForm.added'));
@@ -198,36 +199,16 @@ function CropForm({ farmId, cropId, initial, goBack }: CropFormProps) {
         <Controller
           control={control}
           name="plantingDate"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextField
-              label={t('cropForm.plantingDate')}
-              optional
-              placeholder="2026-03-14"
-              helper={t('form.dateHelper')}
-              keyboardType="numbers-and-punctuation"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.plantingDate?.message}
-            />
+          render={({ field: { onChange, value } }) => (
+            <DateField label={t('cropForm.plantingDate')} optional value={value} onChange={onChange} error={errors.plantingDate?.message} />
           )}
         />
 
         <Controller
           control={control}
           name="expectedHarvestDate"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextField
-              label={t('cropForm.harvestDate')}
-              optional
-              placeholder="2026-08-20"
-              helper={t('form.dateHelper')}
-              keyboardType="numbers-and-punctuation"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.expectedHarvestDate?.message}
-            />
+          render={({ field: { onChange, value } }) => (
+            <DateField label={t('cropForm.harvestDate')} optional value={value} onChange={onChange} error={errors.expectedHarvestDate?.message} />
           )}
         />
 

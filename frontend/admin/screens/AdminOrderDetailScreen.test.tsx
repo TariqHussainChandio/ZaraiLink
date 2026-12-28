@@ -27,6 +27,8 @@ const order = (overrides: Partial<Order> = {}): Order => ({
   product_subtotal: 1000,
   delivery_charge: 150,
   total: 1150,
+  order_number: 1,
+  fulfilment: 'pickup',
   admin_action_reason: null,
   created_at: '2026-10-01T10:00:00Z',
   updated_at: '2026-10-01T11:00:00Z',
@@ -84,7 +86,7 @@ describe('AdminOrderDetailScreen', () => {
     expect(screen.getByText('Farmer Sana')).toBeTruthy();
     expect(screen.getByText('10 kg × Wheat')).toBeTruthy();
     // BR-09: the delivery charge is its own line in the breakdown.
-    expect(screen.getByText(/Delivery/)).toBeTruthy();
+    expect(screen.getByLabelText('Delivery charge Rs 150')).toBeTruthy();
     expect(screen.getByText('Status history')).toBeTruthy();
   });
 

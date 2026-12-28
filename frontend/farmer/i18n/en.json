@@ -16,7 +16,6 @@
     "harvested": "Harvested"
   },
   "form": {
-    "dateHelper": "Type it as year-month-day, for example 2026-03-14",
     "dateInvalid": "Use year-month-day, for example 2026-03-14",
     "areaInvalid": "Enter the area as a number, for example 2.5",
     "notes": "Notes",

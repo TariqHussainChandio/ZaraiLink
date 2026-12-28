@@ -7,7 +7,7 @@ import { RefreshControl, Text, View } from 'react-native';
 import { Button, Card, EmptyState, ListGroup, ListRow, ScreenState, Sheet, StatusBadge, useToast } from '../../common/components';
 import { APP_TABS, ORDERS_ROUTES } from '../../common/constants/routes';
 import { statusMeta } from '../../common/constants/status';
-import { useOrders } from '../../common/orders';
+import { orderNumberLabel, useOrders } from '../../common/orders';
 import type { MarketRootParamList } from '../../navigation/stacks/AppNavigator';
 import { type Theme, useTheme } from '../../theme';
 import { formatDateTime, formatMoney, formatQuantity } from '../components/format';
@@ -18,7 +18,7 @@ import { useInventoryText } from '../i18n/translations';
 import type { SyncLogEntry } from '../types/inventory';
 import type { INVENTORY_ROUTES, InventoryScreenProps } from '../types/navigation';
 
-/** The first block of a uuid, upper case, as the dealer reads an order number aloud: "Order 3F2A9C1B". */
+/** For an order older than the recent sales list: the first block of its uuid, upper case. */
 function shortOrderId(orderId: string): string {
   return orderId.split('-')[0]?.toUpperCase() ?? orderId;
 }
@@ -44,9 +44,14 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
   );
   const rootNavigation = useNavigation<NavigationProp<MarketRootParamList>>();
   const [viewing, setViewing] = useState<string | null>(null);
-  // The dealer's sales through the orders module's public hook, read only while a sheet is open.
-  const sales = useOrders('seller', viewing !== null);
+  // The dealer's sales through the orders module's public hook: each line's order number, and the sheet's facts.
+  const sales = useOrders('seller', true);
   const order = viewing ? sales.data?.find(item => item.id === viewing) : undefined;
+  // The number people read out (ZL-000123).
+  const orderName = (orderId: string) => {
+    const number = sales.data?.find(item => item.id === orderId)?.order_number;
+    return number === undefined ? shortOrderId(orderId) : orderNumberLabel(number);
+  };
   const retry = useRetrySync();
   const toast = useToast();
   // How many entries failed.
@@ -91,7 +96,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
           accessibilityLabel={[
             statusMeta('sync', entry.status).label,
             listingTitle,
-            orderId ? t('syncLog.orderSpoken', { order: shortOrderId(orderId) }) : null,
+            orderId ? t('syncLog.orderSpoken', { order: orderName(orderId) }) : null,
             formatDateTime(entry.processed_at),
             t('syncLog.attempts', { count: entry.attempts }),
             entry.status === 'failed' ? entry.error : null,
@@ -106,7 +111,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
         </View>
         {listingTitle ? <Text style={styles.title}>{listingTitle}</Text> : null}
         <Text style={styles.caption}>
-          {[orderId ? t('syncLog.order', { order: shortOrderId(orderId) }) : null, formatDateTime(entry.processed_at)]
+          {[orderId ? t('syncLog.order', { order: orderName(orderId) }) : null, formatDateTime(entry.processed_at)]
             .filter(Boolean)
             .join(' · ')}
         </Text>
@@ -119,7 +124,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
             variant="quiet"
             size="sm"
             fullWidth={false}
-            accessibilityLabel={t('syncLog.viewLabel', { order: shortOrderId(orderId) })}
+            accessibilityLabel={t('syncLog.viewLabel', { order: orderName(orderId) })}
             onPress={() => setViewing(orderId)}
           />
         ) : null}
@@ -157,7 +162,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
       <Sheet
         visible={viewing !== null}
         onClose={() => setViewing(null)}
-        title={viewing ? t('syncLog.order', { order: shortOrderId(viewing) }) : undefined}
+        title={viewing ? t('syncLog.order', { order: orderName(viewing) }) : undefined}
       >
         <View style={styles.sheet}>
           {order ? (
@@ -191,7 +196,7 @@ export function SyncLogScreen(_props: InventoryScreenProps<typeof INVENTORY_ROUT
               label={t('syncLog.open')}
               icon={ExternalLink}
               variant="secondary"
-              accessibilityLabel={t('syncLog.openLabel', { order: shortOrderId(viewing) })}
+              accessibilityLabel={t('syncLog.openLabel', { order: orderName(viewing) })}
               onPress={() => openOrder(viewing)}
             />
           ) : null}

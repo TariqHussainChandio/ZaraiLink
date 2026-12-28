@@ -4,12 +4,18 @@ import { extensionFromMimeType } from '../../../utils/mimeExtension';
 import { apiFetch } from '../../../services/api/client';
 import { supabase } from '../../../services/supabase/client';
 import type {
+  Banner,
   Category,
+  HomeRows,
   Crop,
   Listing,
   ListingFilterOptions,
+  ListingSort,
   ListingStatus,
   ListingWithRelations,
+  RelatedListings,
+  SellerSummary,
+  Specification,
 } from '../types/marketplace';
 import type { Role } from '../../constants/roles';
 
@@ -24,33 +30,69 @@ export interface FetchListingsParams {
   cropName?: string;
   page?: number;
   ownerId?: string;
+  sort?: ListingSort;
+}
+
+// The filters as the API names them.
+function toQuery({ categoryId, search, minPrice, maxPrice, sellerRole, city, cropName, ownerId }: FetchListingsParams) {
+  return {
+    category_id: categoryId,
+    search,
+    min_price: minPrice,
+    max_price: maxPrice,
+    seller_role: sellerRole,
+    city,
+    crop_name: cropName,
+    owner_id: ownerId,
+  };
 }
 
 // Fetches the listings that match the filters.
-export async function fetchListings({
-  categoryId,
-  search,
-  minPrice,
-  maxPrice,
-  sellerRole,
-  city,
-  cropName,
-  page,
-  ownerId,
-}: FetchListingsParams = {}): Promise<ListingWithRelations[]> {
+export async function fetchListings(params: FetchListingsParams = {}): Promise<ListingWithRelations[]> {
   return apiFetch('/api/v1/marketplace/listings', {
-    query: {
-      category_id: categoryId,
-      search,
-      min_price: minPrice,
-      max_price: maxPrice,
-      seller_role: sellerRole,
-      city,
-      crop_name: cropName,
-      page,
-      owner_id: ownerId,
-    },
+    query: { ...toQuery(params), page: params.page, sort: params.sort },
   });
+}
+
+// How many listings the market would show for these filters.
+export async function fetchListingCount(params: FetchListingsParams): Promise<number> {
+  const { count } = await apiFetch<{ count: number }>('/api/v1/marketplace/listings/count', { query: toQuery(params) });
+  return count;
+}
+
+// More from the same seller, and similar listings.
+export async function fetchRelatedListings(id: string): Promise<RelatedListings> {
+  return apiFetch(`/api/v1/marketplace/listings/${id}/related`);
+}
+
+// A seller's public facts.
+export async function fetchSellerSummary(sellerId: string): Promise<SellerSummary> {
+  return apiFetch(`/api/v1/marketplace/sellers/${sellerId}`);
+}
+
+// The signed-in buyer's saved listings.
+export async function fetchWishlist(): Promise<ListingWithRelations[]> {
+  return apiFetch('/api/v1/marketplace/wishlist');
+}
+
+// Saves or removes one listing.
+export async function setWishlisted(listingId: string, saved: boolean): Promise<void> {
+  await apiFetch(`/api/v1/marketplace/wishlist/${listingId}`, { method: saved ? 'PUT' : 'DELETE' });
+}
+
+// Adds the list an older app kept on this phone to the account.
+export async function mergeWishlist(listingIds: string[]): Promise<void> {
+  await apiFetch('/api/v1/marketplace/wishlist/merge', { method: 'POST', body: { listing_ids: listingIds } });
+}
+
+// The home screen's rows; `city` fills the nearby one.
+export async function fetchHomeRows(city?: string): Promise<HomeRows> {
+  return apiFetch('/api/v1/marketplace/home', { query: { city } });
+}
+
+// The home banners that are on.
+export async function fetchBanners(): Promise<Banner[]> {
+  return apiFetch('/api/v1/marketplace/banners');
 }
 
 // Fetches one listing by id.
@@ -97,6 +139,8 @@ export interface ListingInput {
   city: string | null;
   /** D8: the dealer's own inventory product to link, or null to unlink. The server refuses another dealer's (403). */
   inventoryProductId?: string | null;
+  specifications?: Specification[];
+  deliveryDays?: number | null;
 }
 
 // Converts form input to the API's field names, sending only the given fields.
@@ -117,6 +161,8 @@ function toApiListing(input: Partial<ListingInput>) {
     ...(input.country !== undefined && { country: input.country }),
     ...(input.province !== undefined && { province: input.province }),
     ...(input.city !== undefined && { city: input.city }),
+    ...(input.specifications !== undefined && { specifications: input.specifications }),
+    ...(input.deliveryDays !== undefined && { delivery_days: input.deliveryDays }),
     ...(input.inventoryProductId !== undefined && {
       inventory_product_id: input.inventoryProductId,
     }),

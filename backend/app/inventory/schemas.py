@@ -7,16 +7,27 @@ import re
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal, Self
+from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 # SRDS §24: every stock change carries one of these sources.
 MovementSource = Literal[
-    "ZARAILINK_ORDER", "LOCAL_SALE", "PURCHASE", "RESTOCK", "MANUAL_ADJUSTMENT", "DAMAGE", "EXPIRY", "TRANSFER", "OTHER"
+    "ZARAILINK_ORDER",
+    "ZARAILINK_RETURN",
+    "LOCAL_SALE",
+    "PURCHASE",
+    "RESTOCK",
+    "MANUAL_ADJUSTMENT",
+    "DAMAGE",
+    "EXPIRY",
+    "TRANSFER",
+    "OTHER",
+    "SUPPLIER_RETURN",
 ]
 MovementDirection = Literal["in", "out"]
 LocationKind = Literal["shop", "godown", "shelf", "other"]
-PurchaseStatus = Literal["draft", "received", "cancelled"]
+PurchaseStatus = Literal["draft", "part_received", "received", "cancelled"]
 SyncStatus = Literal["applied", "skipped_duplicate", "failed"]
 
 
@@ -38,6 +49,11 @@ def _two_decimals_at_most(value: float) -> float:
 
 # A quantity of stock: finite (JSON NaN and Infinity are refused, not passed on), more than zero, two decimals.
 Quantity = Annotated[float, Field(gt=0, lt=NUMERIC_LIMIT, allow_inf_nan=False), AfterValidator(_two_decimals_at_most)]
+
+# A counted or received quantity: as Quantity, but nothing is a valid answer.
+CountedQuantity = Annotated[
+    float, Field(ge=0, lt=NUMERIC_LIMIT, allow_inf_nan=False), AfterValidator(_two_decimals_at_most)
+]
 
 # The days a report, an export or the ledger filter may name. The ledger starts in 2026, so a year outside this range
 # is a typing slip; the far end also keeps `to` + 1 day, the exclusive bound of every period read, a real date
@@ -85,6 +101,11 @@ Address = Annotated[str, Field(max_length=ADDRESS_MAX)]
 Contact = Annotated[str, Field(max_length=CONTACT_MAX)]
 Reference = Annotated[str, Field(max_length=REFERENCE_MAX)]
 Note = Annotated[str, Field(max_length=TEXT_MAX)]
+# The limits of the columns in 20261229150000_inventory_warehouses.sql.
+City = Annotated[str, Field(max_length=80)]
+Keeper = Annotated[str, Field(max_length=120)]
+Phone = Annotated[str, Field(max_length=30)]
+Capacity = Quantity
 # A reason the ledger shows: at least one character that is not a space (record_movement trims it).
 Reason = Annotated[str, Field(min_length=1, max_length=TEXT_MAX, pattern=r"\S")]
 
@@ -117,6 +138,10 @@ class Location(BaseModel):
     name: str
     kind: LocationKind
     address: str | None = None
+    city: str | None = None
+    keeper_name: str | None = None
+    keeper_phone: str | None = None
+    capacity: float | None = None
     is_default: bool
     is_active: bool
     created_at: str
@@ -128,6 +153,10 @@ class LocationInput(BaseModel):
     name: Name
     kind: LocationKind = "shop"
     address: Address | None = None
+    city: City | None = None
+    keeper_name: Keeper | None = None
+    keeper_phone: Phone | None = None
+    capacity: Capacity | None = None
     is_default: bool = False
     is_active: bool = True
 
@@ -208,16 +237,115 @@ class Movement(BaseModel):
     order_item_id: str | None = None
     purchase_id: str | None = None
     transfer_id: str | None = None
+    # Set on an undo: the entry it reverses (D30).
+    reversal_of: str | None = None
     created_at: str
 
 
-# Body to move stock from one location to another.
-class TransferInput(BaseModel):
+# One product of a transfer: how much left, and how much arrived once it is received.
+class TransferLine(BaseModel):
     product_id: str
+    quantity_sent: float
+    quantity_received: float | None = None
+
+
+# Goods moving from one place to another.
+class Transfer(BaseModel):
+    id: str
     from_location_id: str
     to_location_id: str
+    status: Literal["sent", "received", "cancelled"]
+    vehicle: str | None = None
+    shortage_reason: str | None = None
+    sent_at: str
+    closed_at: str | None = None
+    lines: list[TransferLine]
+
+
+# One product to send.
+class SendLine(BaseModel):
+    product_id: str
     quantity: Quantity
-    reason: Note | None = None
+
+
+# Body to send goods to another place.
+class TransferInput(BaseModel):
+    from_location_id: str
+    to_location_id: str
+    lines: Annotated[list[SendLine], Field(min_length=1, max_length=50)]
+    vehicle: Annotated[str, Field(max_length=80)] | None = None
+
+
+# How much of one product arrived (nothing is a valid answer).
+class ReceivedLine(BaseModel):
+    product_id: str
+    quantity: CountedQuantity
+
+
+# Body to receive goods, with a reason when any are short.
+class ReceiveInput(BaseModel):
+    lines: Annotated[list[ReceivedLine], Field(min_length=1, max_length=50)]
+    shortage_reason: Annotated[str, Field(max_length=300)] | None = None
+
+
+# One product on a count: what was counted and what the records said then.
+class CountLine(BaseModel):
+    product_id: str
+    counted: float | None = None
+    expected: float | None = None
+
+
+# A count of one place.
+class StockCount(BaseModel):
+    id: str
+    location_id: str
+    status: Literal["open", "posted", "cancelled"]
+    started_at: str
+    closed_at: str | None = None
+    lines: list[CountLine]
+
+
+# Body to start (or reopen) the count of a place.
+class CountInput(BaseModel):
+    location_id: str
+
+
+# Body to record what was counted for one product; null clears it.
+class CountLineInput(BaseModel):
+    counted: CountedQuantity | None
+
+
+# What posting a count changed.
+class CountPosted(BaseModel):
+    corrected: int
+
+
+# Goods kept for one order that has not taken them from stock yet.
+class Reservation(BaseModel):
+    product_id: str
+    order_id: str
+    order_number: int
+    status: str
+    quantity: float
+
+
+# What one order needs from one place, and what is there.
+class SourceLine(BaseModel):
+    product_id: str
+    name: str
+    unit: str
+    needed: float
+    available: float
+
+
+# A place an order could be sent from.
+class DispatchSource(BaseModel):
+    location_id: str
+    name: str
+    city: str | None = None
+    is_default: bool
+    enough: bool
+    lines: list[SourceLine]
 
 
 # One line of a purchase.
@@ -229,7 +357,14 @@ class PurchaseItem(BaseModel):
     location_id: str
     quantity: float
     unit_cost: float | None = None
+    quantity_received: float = 0
     created_at: str
+
+
+# How much of one product went back to the supplier of a purchase.
+class ReturnedQuantity(BaseModel):
+    product_id: str
+    quantity: float
 
 
 # One line of a purchase as the dealer sends it.
@@ -253,6 +388,56 @@ class Purchase(BaseModel):
     created_at: str
     updated_at: str
     items: list[PurchaseItem] = []
+    # Filled when one purchase is read; the list leaves it empty.
+    returned: list[ReturnedQuantity] = []
+
+
+# What arrived of one line, with the lot and expiry printed on the goods.
+class ReceiptLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str
+    quantity: Quantity
+    # Left out: the place the line was ordered for.
+    location_id: str | None = None
+    lot_number: Annotated[str, Field(max_length=60)] | None = None
+    expiry_date: date | None = None
+
+
+# Body to receive part of a purchase.
+class ReceiptInput(BaseModel):
+    lines: Annotated[list[ReceiptLine], Field(min_length=1, max_length=PURCHASE_LINES_MAX)]
+
+
+# Body to send goods back to the supplier of a purchase.
+class SupplierReturnInput(BaseModel):
+    product_id: str
+    location_id: str
+    quantity: Quantity
+    reason: Annotated[str, Field(min_length=1, max_length=200)]
+
+
+# One lot's goods at one place, with how long they have left.
+class Batch(BaseModel):
+    batch_id: str
+    product_id: str
+    product_name: str
+    unit: str
+    location_id: str
+    location_name: str
+    lot_number: str | None = None
+    expiry_date: str
+    # Below zero once the lot has expired.
+    days_left: int
+    quantity: float
+
+
+class RemoveExpiredInput(BaseModel):
+    location_id: str
+
+
+class BatchRemoved(BaseModel):
+    movement_id: str
 
 
 # Body to create a draft purchase.
@@ -321,6 +506,10 @@ class LocationUpdateInput(BaseModel):
     name: Name | None = None
     kind: LocationKind | None = None
     address: Address | None = None
+    city: City | None = None
+    keeper_name: Keeper | None = None
+    keeper_phone: Phone | None = None
+    capacity: Capacity | None = None
     is_default: bool | None = None
     is_active: bool | None = None
 
@@ -358,14 +547,26 @@ class ProductStock(BaseModel):
     quantity: float
 
 
+class PlaceMinimum(BaseModel):
+    location_id: str
+    min_quantity: float
+
+
 class ProductView(Product):
     """A product with where its stock is and the marketplace listings it feeds (D8)."""
 
     stock: list[ProductStock] = []
+    # The places given a minimum of their own (D30 W3); elsewhere reorder_threshold applies.
+    minimums: list[PlaceMinimum] = []
     total_quantity: float
     # The stock the marketplace sells from: the default location's (D8, apply_order_dispatch).
     default_location_quantity: float
     listings: list[ListingSummary] = []
+
+
+# Body to set a product's minimum at one place; null goes back to the product's reorder level.
+class MinimumInput(BaseModel):
+    min_quantity: Amount | None
 
 
 # Body to link a marketplace listing to a product.
@@ -426,6 +627,12 @@ class PurchaseUpdateInput(BaseModel):
 StockAlertStatus = Literal["low_stock", "out_of_stock"]
 
 
+# A total in one unit: unlike units are never added together (D30).
+class UnitQuantity(BaseModel):
+    unit: str
+    quantity: float
+
+
 # One low or out-of-stock alert.
 class StockAlert(BaseModel):
     product_id: str
@@ -433,15 +640,20 @@ class StockAlert(BaseModel):
     name: str
     unit: str
     location_id: str | None = None
+    location_name: str | None = None
     quantity: float
     reorder_threshold: float
     status: StockAlertStatus
+    # The other place holding the most of this product, when one holds any: where to move more from.
+    from_location_id: str | None = None
+    from_location_name: str | None = None
+    from_quantity: float | None = None
 
 
 # The headline figures of the dashboard.
 class DashboardTotals(BaseModel):
     products: int
-    stock_units: float
+    stock_by_unit: list[UnitQuantity]
     low_stock: int
     out_of_stock: int
     # Stock on hand at cost price; a product with no cost price adds nothing.
@@ -466,6 +678,9 @@ class Dashboard(BaseModel):
     recent_restocks: list[Movement]
     recent_purchases: list[Purchase]
     alerts: list[StockAlert]
+    # The dealer's units, and the one the trend counts.
+    units: list[str]
+    unit: str | None = None
     trend: list[TrendPoint]
     sync_failures: int
 
@@ -490,7 +705,7 @@ ReportName = Literal[
 
 
 class ReportPeriod(BaseModel):
-    """The inclusive UTC days a report covers, and when it was computed (its stock figures are as of that moment)."""
+    """The Pakistan days a report covers, both ends included, and when it was computed (its stock is as of then)."""
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -516,7 +731,7 @@ class StockSummaryRow(BaseModel):
 # The stock summary report.
 class StockSummaryReport(ReportPeriod):
     rows: list[StockSummaryRow]
-    total_quantity: float
+    totals: list[UnitQuantity]
 
 
 # One product's row of the valuation report.
@@ -554,6 +769,8 @@ class SourceTotal(BaseModel):
 
 # The movements-by-source report.
 class MovementsBySourceReport(ReportPeriod):
+    units: list[str]
+    unit: str | None = None
     rows: list[SourceTotal]
 
 
@@ -577,7 +794,7 @@ class SupplierPurchaseRow(BaseModel):
     supplier_id: str | None = None
     supplier_name: str
     purchases: int
-    quantity: float
+    quantities: list[UnitQuantity]
     cost: float
     # Lines received without a unit cost, so left out of `cost`.
     lines_without_cost: int
@@ -587,7 +804,7 @@ class SupplierPurchaseRow(BaseModel):
 class SupplierPurchasesReport(ReportPeriod):
     rows: list[SupplierPurchaseRow]
     total_purchases: int
-    total_quantity: float
+    totals: list[UnitQuantity]
     total_cost: float
 
 
@@ -610,6 +827,9 @@ class SalesProduct(BaseModel):
 
 class SalesSplitReport(ReportPeriod):
     """Marketplace orders (ZARAILINK_ORDER) against local sales (LOCAL_SALE), net of any returned units."""
+
+    units: list[str]
+    unit: str | None = None
 
     by_day: list[SalesDay]
     by_product: list[SalesProduct]
@@ -636,6 +856,8 @@ class BestSellerRow(BaseModel):
 
 # The analytics report: trend, fast and slow movers, best sellers.
 class AnalyticsReport(ReportPeriod):
+    units: list[str]
+    unit: str | None = None
     trend: list[TrendPoint]
     fast_movers: list[MoverRow]
     slow_movers: list[MoverRow]
@@ -661,7 +883,9 @@ class ExportInput(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     report: ReportName
-    # Inclusive UTC days, last 30 days by default; reconciliation covers the whole ledger and ignores them.
+    location_id: UUID | None = None
+    unit: str | None = Field(default=None, max_length=40)
+    # Inclusive Pakistan days, last 30 days by default; reconciliation covers the whole ledger and ignores them.
     from_: Day | None = Field(default=None, alias="from")
     to: Day | None = None
 

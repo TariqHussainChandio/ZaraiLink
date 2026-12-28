@@ -1,4 +1,5 @@
 import React from 'react';
+import { Keyboard } from 'react-native';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { PaymentOtpScreen } from './PaymentOtpScreen';
@@ -45,6 +46,7 @@ describe('PaymentOtpScreen', () => {
   it('confirms with the code and shows the receipt when the payment went through', async () => {
     mockConfirm.mockResolvedValue({ id: 'payment-1', status: 'successful' });
     const props = makeProps();
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await renderWithQuery(<PaymentOtpScreen {...props} />);
 
     await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
@@ -57,6 +59,7 @@ describe('PaymentOtpScreen', () => {
         { paymentId: 'payment-1' },
       ),
     );
+    expect(dismiss).toHaveBeenCalled();
   });
 
   it('goes to the waiting screen when the gateway has not answered', async () => {
@@ -92,6 +95,12 @@ describe('PaymentOtpScreen', () => {
       ),
     ).toBeTruthy();
     expect(props.navigation.replace).not.toHaveBeenCalled();
+    // The rejected code cannot be sent a second time, which would use up another of the five tries.
+    expect(
+      screen.getByRole('button', { name: 'Confirm payment' }).props
+        .accessibilityState.disabled,
+    ).toBe(true);
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('shows a Banner for any other failure', async () => {
@@ -102,5 +111,17 @@ describe('PaymentOtpScreen', () => {
     expect(
       await screen.findByText("Couldn't confirm the payment"),
     ).toBeTruthy();
+  });
+
+  it('offers a new code when this one has expired', async () => {
+    mockConfirm.mockRejectedValue(
+      new ApiError({ status: 409, code: 'code_expired', kind: 'conflict', message: 'expired' }),
+    );
+    const props = makeProps();
+    await renderWithQuery(<PaymentOtpScreen {...props} />);
+
+    await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Send a new code' }));
+    expect(props.navigation.replace).toHaveBeenCalledWith(ORDERS_ROUTES.PaymentGateway, { paymentId: 'payment-1' });
   });
 });

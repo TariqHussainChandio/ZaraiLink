@@ -26,16 +26,24 @@ const useSelectedLocationStore = create<SelectedLocationState>()(
   ),
 );
 
+/** The stored choice that means every place at once. */
+export const ALL_LOCATIONS = 'all';
+
 export interface SelectedLocation {
-  /** The chosen location, or the default one when nothing (or a location since removed) was chosen. */
+  /** The one place chosen; null when every place is shown (and while there is none). */
   location: InventoryLocation | null;
+  /** The id the figures are narrowed to; undefined for every place. */
+  scopeId: string | undefined;
+  /** Where a new entry starts: the chosen place, else the default one. */
+  workLocation: InventoryLocation | null;
   /** Active locations, the choices of the switcher and the operation forms. */
   locations: InventoryLocation[];
   isPending: boolean;
   select: (locationId: string) => void;
 }
 
-/** The location the shell's switcher has chosen: the Stock tab shows it and new operations start from it. */
+/** What the shell's switcher has chosen. Every figure follows it (D30): one place, or all of them, which is also what a
+ * dealer with several places sees until they choose one. A single place needs no choosing. */
 export function useSelectedLocation(): SelectedLocation {
   const dealerId = useAuthStore(state => state.user?.id) ?? '';
   const storedId = useSelectedLocationStore(state => state.byDealer[dealerId]);
@@ -44,8 +52,16 @@ export function useSelectedLocation(): SelectedLocation {
 
   return useMemo(() => {
     const locations = (data ?? []).filter(location => location.is_active);
-    const location =
-      locations.find(item => item.id === storedId) ?? locations.find(item => item.is_default) ?? locations[0] ?? null;
-    return { location, locations, isPending, select: (locationId: string) => select(dealerId, locationId) };
+    const fallback = locations.find(item => item.is_default) ?? locations[0] ?? null;
+    const chosen = locations.find(item => item.id === storedId) ?? null;
+    const location = locations.length > 1 ? chosen : fallback;
+    return {
+      location,
+      scopeId: locations.length > 1 ? location?.id : undefined,
+      workLocation: location ?? fallback,
+      locations,
+      isPending,
+      select: (locationId: string) => select(dealerId, locationId),
+    };
   }, [data, storedId, isPending, select, dealerId]);
 }

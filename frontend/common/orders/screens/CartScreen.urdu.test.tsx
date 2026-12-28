@@ -14,6 +14,11 @@ jest.mock('../../marketplace/services/listingsService', () => ({
   fetchListingById: jest.fn(),
 }));
 
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useFocusEffect: jest.fn(),
+}));
+
 const item: CartItem = {
   listingId: 'listing-1',
   sellerId: 'seller-1',
@@ -58,16 +63,16 @@ describe('CartScreen in Urdu (D21)', () => {
     await renderWithQuery(<CartScreen navigation={navigation} route={{} as never} />);
 
     expect(await screen.findByText('Chaudhry Seeds · Sargodha')).toBeTruthy();
-    expect(screen.getByText('Rs 1,500 فی kg')).toBeTruthy();
+    expect(screen.getByText('\u200FRs 1,500 فی kg')).toBeTruthy();
     expect(screen.getByText('مصنوعات')).toBeTruthy();
-    expect(screen.getByText('ڈیلیوری ہر فروخت کنندہ سے طے ہوتی ہے۔ اس کے چارجز آپ چیک آؤٹ پر لکھیں گے۔')).toBeTruthy();
+    expect(screen.getByText('ہر فروخت کنندہ اپنا ڈیلیوری چارج خود مقرر کرتا ہے۔ یہ چیک آؤٹ پر نظر آئے گا۔')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'چیک آؤٹ کے لیے سائن اِن کریں' })).toBeTruthy();
   });
 
   it('says the next step of an order in Urdu, with the names as data', () => {
     const t = i18n.getFixedT('ur', 'orders') as OrdersText;
     expect(orderNextStep(t, 'pending', 'buyer', { buyer: 'Ali Khan', seller: 'Green Farms' }, false)).toBe(
-      'Green Farms کی طرف سے آپ کے آرڈر کی تصدیق کا انتظار ہے۔',
+      '\u200FGreen Farms کی طرف سے آپ کے آرڈر کی تصدیق کا انتظار ہے۔',
     );
   });
 });

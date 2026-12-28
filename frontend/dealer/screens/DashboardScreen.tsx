@@ -7,14 +7,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useDealerAnalytics } from '../../common/analytics';
 import { useDealerApplication } from '../../common/auth';
 import { Banner, Button, ListGroup, ListRow, ListRowIcon, ScreenScaffold } from '../../common/components';
+import { BarChart } from '../../common/components/dashboards/BarChart';
 import { StatTile } from '../../common/components/dashboards/StatTile';
 import { APP_TABS, HOME_ROUTES, MARKETPLACE_ROUTES, ORDERS_ROUTES } from '../../common/constants/routes';
-import { useOrders } from '../../common/orders';
+import { OrderCard, useOrders } from '../../common/orders';
 import { navigateInTab } from '../../navigation/navigateInTab';
 import type { HomeStackParamList } from '../../navigation/stacks/HomeNavigator';
 import { useAppTabNavigation } from '../../navigation/stacks/useAppTabNavigation';
 import { useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
+import { formatMonth } from '../../utils/dates';
 import { formatRs } from '../../utils/money';
 import { useNameTitle } from '../../hooks/useNameTitle';
 import { useDealerText } from '../i18n/translations';
@@ -22,9 +24,13 @@ import { useDealerText } from '../i18n/translations';
 // A count as the dealer reads it, Western digits with separators ("1,250"), in English and in Urdu (D21).
 const count = (n: number) => n.toLocaleString('en-PK');
 
+// The sales that are waiting for the seller to do something.
+const WAITING_FOR_SELLER = new Set(['pending', 'confirmed', 'processing', 'ready', 'delivery_failed', 'disputed']);
+const SHOWN_ORDERS = 3;
+
 /**
- * The dealer's home is their marketplace shop (D20), and only that: the shop's figures and best sellers, and the way to
- * sell. Alerts, from the shop and from the inventory system, are read in Notifications (the bell counts both); the
+ * The dealer's home is their marketplace shop (D20), and only that: the orders waiting on them first (U6), then the
+ * shop's figures, sales trend and best sellers, and the way to sell. Alerts, from the shop and from the inventory system, are read in Notifications (the bell counts both); the
  * inventory system, where every stock operation happens, opens from the app bar (SRDS §15–§17). A figure that could not
  * be loaded shows "—" with a Banner, never 0 (AD-11).
  */
@@ -76,6 +82,8 @@ export function DealerDashboardScreen() {
   const allOrders = () => navigateInTab(tabs, APP_TABS.Orders, ORDERS_ROUTES.OrderHistory);
   const analytics = () => navigation.navigate(HOME_ROUTES.Analytics);
   const bestSellers = figures?.bestSellers.slice(0, 3) ?? [];
+  const toDo = orders?.filter(order => WAITING_FOR_SELLER.has(order.status)) ?? [];
+  const trend = (figures?.salesByMonth ?? []).map(point => ({ label: formatMonth(point.month), value: point.value }));
 
   return (
     <ScreenScaffold onRefresh={refresh} refreshing={sales.isRefetching || stats.isRefetching}>
@@ -103,6 +111,23 @@ export function DealerDashboardScreen() {
         >
           {t('dashboard.addDetailsBody')}
         </Banner>
+      ) : null}
+
+      {toDo.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t('dashboard.needsYou')}
+          </Text>
+          {toDo.slice(0, SHOWN_ORDERS).map(order => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              counterpartyName={order.buyer?.full_name || t('dashboard.aBuyer')}
+              onPress={() => navigateInTab(tabs, APP_TABS.Orders, ORDERS_ROUTES.OrderDetail, { orderId: order.id })}
+            />
+          ))}
+          {toDo.length > SHOWN_ORDERS ? <Button label={t('dashboard.seeAllOrders')} variant="quiet" onPress={allOrders} /> : null}
+        </View>
       ) : null}
 
       {/* The shop at a glance: every figure opens what it counts. */}
@@ -138,6 +163,19 @@ export function DealerDashboardScreen() {
           />
         </View>
       </View>
+
+      {trend.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t('dashboard.salesTrend')}
+          </Text>
+          <BarChart
+            data={trend}
+            formatValue={formatRs}
+            accessibilityLabel={`${t('dashboard.salesTrend')}: ${trend.map(point => `${point.label} ${formatRs(point.value)}`).join(', ')}`}
+          />
+        </View>
+      ) : null}
 
       {bestSellers.length > 0 ? (
         <View style={styles.section}>

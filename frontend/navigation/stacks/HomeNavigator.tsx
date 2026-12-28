@@ -49,7 +49,8 @@ export type HomeStackParamList = {
   };
   [HOME_ROUTES.DiseaseResult]: { diseaseCaseId: string; cropMatches?: boolean | null; chosenCropName?: string | null };
   // A listing opened from My listings stays in Home's stack, so Back returns to the list (audit MK-01).
-  [MARKETPLACE_ROUTES.ListingDetail]: { listingId: string };
+  /** `manage` is set by My listings only: the one way in that offers the owner Edit listing. */
+  [MARKETPLACE_ROUTES.ListingDetail]: { listingId: string; manage?: boolean };
   [MARKETPLACE_ROUTES.EditListing]: { listingId: string };
   [MARKETPLACE_ROUTES.SellerProfile]: { sellerId: string; name: string; avatarUrl: string | null; role: ListingWithRelations['seller_role']; city: string | null };
   [HOME_ROUTES.Wishlist]: undefined;
@@ -148,7 +149,7 @@ export function HomeNavigator() {
         component={DiseaseResultScreen}
         options={{ title: t('nav.scanResult') }}
       />
-      <Stack.Screen name={MARKETPLACE_ROUTES.ListingDetail} component={ListingDetailScreen} options={{ title: t('nav.listing') }} />
+      <Stack.Screen name={MARKETPLACE_ROUTES.ListingDetail} component={ListingDetailScreen} options={{ title: t('nav.listing'), animation: 'fade_from_bottom' }} />
       <Stack.Screen name={MARKETPLACE_ROUTES.EditListing} component={EditListingScreen} options={{ title: t('nav.editListing') }} />
       <Stack.Screen name={MARKETPLACE_ROUTES.SellerProfile} component={SellerProfileScreen} options={{ title: t('nav.seller') }} />
       <Stack.Screen name={HOME_ROUTES.Wishlist} component={WishlistScreen} options={{ title: t('nav.wishlist') }} />

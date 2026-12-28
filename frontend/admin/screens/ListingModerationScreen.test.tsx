@@ -77,8 +77,7 @@ describe('ListingModerationScreen', () => {
     mockFetchPage.mockResolvedValue(page([listing()]));
     await renderWithQuery(<ListingModerationScreen />);
     expect(await screen.findByText('Wheat Seeds')).toBeTruthy();
-    expect(screen.getByText('Farmer Sana')).toBeTruthy();
-    expect(screen.getByText('Rs 100/kg')).toBeTruthy();
+    expect(screen.getByText('Farmer Sana · Rs 100/kg')).toBeTruthy();
     // The filter chip and the row's badge use the same word.
     expect(screen.getAllByText('Listed')).toHaveLength(2);
   });

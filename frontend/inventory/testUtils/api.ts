@@ -35,6 +35,9 @@ export function answerReads(api: MockedInventoryApi): void {
   api.fetchAlerts.mockResolvedValue([alert()]);
   api.fetchAlertSettings.mockResolvedValue(alertSettings());
   api.fetchSyncLog.mockResolvedValue([syncEntry()]);
+  api.fetchTransfers.mockResolvedValue([]);
+  api.fetchReservations.mockResolvedValue([]);
+  api.fetchLots.mockResolvedValue([]);
 }
 
 /** The last element with this text: a sheet's button renders after the screen's button of the same name. */

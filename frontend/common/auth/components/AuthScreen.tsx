@@ -1,11 +1,9 @@
 // Card layout shared by the sign-in, sign-up, code and password reset screens.
-import { Wheat } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useInsets } from '../../../hooks/useInsets';
 import { useStatusBarStyle } from '../../../hooks/useStatusBarStyle';
 import { type Theme, useTheme } from '../../../theme';
-import { BackIcon, IconButton, ScreenScaffold } from '../../components';
+import { BackIcon, IconButton, LogoMark, ScreenScaffold } from '../../components';
 import { useAuthText } from '../i18n/translations';
 
 export interface AuthScreenProps {
@@ -27,12 +25,11 @@ export function AuthScreen({ title, subtitle, brand = false, onBack, children, t
   const theme = useTheme();
   const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const insets = useInsets();
-  // The field is light in the light theme, so the status bar's icons are dark here (the app bars are olive, D20).
+  // The field is light in the light theme, so the status bar's icons are dark here (as under the app bars, D29).
   useStatusBarStyle(theme.dark ? 'light-content' : 'dark-content');
 
   return (
-    <ScreenScaffold testID={testID} contentStyle={[styles.page, { paddingTop: insets.top }]}>
+    <ScreenScaffold testID={testID} clearStatusBar contentStyle={styles.page}>
       {onBack ? (
         <View style={styles.back}>
           <IconButton icon={BackIcon} label={t('common.back')} onPress={onBack} />
@@ -41,7 +38,7 @@ export function AuthScreen({ title, subtitle, brand = false, onBack, children, t
       <View style={styles.card}>
         {brand ? (
           <View style={styles.wordmarkRow} accessible accessibilityLabel="ZaraiLink">
-            <Wheat color={theme.colors.accent.brand.mark} size={theme.size.iconLg} strokeWidth={theme.size.iconStroke} />
+            <LogoMark size={theme.size.buttonSm} />
             <Text style={styles.wordmark}>ZaraiLink</Text>
           </View>
         ) : null}

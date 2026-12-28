@@ -1,6 +1,7 @@
 // Zustand store for the marketplace filters (category, search, price, city, crop).
 import { create } from 'zustand';
 import { useAuthStore } from './authStore';
+import type { ListingSort } from '../common/marketplace';
 
 /**
  * The marketplace filters the buyer has set: client state, so it lives in a store. Categories, crops and listings are
@@ -13,6 +14,7 @@ interface MarketplaceFilters {
   maxPrice: number | null;
   city: string | null;
   cropName: string | null;
+  sort: ListingSort;
 }
 
 interface MarketplaceState {
@@ -28,6 +30,7 @@ const defaultFilters: MarketplaceFilters = {
   maxPrice: null,
   city: null,
   cropName: null,
+  sort: 'newest',
 };
 
 // The filters store with setFilters (merge) and resetFilters.

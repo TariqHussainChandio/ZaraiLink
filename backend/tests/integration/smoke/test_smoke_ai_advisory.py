@@ -33,6 +33,7 @@ from pathlib import Path
 import contract
 import httpx
 import pytest
+from checkout_bodies import COLLECT
 from conftest import (
     ANON_KEY,
     BACKEND_DIR,
@@ -426,7 +427,7 @@ def test_with_the_model_down_the_rest_of_the_platform_answers_normally(world, ou
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     order_id = checkout.json()[0]["id"]

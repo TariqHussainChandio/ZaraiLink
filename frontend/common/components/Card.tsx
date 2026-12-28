@@ -12,9 +12,9 @@ export interface CardProps extends ViewProps {
   selected?: boolean;
 }
 
-/** The facts about one thing (a listing, an order, an application) on `surface` with a 1px `line` border. Cards sit on
- * `ground`, never on another card, and cast no shadow: only floating layers take elevation. A pressable card ripples
- * and never scales; its `testID` and `accessibilityLabel` belong to the pressable itself, which is what a screen reader
+/** The facts about one thing (a listing, an order, an application) on `surface`, lifted softly off `ground` (D29); in
+ * the dark theme, where a shadow cannot be seen, a 1px `line` border marks its edge. Cards never sit on another card. A
+ * pressable card ripples; its `testID` and `accessibilityLabel` belong to the pressable itself, which is what a screen reader
  * and a test find. */
 export function Card({ style, children, onPress, pad = 'md', selected = false, ...rest }: CardProps) {
   const theme = useTheme();
@@ -45,13 +45,14 @@ export function Card({ style, children, onPress, pad = 'md', selected = false, .
 }
 
 // Theme-based styles for the card, its padding sizes and the selected state.
-function makeStyles({ colors, borders, components }: Theme, accent: Accent) {
+function makeStyles({ colors, borders, components, shadows, dark }: Theme, accent: Accent) {
   return StyleSheet.create({
     card: {
       backgroundColor: colors.surface,
       borderRadius: components.card.radius,
       borderWidth: borders.hairline,
-      borderColor: colors.line,
+      borderColor: dark ? colors.line : 'transparent',
+      ...shadows.card,
     },
     md: { padding: components.card.padding },
     sm: { padding: components.card.paddingCompact },

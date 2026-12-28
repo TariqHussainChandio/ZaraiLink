@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import time
 
+from checkout_bodies import COLLECT
+from order_moves import move_body, walk
+
 GOOD_WALLET = "0300 1234500"
 GOOD_CARD = {"card_number": "4242 4242 4242 4242", "expiry": "12/39", "cvc": "123"}
 OTP = "123456"
@@ -15,7 +18,7 @@ def _place_order(world, api_client) -> str:
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     return checkout.json()[0]["id"]
@@ -86,7 +89,7 @@ def test_wallet_payment_through_to_a_refund_record(world, api_client):
     # the seller now accepts, and the buyer cancelling the confirmed order records the refund
     accepted = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.farmer.token, json={"to": "confirmed"})
     assert accepted.status_code == 204, accepted.text
-    cancelled = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.buyer.token, json={"to": "cancelled"})
+    cancelled = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.buyer.token, json=move_body("cancelled"))
     assert cancelled.status_code == 204, cancelled.text
     assert api_client("GET", f"/api/v1/payments/{pid}", world.buyer.token).json()["status"] == "refunded"
 
@@ -155,7 +158,7 @@ def test_gateway_that_does_not_answer_settles_when_checked_again(world, api_clie
 def test_rejected_order_cancels_its_open_payment(world, api_client):
     order_id = _place_order(world, api_client)
     payment = _open_payment(world, api_client, order_id, "easypaisa")
-    rejected = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.farmer.token, json={"to": "rejected"})
+    rejected = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.farmer.token, json=move_body("rejected"))
     assert rejected.status_code == 204, rejected.text
     assert api_client("GET", f"/api/v1/payments/{payment['id']}", world.buyer.token).json()["status"] == "cancelled"
 
@@ -168,4 +171,15 @@ def test_cash_on_delivery_does_not_use_the_gateway(world, api_client):
         "POST", f"/api/v1/payments/{payment['id']}/sandbox/start", world.buyer.token, json={"mobile": GOOD_WALLET}
     )
     assert refused.status_code == 409
-    assert api_client("PATCH", f"/api/v1/payments/{payment['id']}/received", world.farmer.token).status_code == 200
+    # the cash is received once the goods are with the buyer, not before (D24)
+    received = f"/api/v1/payments/{payment['id']}/received"
+    assert api_client("PATCH", received, world.farmer.token).status_code == 409
+    walk(api_client, order_id, world.farmer.token, world.buyer.token, to="dispatched")
+    handed = api_client(
+        "PATCH",
+        f"/api/v1/orders/{order_id}/status",
+        world.farmer.token,
+        json={"to": "delivered", "cash_collected": False},
+    )
+    assert handed.status_code == 204, handed.text
+    assert api_client("PATCH", received, world.farmer.token).status_code == 200

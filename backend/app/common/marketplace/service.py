@@ -1,5 +1,7 @@
 """Marketplace service: listing and category rules on top of the repository."""
 
+import asyncio
+
 from fastapi import HTTPException
 from postgrest.exceptions import APIError
 
@@ -51,36 +53,124 @@ def _location(country: str | None, province: str | None, city: str | None) -> di
 
 # Lists listings for browsing with the given filters.
 async def fetch_listings(
-    category_id: str | None = None,
-    search: str | None = None,
-    min_price: float | None = None,
-    max_price: float | None = None,
-    seller_role: str | None = None,
-    city: str | None = None,
-    crop_name: str | None = None,
+    filters: repo.ListingFilters,
+    sort: str = "newest",
     page: int = 0,
-    owner_id: str | None = None,
     user: AuthenticatedUser | None = None,
 ) -> list[dict]:
     # A seller's own list (My Listings) includes what is hidden or sold, so they can restock or reopen it; everyone
     # else, the seller browsing included, sees what is for sale.
-    own = user is not None and owner_id == user.id
-    listings = await _with_availability(
-        await repo.fetch_listings(
-            category_id,
-            search,
-            min_price,
-            max_price,
-            seller_role,
-            city,
-            crop_name,
-            page,
-            owner_id,
-            access_token=user.access_token if own and user else None,
-        ),
-        user.access_token if own and user else None,
-    )
+    token = user.access_token if user is not None and filters.owner_id == user.id else None
+    listings = await _with_availability(await repo.fetch_listings(filters, sort, page, token), token)
     return _for_viewer(listings, user)
+
+
+# How many listings the market would show for these filters.
+async def count_listings(filters: repo.ListingFilters) -> int:
+    return await repo.count_listings(filters)
+
+
+RELATED_LIMIT = 8
+HOME_ROW = 10
+
+
+async def fetch_related(listing_id: str, user: AuthenticatedUser | None = None) -> dict[str, list[dict]]:
+    """More from the same seller, and others in the same category from other sellers: plain queries, no recommender."""
+    listing = await fetch_listing_by_id(listing_id, user)
+    same_seller = await repo.fetch_listings_sharing("owner_id", listing["owner_id"], listing_id, RELATED_LIMIT)
+    similar: list[dict] = []
+    if listing.get("category_id"):
+        # Twice the number shown, so this seller's own can be left out and the row still fills.
+        rows = await repo.fetch_listings_sharing("category_id", listing["category_id"], listing_id, RELATED_LIMIT * 2)
+        similar = [row for row in rows if row["owner_id"] != listing["owner_id"]][:RELATED_LIMIT]
+    await _with_availability(same_seller + similar)
+    return {"same_seller": _for_viewer(same_seller, user), "similar": _for_viewer(similar, user)}
+
+
+async def _nothing() -> list[dict]:
+    return []
+
+
+async def fetch_home_rows(city: str | None, user: AuthenticatedUser | None = None) -> dict[str, list[dict]]:
+    """The home screen's rows, by plain queries: the newest, the most viewed over 30 days, and the newest in the given
+    city."""
+    newest, popular_ids, nearby = await asyncio.gather(
+        repo.fetch_listings(repo.ListingFilters(), "newest", limit=HOME_ROW),
+        repo.fetch_popular_ids(HOME_ROW),
+        repo.fetch_listings(repo.ListingFilters(city=city), "newest", limit=HOME_ROW) if city else _nothing(),
+    )
+    # The database gives the order; the listings come back in any.
+    rank = {listing_id: position for position, listing_id in enumerate(popular_ids)}
+    popular = sorted(await repo.fetch_listings_by_ids(popular_ids), key=lambda row: rank[row["id"]])
+    await _with_availability(newest + popular + nearby)
+    return {
+        "newest": _for_viewer(newest, user),
+        "popular": _for_viewer(popular, user),
+        "nearby": _for_viewer(nearby, user),
+    }
+
+
+# The home banners, each title in the request's language (D21).
+async def fetch_banners(language: Language = "en") -> list[dict]:
+    return [{**row, "title": pick(row["title"], row.get("title_ur"), language)} for row in await repo.fetch_banners()]
+
+
+# Every banner as stored, for the admin's screen.
+async def fetch_banners_for_admin(user: AuthenticatedUser) -> list[dict]:
+    return await repo.fetch_banners_for_admin(user.access_token)
+
+
+# Creates a banner (admin); the database writes the audit row (BR-15).
+async def create_banner(user: AuthenticatedUser, fields: dict) -> dict:
+    return await repo.create_banner(user.access_token, fields)
+
+
+# Updates a banner (admin).
+async def update_banner(user: AuthenticatedUser, banner_id: str, fields: dict) -> dict:
+    return await repo.update_banner(user.access_token, banner_id, fields)
+
+
+# Deletes a banner (admin).
+async def delete_banner(user: AuthenticatedUser, banner_id: str) -> None:
+    await repo.delete_banner(user.access_token, banner_id)
+
+
+# A seller's public facts, or 404 for someone who does not sell.
+async def fetch_seller_summary(seller_id: str) -> dict:
+    summary = await repo.fetch_seller_summary(seller_id)
+    if summary is None:
+        raise HTTPException(status_code=404, detail="Seller not found")
+    return summary
+
+
+# The buyer's saved listings.
+async def fetch_wishlist(user: AuthenticatedUser) -> list[dict]:
+    return _for_viewer(await _with_availability(await repo.fetch_wishlist(user.access_token)), user)
+
+
+# Saves listings; the database lets only a buyer keep a wishlist (D20).
+async def _save(user: AuthenticatedUser, listing_ids: list[str]) -> None:
+    if not listing_ids:
+        return
+    try:
+        await repo.add_to_wishlist(user.access_token, user.id, listing_ids)
+    except APIError as exc:
+        if exc.code == "42501":
+            raise AppHTTPException(403, "This listing cannot be saved", "forbidden") from exc
+        raise
+
+
+async def add_to_wishlist(user: AuthenticatedUser, listing_id: str) -> None:
+    await _save(user, [listing_id])
+
+
+async def merge_wishlist(user: AuthenticatedUser, listing_ids: list[str]) -> None:
+    """A phone's saved list joins the account once. A listing no longer for sale is left out, not an error."""
+    await _save(user, await repo.fetch_active_ids(listing_ids))
+
+
+async def remove_from_wishlist(user: AuthenticatedUser, listing_id: str) -> None:
+    await repo.remove_from_wishlist(user.access_token, user.id, listing_id)
 
 
 # Returns one listing, or 404 when it is not visible to this viewer.
@@ -178,6 +268,8 @@ async def create_listing(user: AuthenticatedUser, input) -> dict:
         "crop_compatibility": input.crop_compatibility,
         "location": _location(input.country, input.province, input.city),
         "inventory_product_id": input.inventory_product_id,
+        "specifications": [spec.model_dump() for spec in input.specifications],
+        "delivery_days": input.delivery_days,
     }
     try:
         return await repo.create_listing(user.access_token, user.id, fields)
@@ -190,6 +282,8 @@ async def create_listing(user: AuthenticatedUser, input) -> dict:
 # Updates only the listing fields the seller sent.
 async def update_listing(user: AuthenticatedUser, listing_id: str, input) -> dict:
     provided = input.model_dump(exclude_unset=True)
+    if provided.get("specifications", []) is None:
+        del provided["specifications"]  # the column is not nullable; an empty list clears it
     location_touched = any(k in provided for k in ("country", "province", "city"))
     fields = {k: v for k, v in provided.items() if k not in ("country", "province", "city")}
     if location_touched:

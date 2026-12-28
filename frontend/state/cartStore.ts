@@ -20,6 +20,9 @@ interface CartState {
    * needed only to check out). The cart is kept on the device, so without it the next account to sign in on the same
    * phone saw (and could order) the previous one's lines (B3 verification, cart leak). */
   ownerId: string | null;
+  /** The lines were picked before this account had a server cart (as a guest, or by an older app) and still have to be
+   * merged into it (D28). */
+  unmerged: boolean;
   addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
   removeItem: (listingId: string) => void;
   updateQuantity: (listingId: string, quantity: number) => void;
@@ -36,6 +39,7 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       ownerId: null,
+      unmerged: false,
 
       // Adds a listing to the cart, or raises its quantity if it is already there.
       addItem: (item, quantity = 1) => {
@@ -70,13 +74,16 @@ export const useCartStore = create<CartState>()(
       name: 'zarailink-cart',
       storage: createJSONStorage(() => AsyncStorage),
       // Version 1 (D18) gives a guest's cart the owner `null`. A version-0 cart saved without an owner predates owners
-      // altogether, so it may be anyone's lines: it is dropped rather than adopted as a guest's.
-      version: 1,
+      // altogether, so it may be anyone's lines: it is dropped rather than adopted as a guest's. Version 2 (D28): an
+      // owned cart from before the server cart is merged into it rather than replaced by it.
+      version: 2,
       // Upgrades a cart saved by an older app version; an ownerless old cart is dropped.
       migrate: (persisted, version) => {
         const saved = persisted as Partial<Pick<CartState, 'items' | 'ownerId'>> | null;
-        if (version === 0 && !saved?.ownerId) return { items: [], ownerId: null };
-        return { items: saved?.items ?? [], ownerId: saved?.ownerId ?? null };
+        if (version === 0 && !saved?.ownerId) return { items: [], ownerId: null, unmerged: false };
+        const items = saved?.items ?? [];
+        const ownerId = saved?.ownerId ?? null;
+        return { items, ownerId, unmerged: ownerId !== null && items.length > 0 };
       },
       // The saved cart can come back from disk after the session is already known (a cold start); it is checked
       // against that session once it lands. Also called when the read failed, so the cart is never left unclaimed.
@@ -101,10 +108,10 @@ function claimCart(): void {
   const ownerId = useCartStore.getState().ownerId;
   if (ownerId === userId) return;
   if (ownerId === null) {
-    useCartStore.setState({ ownerId: userId });
+    useCartStore.setState({ ownerId: userId, unmerged: userId !== null && useCartStore.getState().items.length > 0 });
     return;
   }
-  useCartStore.setState({ items: [], ownerId: userId });
+  useCartStore.setState({ items: [], ownerId: userId, unmerged: false });
 }
 
 /** Keeps the cart with its owner across sign-out, expiry and account switches; call once on app mount. */

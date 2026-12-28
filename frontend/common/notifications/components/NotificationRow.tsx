@@ -69,6 +69,9 @@ const STATUS_SENTENCES: Record<string, { key: string; kind: StatusKind }> = {
   account_status_changed: { key: 'row.applicationStatus', kind: 'application' },
 };
 
+// Steps of a return or refund, sent as an order notification; they are not order statuses.
+const ORDER_EVENTS = new Set(['return_requested', 'return_approved', 'return_rejected', 'refund_sent', 'refund_confirmed']);
+
 /** What the notification says, naming the change ("Low stock: 5 left", "Order status updated: Confirmed"). Each is one
  * sentence with placeholders in the i18n files, so the word order is the language's own (D21). */
 function describe(notification: Notification, t: NotificationsText): string {
@@ -79,6 +82,9 @@ function describe(notification: Notification, t: NotificationsText): string {
     return t('row.newMessageFrom', { name: payload.sender_name });
   }
   const sentence = Object.prototype.hasOwnProperty.call(STATUS_SENTENCES, notification.type) ? STATUS_SENTENCES[notification.type] : undefined;
+  if (notification.type === 'order_status_changed' && ORDER_EVENTS.has(String(payload.status))) {
+    return t(`row.orderEvent.${String(payload.status)}`);
+  }
   if (sentence && payload.status) {
     return t(sentence.key, { status: statusMeta(sentence.kind, String(payload.status)).label });
   }

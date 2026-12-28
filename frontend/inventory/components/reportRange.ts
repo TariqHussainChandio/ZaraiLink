@@ -15,10 +15,10 @@ function isoDay(epochMs: number): string {
 }
 
 /**
- * The inclusive days of a preset. The API counts whole UTC days (backend/app/inventory/reports.py, report_period), so
- * "today" here is the UTC date too: between midnight and 05:00 in Pakistan the local date is a day ahead of the
- * server's, and a local "today" would ask for a day that has not started on the server. `Date.UTC` rolls a month of
- * -1 or a day of 0 back into the previous month or year, which gives last month's first and last days.
+ * The inclusive days of a preset. The API counts Pakistan days (backend/app/inventory/days.py), so callers pass noon
+ * UTC of today's Pakistan date (hooks/pakistanDay.ts) and the arithmetic below, all in UTC, never shifts with the
+ * phone's time zone. `Date.UTC` rolls a month of -1 or a day of 0 back into the previous month or year, which gives
+ * last month's first and last days.
  */
 export function rangeFor(preset: RangePreset, now: Date = new Date()): ReportRange {
   const year = now.getUTCFullYear();

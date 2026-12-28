@@ -3,6 +3,7 @@ from unittest.mock import patch
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from postgrest.exceptions import APIError
 
 from app.auth.dependencies import AuthenticatedUser
 from app.common.payments import service
@@ -58,30 +59,17 @@ async def test_mark_received_rejects_non_seller():
 
 
 @pytest.mark.asyncio
-async def test_mark_failed_auto_transitions_pending_order_to_payment_failed():
+async def test_cash_recorded_before_delivery_is_a_clear_refusal():
     payment = {"id": "p-1", "order_id": "order-1", "method": "cod", "status": "pending"}
+    refusal = APIError({"message": "Cash on delivery is recorded once delivered", "code": "23514"})
     with (
         patch("app.common.payments.service.repo.fetch_payment_by_id", return_value=payment),
         patch("app.common.payments.service.repo.get_order_for_payment", return_value=ORDER),
-        patch("app.common.payments.service.repo.update_payment_status", return_value={"id": "p-1"}),
-        patch("app.common.payments.service.orders_service.update_order_status") as mock_transition,
+        patch("app.common.payments.service.repo.update_payment_status", side_effect=refusal),
+        pytest.raises(HTTPException) as exc_info,
     ):
-        await service.mark_payment_failed(SELLER, "p-1", "buyer refused COD")
-    mock_transition.assert_called_once_with(SELLER, "order-1", "payment_failed")
-
-
-@pytest.mark.asyncio
-async def test_mark_failed_does_not_auto_transition_an_order_already_processing():
-    processing_order = {**ORDER, "status": "processing"}
-    payment = {"id": "p-1", "order_id": "order-1", "method": "cod", "status": "pending"}
-    with (
-        patch("app.common.payments.service.repo.fetch_payment_by_id", return_value=payment),
-        patch("app.common.payments.service.repo.get_order_for_payment", return_value=processing_order),
-        patch("app.common.payments.service.repo.update_payment_status", return_value={"id": "p-1"}),
-        patch("app.common.payments.service.orders_service.update_order_status") as mock_transition,
-    ):
-        await service.mark_payment_failed(SELLER, "p-1", None)
-    mock_transition.assert_not_called()
+        await service.mark_payment_received(SELLER, "p-1")
+    assert exc_info.value.status_code == 409
 
 
 def test_initiate_payment_without_authorization_header_is_rejected():
@@ -93,17 +81,15 @@ ADMIN = AuthenticatedUser(id="admin-1", email="a@x.com", role="admin", access_to
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("action", ["mark_payment_received", "mark_payment_failed"])
-async def test_an_admin_cannot_decide_a_payment_and_nothing_is_written(action):
+async def test_an_admin_cannot_decide_a_payment_and_nothing_is_written():
     payment = {"id": "p-1", "order_id": "order-1", "method": "cod", "status": "pending"}
-    args = ("p-1",) if action == "mark_payment_received" else ("p-1", None)
     with (
         patch("app.common.payments.service.repo.fetch_payment_by_id", return_value=payment),
         patch("app.common.payments.service.repo.get_order_for_payment", return_value=ORDER),
         patch("app.common.payments.service.repo.update_payment_status") as mock_update,
         pytest.raises(HTTPException) as exc_info,
     ):
-        await getattr(service, action)(ADMIN, *args)
+        await service.mark_payment_received(ADMIN, "p-1")
     assert exc_info.value.status_code == 403
     mock_update.assert_not_called()
 
@@ -124,18 +110,16 @@ async def test_a_payment_that_is_already_decided_cannot_be_decided_again(status)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("action", ["mark_payment_received", "mark_payment_failed"])
 @pytest.mark.parametrize("order_status", ["cancelled", "rejected", "expired"])
-async def test_a_payment_on_a_dead_order_cannot_be_decided(action, order_status):
+async def test_a_payment_on_a_dead_order_cannot_be_decided(order_status):
     payment = {"id": "p-1", "order_id": "order-1", "method": "cod", "status": "pending"}
-    args = ("p-1", None) if action == "mark_payment_failed" else ("p-1",)
     with (
         patch("app.common.payments.service.repo.fetch_payment_by_id", return_value=payment),
         patch("app.common.payments.service.repo.get_order_for_payment", return_value={**ORDER, "status": order_status}),
         patch("app.common.payments.service.repo.update_payment_status") as mock_update,
         pytest.raises(HTTPException) as exc_info,
     ):
-        await getattr(service, action)(SELLER, *args)
+        await service.mark_payment_received(SELLER, "p-1")
     assert exc_info.value.status_code == 409
     mock_update.assert_not_called()
 

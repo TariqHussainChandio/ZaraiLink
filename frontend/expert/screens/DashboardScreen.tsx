@@ -3,7 +3,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Banner, ConfirmSheet, QueryState, ScreenScaffold, useSnackbar } from '../../common/components';
-import { ConsultationCard, sortRequests, useConsultations, useDecideConsultation } from '../../common/consultations';
+import { ConsultationCard, sortRequests, useConsultationAttachmentUrls, useConsultations, useDecideConsultation } from '../../common/consultations';
 import type { ConsultationWithRelations } from '../types/expert';
 import { QuickActions } from '../../common/components/dashboards/QuickActions';
 import { StatTile } from '../../common/components/dashboards/StatTile';
@@ -57,6 +57,9 @@ export function ExpertDashboardScreen() {
     () => sortRequests((consultations ?? []).filter(c => c.status === 'requested')),
     [consultations],
   );
+  // The first photo of each request, signed so the queue shows the leaf (U7).
+  const firstPhotos = useMemo(() => requests.flatMap(request => request.images.slice(0, 1)), [requests]);
+  const { data: photoUrls = {} } = useConsultationAttachmentUrls(firstPhotos);
   const active = (consultations ?? []).filter(c => c.status === 'accepted' || c.status === 'in_progress').length;
   const resolved = (consultations ?? []).filter(c => c.status === 'resolved' || c.status === 'closed').length;
 
@@ -78,7 +81,7 @@ export function ExpertDashboardScreen() {
         onPress: () => openCase(request.id),
       });
     } catch (error) {
-      snackbar.show(t('dashboard.acceptFailed', { reason: errorMessage(error) }));
+      snackbar.show(t('dashboard.acceptFailed', { reason: errorMessage(error) }), undefined, 'error');
     } finally {
       setAccepting(null);
     }
@@ -158,6 +161,7 @@ export function ExpertDashboardScreen() {
             <ConsultationCard
               key={request.id}
               consultation={request}
+              photoUrl={photoUrls[request.images[0] ?? '']}
               counterpartyName={request.user?.full_name || t('dashboard.unknown')}
               onPress={() => openCase(request.id)}
               actions={{

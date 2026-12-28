@@ -107,11 +107,11 @@ describe('IconButton', () => {
     expect(badge.minHeight).toBe(lightTheme.size.countBadge);
   });
 
-  // D20: every app bar is the brand olive, its title and icons in onAppBar.
-  it('is olive, with its title and icons in onAppBar', async () => {
+  // D29: the bar sits on the page, its title and icons in onAppBar.
+  it('sits on the page, with its title and icons in onAppBar', async () => {
     await renderInsets(<TopAppBar title="Market" onBack={() => undefined} />);
     expect(StyleSheet.flatten(screen.getByText('Market').props.style).color).toBe(lightTheme.colors.onAppBar);
-    expect(lightTheme.colors.appBar).toBe(lightTheme.colors.accent.brand.fill);
+    expect(lightTheme.colors.appBar).toBe(lightTheme.colors.ground);
   });
 
   it('draws what a shell puts under the bar, such as the admin Menu bar', async () => {

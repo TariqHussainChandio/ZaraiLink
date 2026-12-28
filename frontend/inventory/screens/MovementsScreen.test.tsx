@@ -40,8 +40,9 @@ describe('MovementsScreen and MovementHistory (SRDS §22, §25)', () => {
     expect(await screen.findByText('−3')).toBeTruthy();
     expect(screen.getByText('Now 17')).toBeTruthy();
     expect(screen.getAllByText(/^Main shop · .* · Walk-in$/)).toHaveLength(1);
-    // The source badge names it in the SRDS words.
-    expect(screen.getAllByText('Local sale').length).toBeGreaterThan(0);
+    // Each line says what happened, to which goods (D30).
+    expect(screen.getByText('Sold: Urea 50kg')).toBeTruthy();
+    expect(screen.getByText('Online order: Urea 50kg')).toBeTruthy();
   });
 
   it('starts at the last 30 days for every product and source', async () => {
@@ -53,7 +54,8 @@ describe('MovementsScreen and MovementHistory (SRDS §22, §25)', () => {
 
   it('filters by source (several at once), product and period, each on the server', async () => {
     await renderMovements();
-    await screen.findByText('Urea 50kg');
+    await screen.findByText('Came: Urea 50kg');
+    await fireEvent.press(screen.getByRole('button', { name: 'Filter' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Damage' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Expiry' }));
     await waitFor(() => expect(lastFilters()?.sources).toEqual(['DAMAGE', 'EXPIRY']));
@@ -70,8 +72,21 @@ describe('MovementsScreen and MovementHistory (SRDS §22, §25)', () => {
     await waitFor(() => expect(lastFilters()?.sources).toEqual(['EXPIRY']));
   });
 
-  it('counts the period back from the new UTC day once midnight passes (B5 verification)', async () => {
-    jest.useFakeTimers({ now: new Date('2026-10-18T23:59:55Z'), advanceTimers: true });
+  it('undoes a recent hand entry after asking, and offers no undo for a marketplace order (D30)', async () => {
+    api.fetchMovements.mockResolvedValue([
+      movement({ id: 'm1', source: 'LOCAL_SALE', direction: 'out', quantity: 3, created_at: new Date().toISOString() }),
+      movement({ id: 'm2', source: 'ZARAILINK_ORDER', direction: 'out', created_at: new Date().toISOString() }),
+    ]);
+    api.postUndo.mockResolvedValue(movement({ id: 'rev', reversal_of: 'm1' }));
+    await renderMovements();
+    expect(await screen.findAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    await fireEvent.press(await screen.findByText('Yes, undo'));
+    await waitFor(() => expect(api.postUndo).toHaveBeenCalledWith('m1'));
+  });
+
+  it('counts the period back from the new day once Pakistan midnight passes (B5 verification)', async () => {
+    jest.useFakeTimers({ now: new Date('2026-10-18T18:59:55Z'), advanceTimers: true });
     try {
       await renderMovements();
       await waitFor(() => expect(lastFilters()?.from).toBe('2026-09-18'));

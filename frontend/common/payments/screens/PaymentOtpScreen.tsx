@@ -1,6 +1,6 @@
 // Screen for the second step of paying through the payment gateway: the one-time code the gateway sent.
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Keyboard, StyleSheet, Text } from 'react-native';
 import {
   Banner,
   Button,
@@ -33,6 +33,7 @@ export function PaymentOtpScreen({
   const [otp, setOtp] = useState('');
   const [wrong, setWrong] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
 
   // Sends the code and moves on with the gateway's answer.
   const onConfirm = async (code: string) => {
@@ -40,6 +41,8 @@ export function PaymentOtpScreen({
     setFailure(null);
     try {
       const payment = await confirm.mutateAsync({ paymentId, otp: code });
+      // The next screen has no input, and Android otherwise leaves the number pad open over it.
+      Keyboard.dismiss();
       navigation.replace(
         payment.status === 'processing'
           ? ORDERS_ROUTES.PaymentProcessing
@@ -48,6 +51,7 @@ export function PaymentOtpScreen({
       );
     } catch (error) {
       if (isApiError(error) && error.status === 422) setWrong(true);
+      else if (isApiError(error) && error.code === 'code_expired') setExpired(true);
       else setFailure(errorMessage(error));
     }
   };
@@ -59,7 +63,8 @@ export function PaymentOtpScreen({
           <Button
             label={t('otp.confirm')}
             size="lg"
-            disabled={otp.length !== OTP_LENGTH}
+            // A rejected code is not sent again until it is edited: each send uses one of the five tries.
+            disabled={otp.length !== OTP_LENGTH || wrong}
             loading={confirm.isPending}
             onPress={() => onConfirm(otp)}
           />
@@ -70,6 +75,13 @@ export function PaymentOtpScreen({
         <Banner tone="danger" title={t('otp.failed')}>
           {failure}
         </Banner>
+      ) : null}
+      {expired ? (
+        <>
+          <Banner tone="warning" title={t('otp.expired')} />
+          {/* Back to the number or card: entering it again sends a fresh code. */}
+          <Button label={t('otp.newCode')} variant="secondary" onPress={() => navigation.replace(ORDERS_ROUTES.PaymentGateway, { paymentId })} />
+        </>
       ) : null}
       <Card style={styles.card}>
         <Text style={styles.body}>{t('otp.intro', { to: sentTo })}</Text>
@@ -85,6 +97,7 @@ export function PaymentOtpScreen({
           onComplete={onConfirm}
         />
         <Text style={styles.hint}>{t('otp.hint', { code: otpHint })}</Text>
+        <Text style={styles.hint}>{t('otp.limit')}</Text>
       </Card>
     </ScreenScaffold>
   );

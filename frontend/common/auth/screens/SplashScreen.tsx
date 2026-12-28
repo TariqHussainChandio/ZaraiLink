@@ -1,16 +1,18 @@
 // Full-screen brand panel shown while the saved session loads.
 import React, { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useStatusBarStyle } from '../../../hooks/useStatusBarStyle';
 import { useTheme, type Theme } from '../../../theme';
 import { BrandPanel } from '../components/BrandPanel';
 import { useAuthText } from '../i18n/translations';
 
-/** The board panel, full screen, while the session is restored. The spinner is chalk-coloured: the accent mark would be
- * the farmer green on the blackboard green. */
+/** The board panel, full screen, while the session is restored. The spinner is chalk-coloured: an accent colour would be
+ * lost on the olive. */
 export function SplashScreen() {
   const theme = useTheme();
   const t = useAuthText();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  useStatusBarStyle('light-content');
 
   return (
     <View style={styles.screen}>

@@ -15,6 +15,7 @@ import {
   TextField,
   useToast,
 } from '../../common/components';
+import { AfterSaleSection, DeliveryCard } from '../../common/orders';
 import { statusMeta } from '../../common/constants/status';
 import type { ADMIN_HOME_ROUTES } from '../../common/constants/routes';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
@@ -38,14 +39,14 @@ const WHEN = new Intl.DateTimeFormat('en-PK', {
 });
 
 // The database lets an admin cancel only an order that has not left the seller (guard_orders_update; SRDS §14).
-const CANCELLABLE = ['pending', 'confirmed', 'processing', 'ready'];
+const CANCELLABLE = ['awaiting_payment', 'pending', 'confirmed', 'processing', 'ready'];
 const MAX_REASON = 500;
 
-// From a dispute the status graph allows exactly these two outcomes (guard_orders_update). BR-11: the platform holds no
+// From a dispute the status graph allows exactly these three outcomes (guard_orders_update). BR-11: the platform holds no
 // money, so "refunded" records the decision; the seller pays any refund to the buyer off the platform. Each outcome's
 // label, explanation and done message are keys under orderDetail.outcome.<value>; the refund's label is worded like the
 // order's status afterwards ("Settled for buyer", frontend/common/constants/status.ts).
-const DISPUTE_OUTCOMES: DisputeOutcome[] = ['refunded', 'completed'];
+const DISPUTE_OUTCOMES: DisputeOutcome[] = ['refunded', 'returned', 'completed'];
 
 type Status = OrderStatusHistoryEntry['to_status'];
 
@@ -165,6 +166,11 @@ export function AdminOrderDetailScreen({
           {order.admin_action_reason}
         </Banner>
       ) : null}
+      {order.status_reason ? (
+        <Banner tone="info" title={t('orderDetail.participantReason')}>
+          {order.status_reason}
+        </Banner>
+      ) : null}
       {failure ? <Banner tone="danger">{failure}</Banner> : null}
 
       {payment ? (
@@ -187,8 +193,8 @@ export function AdminOrderDetailScreen({
             <Text style={styles.itemLabel} numberOfLines={1}>
               {t('orderDetail.itemLine', {
                 quantity: item.quantity,
-                unit: unitLabel(item.listing?.unit),
-                title: item.listing?.title ?? t('orderDetail.listingRemoved'),
+                unit: unitLabel(item.unit ?? item.listing?.unit),
+                title: item.title ?? item.listing?.title ?? t('orderDetail.listingRemoved'),
               })}
             </Text>
             <Text style={styles.itemPrice}>
@@ -202,6 +208,11 @@ export function AdminOrderDetailScreen({
           total={order.total}
         />
       </Card>
+
+      <DeliveryCard order={order} />
+
+      {/* Returns and refunds, read only: the two parties take those steps. */}
+      <AfterSaleSection order={order} isBuyer={false} isSeller={false} paidToSeller={null} openedAt={0} />
 
       <Card>
         <Text style={styles.sectionTitle}>{t('orderDetail.buyer')}</Text>

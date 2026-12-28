@@ -7,13 +7,17 @@
   "summary": {
     "none": "ابھی کوئی ریویو نہیں",
     "count_one": "{{average}} ({{count}} ریویو)",
-    "count_other": "{{average}} ({{count}} ریویوز)"
+    "count_other": "{{average}} ({{count}} ریویوز)",
+    "stars": "{{stars}} ستارے: {{count}}",
+    "total_one": "{{count}} تبصرہ",
+    "total_other": "{{count}} تبصرے"
   },
   "card": {
     "aBuyer": "ایک خریدار",
     "hiddenTitle": "ماڈریٹر نے چھپا دیا",
     "hiddenBody": "اب دوسرے یہ ریویو نہیں دیکھ سکتے، اور یہ ریٹنگ میں شمار نہیں ہوتا۔",
-    "hiddenBodyReason": "اب دوسرے یہ ریویو نہیں دیکھ سکتے، اور یہ ریٹنگ میں شمار نہیں ہوتا۔ وجہ: {{reason}}"
+    "hiddenBodyReason": "اب دوسرے یہ ریویو نہیں دیکھ سکتے، اور یہ ریٹنگ میں شمار نہیں ہوتا۔ وجہ: {{reason}}",
+    "photo": "تبصرے کی تصویر {{number}} از {{count}}"
   },
   "write": {
     "submitted": "ریویو جمع ہو گیا",
@@ -23,6 +27,8 @@
     "from": "{{name}} سے",
     "tapToRate": "ریٹنگ کے لیے کسی ستارے پر ٹیپ کریں۔",
     "comment": "تبصرہ",
-    "commentPlaceholder": "آپ کا تجربہ کیسا رہا؟"
+    "commentPlaceholder": "آپ کا تجربہ کیسا رہا؟",
+    "addPhotos": "تصاویر شامل کریں",
+    "removePhoto": "تصویر {{number}} ہٹائیں"
   }
 }
