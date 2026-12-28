@@ -6,6 +6,11 @@ export {
   fetchListingById,
   updateListingStatus,
 } from './services/listingsService';
-export { digitsOnly, parseWhole } from './utils/digits';
+export { digitsOnly } from './utils/digits';
 export type { FetchListingsParams } from './services/listingsService';
-export type { ListingStatus, ListingWithRelations } from './types/marketplace';
+export type { ListingSort, ListingStatus, ListingWithRelations } from './types/marketplace';
+export { useWishlist } from './hooks/wishlist';
+export { ListingCard } from './components/ListingCard';
+export { HomeShelves } from './components/HomeShelves';
+export { HomeSearch } from './components/HomeSearch';
+export { useListingsByIds } from './hooks/marketplace';

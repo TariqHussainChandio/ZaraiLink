@@ -10,6 +10,7 @@ import { useAppTabNavigation } from '../../navigation/stacks/useAppTabNavigation
 import { RoleScopeProvider, useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
 import { pickFromLibrary, takePhoto, type PickedPhoto } from '../../utils/photoPicker';
+import { LeafGuide } from '../components/LeafGuide';
 import { useSupportedCrops } from '../hooks/disease';
 import { navigateToConsultExpert } from './expertHandoff';
 import { cropName, useAiText } from '../i18n/translations';
@@ -60,7 +61,7 @@ export function DiseaseUploadScreen() {
       const permission = await ImagePicker.getCameraPermissionsAsync();
       setCameraRefused(!permission.granted);
     } catch (error) {
-      snackbar.show(errorMessage(error));
+      snackbar.show(errorMessage(error), undefined, 'error');
     }
   };
 
@@ -70,7 +71,7 @@ export function DiseaseUploadScreen() {
       const photos = await pickFromLibrary({ selectionLimit: 1 });
       if (photos[0]) setImage(photos[0]);
     } catch (error) {
-      snackbar.show(errorMessage(error));
+      snackbar.show(errorMessage(error), undefined, 'error');
     }
   };
 
@@ -151,11 +152,14 @@ export function DiseaseUploadScreen() {
             {!chosen ? <Text style={styles.hint}>{t('upload.chooseCropHint')}</Text> : null}
           </View>
         ) : (
+          <>
+          <LeafGuide />
           <ListGroup>
             <ListRow leading={<ListRowIcon icon={Sun} />} title={t('upload.daylight')} meta={t('upload.daylightMeta')} />
             <ListRow leading={<ListRowIcon icon={Leaf} />} title={t('upload.fillFrame')} meta={t('upload.fillFrameMeta')} />
             <ListRow leading={<ListRowIcon icon={Focus} />} title={t('upload.holdStill')} meta={t('upload.holdStillMeta')} />
           </ListGroup>
+          </>
         )}
       </ScreenScaffold>
     </RoleScopeProvider>

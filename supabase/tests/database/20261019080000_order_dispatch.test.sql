@@ -55,15 +55,15 @@ end $$;
 
 -- ── who buys (D9) ────────────────────────────────────────────────────────
 
-select tests.expect(tests.fx('B'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('B') || ',' || tests.l('F') || ')', 'n:1', 'D9: a buyer buys from a farmer');
-select tests.expect(tests.fx('B'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('B') || ',' || tests.l('D') || ')', 'n:1', 'D9: a buyer buys from a dealer');
-select tests.expect(tests.fx('F'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('F') || ',' || tests.l('D') || ')', 'n:1', 'D9: a farmer buys from a dealer (SRDS §27)');
-select tests.expect(tests.fx('F'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('F') || ',' || tests.l('F2') || ')', 'n:1', 'D9: a farmer buys from another farmer');
-select tests.expect(tests.fx('D'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('D') || ',' || tests.l('F') || ')', 'n:1', 'D9: a dealer buys from a farmer (SRDS §28)');
-select tests.expect(tests.fx('D'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('D') || ',' || tests.l('D2') || ')', 'n:1', 'D9: a dealer buys from another dealer');
-select tests.expect(tests.fx('E'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('E') || ',' || tests.l('F') || ')', 'err:42501', 'D9: an approved expert cannot buy');
-select tests.expect(tests.fx('A'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('A') || ',' || tests.l('F') || ')', 'err:42501', 'D9: the admin cannot buy', 'aal2');
-select tests.expect(tests.fx('F'), 'insert into public.orders (buyer_id, seller_id) values (' || tests.l('F') || ',' || tests.l('F') || ')', 'err:23514', 'D9: nobody buys from themselves');
+select tests.expect(tests.fx('B'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('B') || ',' || tests.l('F') || ')', 'n:1', 'D9: a buyer buys from a farmer');
+select tests.expect(tests.fx('B'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('B') || ',' || tests.l('D') || ')', 'n:1', 'D9: a buyer buys from a dealer');
+select tests.expect(tests.fx('F'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('F') || ',' || tests.l('D') || ')', 'n:1', 'D9: a farmer buys from a dealer (SRDS §27)');
+select tests.expect(tests.fx('F'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('F') || ',' || tests.l('F2') || ')', 'n:1', 'D9: a farmer buys from another farmer');
+select tests.expect(tests.fx('D'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('D') || ',' || tests.l('F') || ')', 'n:1', 'D9: a dealer buys from a farmer (SRDS §28)');
+select tests.expect(tests.fx('D'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('D') || ',' || tests.l('D2') || ')', 'n:1', 'D9: a dealer buys from another dealer');
+select tests.expect(tests.fx('E'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('E') || ',' || tests.l('F') || ')', 'err:42501', 'D9: an approved expert cannot buy');
+select tests.expect(tests.fx('A'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('A') || ',' || tests.l('F') || ')', 'err:42501', 'D9: the admin cannot buy', 'aal2');
+select tests.expect(tests.fx('F'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id) values (''pickup'', ''+923001234567'', ' || tests.l('F') || ',' || tests.l('F') || ')', 'err:23514', 'D9: nobody buys from themselves');
 
 -- ── a farmer's listing: dispatch takes the listing's own quantity ─────────
 
@@ -83,7 +83,8 @@ select is((select status::text from public.listings where id = tests.fx('LF')), 
 select is((select count(*) from public.order_events where order_id = tests.fx('OF') and type = 'dispatched' and inventory_applied_at is not null), 1::bigint, 'events: one applied event for the one line');
 select tests.expect(tests.fx('F'), 'update public.listings set quantity = 2 where id = ' || tests.l('LF'), 'n:1', 'farmer listing: the owner restocks it');
 select is((select status::text from public.listings where id = tests.fx('LF')), 'active', 'farmer listing: and it is for sale again');
-select tests.expect(tests.fx('F'), $$update public.orders set status = 'completed' where id = $$ || tests.l('OF'), 'n:1', 'dispatch: the seller completes the dispatched order');
+select tests.expect(tests.fx('F'), format('select public.mark_delivered(%L, true)', tests.fx('OF')), 'rows:1', 'dispatch: the seller marks the dispatched order delivered');
+select tests.expect(tests.fx('B'), format('select public.confirm_receipt(%L)', tests.fx('OF')), 'rows:1', 'dispatch: and the buyer completes it');
 
 -- ── a dealer's listing linked to a product: dispatch takes the IMS stock (since B3) ──
 
@@ -120,7 +121,7 @@ select throws_ok(
   format('insert into public.order_events (order_id, order_item_id, seller_id, listing_id, quantity, type) select order_id, order_item_id, seller_id, listing_id, quantity, type from public.order_events where order_id = %L limit 1', tests.fx('OTWO')),
   '23505', null, 'events: a second event for the same line is refused, even server side (SRDS §21)');
 select tests.expect(tests.fx('F'), $$update public.orders set status = 'confirmed' where id = $$ || tests.l('OCANCEL'), 'n:1', 'cancel: the seller confirms...');
-select tests.expect(tests.fx('B'), $$update public.orders set status = 'cancelled' where id = $$ || tests.l('OCANCEL'), 'n:1', 'cancel: ...and the buyer cancels before dispatch');
+select tests.expect(tests.fx('B'), $$update public.orders set status = 'cancelled', status_reason = 'Changed my mind' where id = $$ || tests.l('OCANCEL'), 'n:1', 'cancel: ...and the buyer cancels before dispatch');
 select is((select count(*) from public.order_events where order_id = tests.fx('OCANCEL')), 0::bigint, 'cancel: no event, nothing taken');
 select is((select quantity from public.listings where id = tests.fx('LF2')), 8::numeric, 'cancel: only the dispatched order''s 2 units left the listing');
 
@@ -154,7 +155,7 @@ select tests.expect(tests.fx('D'), $$update public.orders set status = 'dispatch
 select is((select s.quantity from public.inventory_stock s join public.listings l on l.inventory_product_id = s.product_id where l.id = tests.fx('LLEGACY') and s.location_id = tests.fx('DS1')), 7::numeric, 'legacy: its stock is not cut a second time');
 select is((select count(*) from public.order_events where order_id = tests.fx('OLEGACY') and inventory_applied_at is not null), 1::bigint, 'legacy: its event is written, already applied');
 select tests.expect(tests.fx('D'), 'update public.orders set stock_cut_at_confirm = false where id = ' || tests.l('OLEGACY'), 'err:42501', 'legacy: no client can clear the marker');
-select tests.expect(tests.fx('B'), 'insert into public.orders (buyer_id, seller_id, delivery_charge, stock_cut_at_confirm) values (' || tests.l('B') || ',' || tests.l('D') || ', 0, true)', 'n:1', 'legacy: a buyer sending the marker on a new order is accepted...');
+select tests.expect(tests.fx('B'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id, delivery_charge, stock_cut_at_confirm) values (''pickup'', ''+923001234567'', ' || tests.l('B') || ',' || tests.l('D') || ', 0, true)', 'n:1', 'legacy: a buyer sending the marker on a new order is accepted...');
 select is((select count(*) from public.orders where buyer_id = tests.fx('B') and stock_cut_at_confirm and id <> tests.fx('OLEGACY')), 0::bigint, 'legacy: ...but it is reset, so dispatch still takes the stock');
 
 -- ── the outbox is server side only ────────────────────────────────────────

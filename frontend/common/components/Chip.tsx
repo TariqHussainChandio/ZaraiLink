@@ -4,6 +4,10 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
 
+/** In Urdu a kaf's top stroke reaches past the start of the word's measured width and was cut off ("کم" read as
+ * "لم"); a space before it gives the stroke room. */
+const OVERHANG = ' ';
+
 export interface ChipProps {
   label: string;
   selected?: boolean;
@@ -34,7 +38,7 @@ export function Chip({ label, selected = false, onPress, icon: Icon, count, disa
       accessibilityState={{ selected, disabled }}
     >
       {Lead ? <Lead color={fg} size={theme.size.iconSm} /> : null}
-      <Text style={[styles.label, { color: fg }]}>{theme.fitText(label)}</Text>
+      <Text style={[styles.label, { color: fg }]}>{theme.singleLine ? `${OVERHANG}${theme.fitText(label)}` : label}</Text>
       {count != null ? <Text style={[styles.count, selected && { color: accent.ink }]}>{count}</Text> : null}
     </Pressable>
   );
@@ -51,13 +55,13 @@ export interface ChipRowProps<T extends string> {
   options: ChipOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Wrap onto a second line so every option stays visible (a form). Off, the row scrolls sideways, which suits a filter
-   * above a list. */
+  /** Wrap onto a second line so every option stays visible (the default: an option off the edge of a phone is one nobody
+   * finds). Off, the row scrolls sideways. */
   wrap?: boolean;
 }
 
 /** A row of single-choice chips, such as the status filter above a list. */
-export function ChipRow<T extends string>({ options, value, onChange, wrap = false }: ChipRowProps<T>) {
+export function ChipRow<T extends string>({ options, value, onChange, wrap = true }: ChipRowProps<T>) {
   const theme = useTheme();
   const styles = useMemo(() => makeRowStyles(theme), [theme]);
   const chips = options.map(option => (
@@ -72,7 +76,7 @@ export function ChipRow<T extends string>({ options, value, onChange, wrap = fal
 }
 
 // Theme-based styles for one chip.
-function makeStyles({ colors, borders, components, typography }: Theme, accent: Accent) {
+function makeStyles({ colors, borders, components, space, typography }: Theme, accent: Accent) {
   const { chip } = components;
   return StyleSheet.create({
     chip: {
@@ -81,6 +85,8 @@ function makeStyles({ colors, borders, components, typography }: Theme, accent: 
       gap: chip.gap,
       minHeight: chip.height,
       paddingHorizontal: chip.paddingX,
+      // Room around a long label that takes two lines.
+      paddingVertical: space[1],
       borderRadius: chip.radius,
       borderWidth: borders.control,
       borderColor: colors.lineStrong,
@@ -96,7 +102,7 @@ function makeStyles({ colors, borders, components, typography }: Theme, accent: 
       paddingHorizontal: chip.paddingX - (borders.selected - borders.control),
     },
     disabled: { borderColor: colors.line },
-    label: { ...typography.label },
+    label: { ...typography.label, flexShrink: 1 },
     count: { ...typography.figure, color: colors.ink3 },
   });
 }

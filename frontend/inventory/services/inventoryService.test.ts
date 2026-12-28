@@ -13,10 +13,10 @@ import {
   postAdjustment,
   postStockIn,
   postStockOut,
-  postTransfer,
-  receivePurchase,
+  receivePurchaseLines,
   removeLocation,
   saveAlertSettings,
+  sendGoods,
   unlinkListing,
   updateLocation,
   updatePurchase,
@@ -70,7 +70,7 @@ describe('inventoryService paths', () => {
     await linkListing('p1', 'listing-1');
     await unlinkListing('p1', 'listing-1');
     await updatePurchase('pur-1', { reference: 'INV-9' });
-    await receivePurchase('pur-1');
+    await receivePurchaseLines('pur-1', { lines: [{ item_id: 'pi-1', quantity: 4 }] }, 'zl-key-0001');
     await cancelPurchase('pur-1');
     await saveAlertSettings({ default_reorder_threshold: 4, notify_low_stock: true, notify_sync_failure: false });
     const calls = mockApiFetch.mock.calls.map(([path, options]) => [path, options?.method]);
@@ -102,10 +102,10 @@ describe('Idempotency-Key on the stock writes', () => {
       '/api/v1/inventory/movements/adjustment',
     ],
     [
-      'transfer',
+      'send goods',
       (key: string) =>
-        postTransfer({ product_id: 'p1', from_location_id: 'l1', to_location_id: 'l2', quantity: 2, reason: null }, key),
-      '/api/v1/inventory/stock/transfer',
+        sendGoods({ from_location_id: 'l1', to_location_id: 'l2', lines: [{ product_id: 'p1', quantity: 2 }] }, key),
+      '/api/v1/inventory/transfers',
     ],
     ['purchase create', (key: string) => createPurchase({ supplier_id: null, items: [] }, key), '/api/v1/inventory/purchases'],
   ] as const;

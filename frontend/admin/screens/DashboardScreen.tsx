@@ -4,13 +4,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import { BadgeCheck, Flag, Scale, Stethoscope } from 'lucide-react-native';
 import React, { useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ListGroup, ListRow, ListRowIcon, QueryState, ScreenScaffold } from '../../common/components';
+import { QueryState, ScreenScaffold } from '../../common/components';
 import { StatTile } from '../../common/components/dashboards/StatTile';
 import { ADMIN_HOME_ROUTES, ADMIN_TABS } from '../../common/constants/routes';
 import { ROLE_LABELS, ROLES } from '../../common/constants/roles';
 import { navigateInTab } from '../../navigation/navigateInTab';
 import type { AdminScreenProps, AdminTabParamList } from '../../navigation/stacks/AdminNavigator';
 import { useTheme, type Theme } from '../../theme';
+import { QueueCard } from '../components/QueueCard';
 import { useAdminQueues, usePlatformStats } from '../hooks/admin';
 import { useNameTitle } from '../../hooks/useNameTitle';
 import { useAdminText } from '../i18n/translations';
@@ -60,14 +61,15 @@ export function AdminDashboardScreen({ navigation }: AdminScreenProps<'Dashboard
         ? t('dashboard.notAvailable', { title })
         : t(`dashboard.needs.${row}.${value === 0 ? 'none' : 'some'}`, { title, n: count(value) });
     return (
-    <ListRow
-      key={row}
-      title={title}
-      leading={<ListRowIcon icon={icon} />}
-      trailing={<Text style={styles.figure}>{count(value)}</Text>}
-      onPress={onPress}
-      accessibilityLabel={label}
-    />
+      <QueueCard
+        key={row}
+        title={title}
+        icon={icon}
+        figure={count(value)}
+        waiting={!!value}
+        onPress={onPress}
+        accessibilityLabel={label}
+      />
     );
   };
 
@@ -78,7 +80,7 @@ export function AdminDashboardScreen({ navigation }: AdminScreenProps<'Dashboard
         <Text style={styles.heading} accessibilityRole="header">
           {t('dashboard.needsYou')}
         </Text>
-        <ListGroup>
+        <View style={styles.tiles}>
           {needsRow('applications', applications, BadgeCheck, () =>
             navigateInTab(tabs, ADMIN_TABS.Approvals, ADMIN_HOME_ROUTES.Approvals),
           )}
@@ -91,7 +93,7 @@ export function AdminDashboardScreen({ navigation }: AdminScreenProps<'Dashboard
           {needsRow('consultations', q?.stale_consultations, Stethoscope, () =>
             navigateInTab(tabs, ADMIN_TABS.Moderation, ADMIN_HOME_ROUTES.ConsultationModeration, { stale: true }),
           )}
-        </ListGroup>
+        </View>
       </View>
 
       <QueryState query={stats} failureTitle={t('dashboard.failed')}>
@@ -150,7 +152,6 @@ export function AdminDashboardScreen({ navigation }: AdminScreenProps<'Dashboard
 function makeStyles({ colors, space, typography }: Theme) {
   return StyleSheet.create({
     heading: { ...typography.bodyStrong, color: colors.ink, marginBottom: space[2] },
-    figure: { ...typography.figure, color: colors.ink },
     tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   });
 }

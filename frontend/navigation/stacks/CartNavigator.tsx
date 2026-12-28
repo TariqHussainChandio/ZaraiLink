@@ -28,7 +28,7 @@ export function CartNavigator() {
     <Stack.Navigator screenOptions={CART_STACK_OPTIONS}>
       <Stack.Screen name={MARKETPLACE_ROUTES.Cart} component={CartScreen} options={{ title: t('nav.cart') }} />
       <Stack.Screen name={MARKETPLACE_ROUTES.Checkout} component={CheckoutScreen} options={{ title: t('nav.checkout') }} />
-      <Stack.Screen name={MARKETPLACE_ROUTES.ListingDetail} component={ListingDetailScreen} options={{ title: t('nav.listing') }} />
+      <Stack.Screen name={MARKETPLACE_ROUTES.ListingDetail} component={ListingDetailScreen} options={{ title: t('nav.listing'), animation: 'fade_from_bottom' }} />
       <Stack.Screen name={MARKETPLACE_ROUTES.SellerProfile} component={SellerProfileScreen} options={{ title: t('nav.seller') }} />
     </Stack.Navigator>
   );

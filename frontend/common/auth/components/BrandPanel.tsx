@@ -1,8 +1,8 @@
 // Dark brand panel with the ZaraiLink wordmark, used on the splash screen.
-import { Wheat } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useInsets } from '../../../hooks/useInsets';
+import { LogoMark } from '../../components/LogoMark';
 import { type Theme, useTheme } from '../../../theme';
 
 export interface BrandPanelProps {
@@ -27,7 +27,7 @@ export function BrandPanel({ line, fill = false }: BrandPanelProps) {
       accessibilityLabel={line ? `ZaraiLink. ${line}` : 'ZaraiLink'}
     >
       <View style={styles.wordmarkRow}>
-        <Wheat color={theme.colors.onBoard} size={theme.size.iconLg} strokeWidth={theme.size.iconStroke} />
+        <LogoMark size={theme.size.avatarLg} />
         <Text style={styles.wordmark}>ZaraiLink</Text>
       </View>
       {line ? <Text style={styles.line}>{line}</Text> : null}

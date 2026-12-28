@@ -43,7 +43,7 @@ describe('ProductDetailScreen', () => {
     expect(screen.getByText('26 bag')).toBeTruthy();
     expect(screen.getByText('20 bag at the default location, the stock the marketplace sells and alerts watch')).toBeTruthy();
     expect(await screen.findByText('Main shop')).toBeTruthy();
-    expect(screen.getByText('Default · sold on the marketplace')).toBeTruthy();
+    expect(screen.getByText('Default · sold on the marketplace · No lowest level set')).toBeTruthy();
     expect(screen.getByText('Back godown')).toBeTruthy();
     expect(screen.getByText(/^Reorder at 5 bag · Cost Rs/)).toBeTruthy();
   });
@@ -66,7 +66,7 @@ describe('ProductDetailScreen', () => {
 
   it('starts each operation on this product', async () => {
     await renderDetail();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Stock out' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'I sold' }));
     expect(navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.Operation, { operation: 'out', productId: 'prod-urea' });
   });
 

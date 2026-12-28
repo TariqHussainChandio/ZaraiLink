@@ -51,6 +51,10 @@
     "unitsSold_other": "{{n}} یونٹ فروخت · {{revenue}}",
     "waitingBody": "انٹرنیٹ واپس آتے ہی آپ کے اعداد و شمار خود لوڈ ہو جائیں گے۔",
     "waitingTitle": "کنکشن کا انتظار ہے",
-    "yourShop": "آپ کی دکان"
+    "yourShop": "آپ کی دکان",
+    "needsYou": "آپ کے منتظر",
+    "aBuyer": "خریدار",
+    "seeAllOrders": "تمام آرڈر دیکھیں",
+    "salesTrend": "ماہانہ فروخت"
   }
 }

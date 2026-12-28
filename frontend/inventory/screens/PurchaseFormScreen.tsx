@@ -81,7 +81,7 @@ export function PurchaseFormScreen({
   const existing = usePurchase(purchaseId);
   const suppliers = useSuppliers();
   const products = useProducts();
-  const { location, locations } = useSelectedLocation();
+  const { workLocation: location, locations } = useSelectedLocation();
   const save = useSavePurchase();
   // A new purchase is sent with one key for this entry, kept until a confirmed save (F2).
   const { key, renew } = useEntryKey();
@@ -217,7 +217,7 @@ export function PurchaseFormScreen({
       <View style={styles.screen}>
         <EmptyState
           icon={Lock}
-          title={t(purchase.status === 'received' ? 'purchaseForm.receivedTitle' : 'purchaseForm.cancelledTitle')}
+          title={t(purchase.status === 'cancelled' ? 'purchaseForm.cancelledTitle' : 'purchaseForm.receivedTitle')}
           description={t('purchaseForm.draftOnly')}
           actionLabel={t('purchaseForm.back')}
           onAction={() => navigation.goBack()}

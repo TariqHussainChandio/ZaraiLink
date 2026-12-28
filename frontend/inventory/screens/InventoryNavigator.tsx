@@ -1,7 +1,7 @@
 // Inventory: the inventory system's own navigator (tabs and stacks).
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
-import { ChartColumn, Ellipsis, LayoutDashboard, Package, Warehouse } from 'lucide-react-native';
+import { Ellipsis, History, House, Package } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { stackOptionsWithActions } from '../../navigation/stackHeader';
 import { renderTabBar, tabOptions } from '../../navigation/tabOptions';
@@ -19,23 +19,32 @@ import {
 import { AlertSettingsScreen } from './AlertSettingsScreen';
 import { AlertsScreen } from './AlertsScreen';
 import { DashboardScreen } from './DashboardScreen';
+import { HomeScreen } from './HomeScreen';
+import { LocationDetailScreen } from './LocationDetailScreen';
 import { LocationFormScreen } from './LocationFormScreen';
 import { LocationListScreen } from './LocationListScreen';
 import { MoreScreen } from './MoreScreen';
 import { MovementsScreen } from './MovementsScreen';
+import { CountScreen } from './CountScreen';
 import { OperationScreen } from './OperationScreen';
 import { ProductDetailScreen } from './ProductDetailScreen';
 import { ProductFormScreen } from './ProductFormScreen';
-import { ProductListScreen } from './ProductListScreen';
 import { PurchaseDetailScreen } from './PurchaseDetailScreen';
 import { PurchaseFormScreen } from './PurchaseFormScreen';
 import { PurchaseListScreen } from './PurchaseListScreen';
+import { ExpiringScreen } from './ExpiringScreen';
+import { ReceivePurchaseScreen } from './ReceivePurchaseScreen';
+import { ReturnGoodsScreen } from './ReturnGoodsScreen';
 import { ReconciliationScreen } from './ReconciliationScreen';
+import { ReceiveScreen } from './ReceiveScreen';
 import { ReportsScreen } from './ReportsScreen';
+import { SendGoodsScreen } from './SendGoodsScreen';
+import { StockGridScreen } from './StockGridScreen';
 import { StockScreen } from './StockScreen';
 import { SupplierFormScreen } from './SupplierFormScreen';
 import { SupplierListScreen } from './SupplierListScreen';
 import { SyncLogScreen } from './SyncLogScreen';
+import { TransfersScreen } from './TransfersScreen';
 import { RoleScopeProvider } from '../../theme';
 
 // The stack and tab navigators of the inventory system.
@@ -52,17 +61,18 @@ const ROOT_OPTIONS: NativeStackNavigationOptions = { header: renderShellHeader }
 // The routes that are the first screen of a tab.
 type RootRoute =
   | typeof INVENTORY_ROUTES.Dashboard
-  | typeof INVENTORY_ROUTES.Products
   | typeof INVENTORY_ROUTES.Stock
-  | typeof INVENTORY_ROUTES.Reports
+  | typeof INVENTORY_ROUTES.Movements
   | typeof INVENTORY_ROUTES.More;
 
 /** The screens any tab can push: every stack holds them, so a link from the dashboard to a product, or from a
  * product to an operation, stays in the tab it started in and Back returns there. The titles are read from `t` when the
  * stack renders, in the language shown (D21). */
-function sharedScreens(t: InventoryText) {
+function sharedScreens(t: InventoryText, root: RootRoute) {
   return (
     <>
+      <Stack.Screen name={INVENTORY_ROUTES.Overview} component={DashboardScreen} options={{ title: t('navigator.totals') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.Reports} component={ReportsScreen} options={{ title: t('navigator.reports') }} />
       <Stack.Screen name={INVENTORY_ROUTES.ProductDetail} component={ProductDetailScreen} options={{ title: t('navigator.product') }} />
       <Stack.Screen
         name={INVENTORY_ROUTES.ProductForm}
@@ -75,7 +85,10 @@ function sharedScreens(t: InventoryText) {
         options={({ route }) => ({ title: t(`operation.titles.${route.params.operation}`) })}
       />
       <Stack.Screen name={INVENTORY_ROUTES.Alerts} component={AlertsScreen} options={{ title: t('navigator.alerts') }} />
-      <Stack.Screen name={INVENTORY_ROUTES.Movements} component={MovementsScreen} options={{ title: t('navigator.activity') }} />
+      {/* The History tab's own first screen is this one, so its stack does not register it twice. */}
+      {root === INVENTORY_ROUTES.Movements ? null : (
+        <Stack.Screen name={INVENTORY_ROUTES.Movements} component={MovementsScreen} options={{ title: t('navigator.activity') }} />
+      )}
       <Stack.Screen name={INVENTORY_ROUTES.Suppliers} component={SupplierListScreen} options={{ title: t('navigator.suppliers') }} />
       <Stack.Screen
         name={INVENTORY_ROUTES.SupplierForm}
@@ -95,6 +108,15 @@ function sharedScreens(t: InventoryText) {
         component={LocationFormScreen}
         options={({ route }) => ({ title: route.params?.locationId ? t('navigator.editLocation') : t('navigator.newLocation') })}
       />
+      <Stack.Screen name={INVENTORY_ROUTES.LocationDetail} component={LocationDetailScreen} options={{ title: t('navigator.location') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.StockGrid} component={StockGridScreen} options={{ title: t('navigator.grid') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.Send} component={SendGoodsScreen} options={{ title: t('navigator.send') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.OnTheWay} component={TransfersScreen} options={{ title: t('navigator.onTheWay') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.Receive} component={ReceiveScreen} options={{ title: t('navigator.receive') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.Expiring} component={ExpiringScreen} options={{ title: t('navigator.expiring') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.ReceivePurchase} component={ReceivePurchaseScreen} options={{ title: t('navigator.receivePurchase') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.ReturnGoods} component={ReturnGoodsScreen} options={{ title: t('navigator.returnGoods') }} />
+      <Stack.Screen name={INVENTORY_ROUTES.Count} component={CountScreen} options={{ title: t('navigator.count') }} />
       <Stack.Screen name={INVENTORY_ROUTES.AlertSettings} component={AlertSettingsScreen} options={{ title: t('navigator.alertSettings') }} />
       <Stack.Screen name={INVENTORY_ROUTES.SyncLog} component={SyncLogScreen} options={{ title: t('navigator.sync') }} />
       <Stack.Screen
@@ -114,7 +136,7 @@ function tabStack<R extends RootRoute>(root: R, component: React.ComponentType<I
     return (
       <Stack.Navigator screenOptions={STACK_OPTIONS} initialRouteName={root}>
         <Stack.Screen name={root} component={component} options={ROOT_OPTIONS} />
-        {sharedScreens(t)}
+        {sharedScreens(t, root)}
       </Stack.Navigator>
     );
   }
@@ -122,10 +144,9 @@ function tabStack<R extends RootRoute>(root: R, component: React.ComponentType<I
 }
 
 // One stack per tab.
-const DashboardStack = tabStack(INVENTORY_ROUTES.Dashboard, DashboardScreen);
-const ProductsStack = tabStack(INVENTORY_ROUTES.Products, ProductListScreen);
+const HomeStack = tabStack(INVENTORY_ROUTES.Dashboard, HomeScreen);
 const StockStack = tabStack(INVENTORY_ROUTES.Stock, StockScreen);
-const ReportsStack = tabStack(INVENTORY_ROUTES.Reports, ReportsScreen);
+const HistoryStack = tabStack(INVENTORY_ROUTES.Movements, MovementsScreen);
 const MoreStack = tabStack(INVENTORY_ROUTES.More, MoreScreen);
 
 
@@ -140,10 +161,9 @@ export function InventoryNavigator({ navigation }: { navigation: { goBack: () =>
   // Tab bar label and icon of each tab, in the language shown (D21).
   const tabs = useMemo(
     () => ({
-      dashboard: tabOptions(t('navigator.tabs.dashboard'), LayoutDashboard),
-      products: tabOptions(t('navigator.tabs.products'), Package),
-      stock: tabOptions(t('navigator.tabs.stock'), Warehouse),
-      reports: tabOptions(t('navigator.tabs.reports'), ChartColumn),
+      home: tabOptions(t('navigator.tabs.home'), House),
+      stock: tabOptions(t('navigator.tabs.stock'), Package),
+      history: tabOptions(t('navigator.tabs.history'), History),
       more: tabOptions(t('navigator.tabs.more'), Ellipsis),
     }),
     [t],
@@ -154,10 +174,9 @@ export function InventoryNavigator({ navigation }: { navigation: { goBack: () =>
       <InventoryGate onExit={navigation.goBack}>
         <InventoryExitProvider onExit={navigation.goBack}>
           <Tab.Navigator tabBar={renderTabBar} screenOptions={{ headerShown: false }} backBehavior="none">
-            <Tab.Screen name={INVENTORY_TABS.Dashboard} component={DashboardStack} options={tabs.dashboard} />
-            <Tab.Screen name={INVENTORY_TABS.Products} component={ProductsStack} options={tabs.products} />
+            <Tab.Screen name={INVENTORY_TABS.Dashboard} component={HomeStack} options={tabs.home} />
             <Tab.Screen name={INVENTORY_TABS.Stock} component={StockStack} options={tabs.stock} />
-            <Tab.Screen name={INVENTORY_TABS.Reports} component={ReportsStack} options={tabs.reports} />
+            <Tab.Screen name={INVENTORY_TABS.History} component={HistoryStack} options={tabs.history} />
             <Tab.Screen name={INVENTORY_TABS.More} component={MoreStack} options={tabs.more} />
           </Tab.Navigator>
         </InventoryExitProvider>

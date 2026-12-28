@@ -26,6 +26,7 @@ import type {
   PurchaseUpdateInput,
   ReconciliationReport,
   ReportRange,
+  Scope,
   StockAlert,
   StockInInput,
   StockLevel,
@@ -34,6 +35,16 @@ import type {
   SupplierUpdateInput,
   SyncLogEntry,
   TransferInput,
+  CountPosted,
+  DispatchSource,
+  ReceiveInput,
+  Reservation,
+  StockCount,
+  Transfer,
+  TransferStatus,
+  Lot,
+  ReceiptInput,
+  SupplierReturnInput,
 } from '../types/inventory';
 
 // Every call of the dealer Inventory Management System (backend/app/inventory, /api/v1/inventory). Approved dealers
@@ -57,8 +68,8 @@ function postOnce<T>(path: string, body: object, key: string): Promise<T> {
 // ---- dashboard
 
 // GET the dashboard.
-export function fetchDashboard(): Promise<Dashboard> {
-  return apiFetch(`${BASE}/dashboard`);
+export function fetchDashboard(scope: Scope = {}): Promise<Dashboard> {
+  return apiFetch(`${BASE}/dashboard`, { query: { location_id: scope.locationId, unit: scope.unit } });
 }
 
 // ---- products
@@ -116,9 +127,68 @@ export function fetchStock(filters: { locationId?: string; productId?: string })
   return apiFetch(`${BASE}/stock`, { query: { location_id: filters.locationId, product_id: filters.productId } });
 }
 
-// POST a transfer between locations, with its Idempotency-Key.
-export function postTransfer(input: TransferInput, key: string): Promise<Movement[]> {
-  return postOnce(`${BASE}/stock/transfer`, input, key);
+// ---- goods between places (D30 W4)
+
+// GET transfers of one status, newest first.
+export function fetchTransfers(status: TransferStatus): Promise<Transfer[]> {
+  return apiFetch(`${BASE}/transfers`, { query: { status } });
+}
+
+// GET one transfer.
+export function fetchTransfer(transferId: string): Promise<Transfer> {
+  return apiFetch(`${BASE}/transfers/${encodeURIComponent(transferId)}`);
+}
+
+// POST goods sent to another place, with its Idempotency-Key.
+export function sendGoods(input: TransferInput, key: string): Promise<Transfer> {
+  return postOnce(`${BASE}/transfers`, input, key);
+}
+
+// POST what arrived.
+export function receiveTransfer(transferId: string, input: ReceiveInput): Promise<Transfer> {
+  return apiFetch(`${BASE}/transfers/${encodeURIComponent(transferId)}/receive`, { method: 'POST', body: input });
+}
+
+// POST the goods back where they came from.
+export function cancelTransfer(transferId: string): Promise<Transfer> {
+  return apiFetch(`${BASE}/transfers/${encodeURIComponent(transferId)}/cancel`, { method: 'POST' });
+}
+
+// ---- counting
+
+// POST the start of a place's count; the open one is returned if there is one.
+export function startCount(locationId: string): Promise<StockCount> {
+  return apiFetch(`${BASE}/counts`, { method: 'POST', body: { location_id: locationId } });
+}
+
+// PUT what was counted for one product.
+export function saveCountLine(countId: string, productId: string, counted: number | null): Promise<StockCount> {
+  return apiFetch(`${BASE}/counts/${encodeURIComponent(countId)}/lines/${encodeURIComponent(productId)}`, {
+    method: 'PUT',
+    body: { counted },
+  });
+}
+
+// POST the differences to stock.
+export function postCount(countId: string): Promise<CountPosted> {
+  return apiFetch(`${BASE}/counts/${encodeURIComponent(countId)}/post`, { method: 'POST' });
+}
+
+// POST the end of a count that changes nothing.
+export function cancelCount(countId: string): Promise<void> {
+  return apiFetch(`${BASE}/counts/${encodeURIComponent(countId)}/cancel`, { method: 'POST' });
+}
+
+// ---- goods kept for orders
+
+// GET what accepted orders keep aside.
+export function fetchReservations(): Promise<Reservation[]> {
+  return apiFetch(`${BASE}/reservations`);
+}
+
+// GET the places an order could be sent from.
+export function fetchDispatchSources(orderId: string): Promise<DispatchSource[]> {
+  return apiFetch(`${BASE}/orders/${encodeURIComponent(orderId)}/sources`);
 }
 
 // GET the locations.
@@ -129,6 +199,12 @@ export function fetchLocations(): Promise<InventoryLocation[]> {
 // POST a new location.
 export function createLocation(input: LocationInput): Promise<InventoryLocation> {
   return apiFetch(`${BASE}/locations`, { method: 'POST', body: input });
+}
+
+// PUT a product's minimum at one place; null goes back to the product's reorder level.
+export function setMinimum(productId: string, locationId: string, minimum: number | null): Promise<ProductView> {
+  const path = `${BASE}/products/${encodeURIComponent(productId)}/minimums/${encodeURIComponent(locationId)}`;
+  return apiFetch(path, { method: 'PUT', body: { min_quantity: minimum } });
 }
 
 // PATCH a location.
@@ -174,6 +250,11 @@ export function postAdjustment(input: AdjustmentInput, key: string): Promise<Mov
   return postOnce(`${BASE}/movements/adjustment`, input, key);
 }
 
+/** Writes the opposite of one of the dealer's recent entries (D30). The server refuses a second undo of the same one. */
+export function postUndo(movementId: string): Promise<Movement> {
+  return apiFetch(`${BASE}/movements/${encodeURIComponent(movementId)}/undo`, { method: 'POST' });
+}
+
 // ---- suppliers and purchases
 
 // GET the suppliers.
@@ -216,9 +297,35 @@ export function updatePurchase(purchaseId: string, input: PurchaseUpdateInput): 
   return apiFetch(`${BASE}/purchases/${encodeURIComponent(purchaseId)}`, { method: 'PATCH', body: input });
 }
 
-/** Receiving adds every line to stock as a PURCHASE movement, in one transaction (receive_purchase). */
-export function receivePurchase(purchaseId: string): Promise<Purchase> {
-  return apiFetch(`${BASE}/purchases/${encodeURIComponent(purchaseId)}/receive`, { method: 'POST' });
+// POST what arrived of a purchase, line by line, with its Idempotency-Key: each line is one PURCHASE movement, all in
+// one transaction.
+export function receivePurchaseLines(purchaseId: string, input: ReceiptInput, key: string): Promise<Purchase> {
+  return postOnce(`${BASE}/purchases/${encodeURIComponent(purchaseId)}/receive`, input, key);
+}
+
+// POST that no more of a part-received purchase is coming.
+export function closePurchase(purchaseId: string): Promise<Purchase> {
+  return apiFetch(`${BASE}/purchases/${encodeURIComponent(purchaseId)}/close`, { method: 'POST' });
+}
+
+// POST goods going back to the supplier, with its Idempotency-Key.
+export function returnToSupplier(purchaseId: string, input: SupplierReturnInput, key: string): Promise<Purchase> {
+  return postOnce(`${BASE}/purchases/${encodeURIComponent(purchaseId)}/returns`, input, key);
+}
+
+// ---- lots
+
+// GET the dated lots expiring within the days given, expired ones included.
+export function fetchLots(withinDays: number): Promise<Lot[]> {
+  return apiFetch(`${BASE}/batches`, { query: { within_days: withinDays } });
+}
+
+// POST that an expired lot leaves a place.
+export async function removeExpiredLot(batchId: string, locationId: string): Promise<void> {
+  await apiFetch(`${BASE}/batches/${encodeURIComponent(batchId)}/remove`, {
+    method: 'POST',
+    body: { location_id: locationId },
+  });
 }
 
 // POST to cancel a draft purchase.
@@ -229,8 +336,8 @@ export function cancelPurchase(purchaseId: string): Promise<Purchase> {
 // ---- alerts and sync
 
 // GET the stock alerts.
-export function fetchAlerts(): Promise<StockAlert[]> {
-  return apiFetch(`${BASE}/alerts`);
+export function fetchAlerts(locationId?: string): Promise<StockAlert[]> {
+  return apiFetch(`${BASE}/alerts`, { query: { location_id: locationId } });
 }
 
 // GET the alert settings.
@@ -255,9 +362,15 @@ export function retrySync(): Promise<RetryResult> {
 
 // ---- reports and exports (B5)
 
-/** One period report over inclusive UTC days (the API allows at most 366). */
-export function fetchReport<R extends PeriodReportName>(report: R, range: ReportRange): Promise<PeriodReports[R]> {
-  return apiFetch(`${BASE}/reports/${report}`, { query: { from: range.from, to: range.to } });
+/** One period report over inclusive Pakistan days (the API allows at most 366). */
+export function fetchReport<R extends PeriodReportName>(
+  report: R,
+  range: ReportRange,
+  scope: Scope = {},
+): Promise<PeriodReports[R]> {
+  return apiFetch(`${BASE}/reports/${report}`, {
+    query: { from: range.from, to: range.to, location_id: scope.locationId, unit: scope.unit },
+  });
 }
 
 /** SRDS §25 over the whole ledger, each product named, the ones that do not add up first. */

@@ -56,7 +56,22 @@
     "photoFrom": "{{name}} کی طرف سے تصویر {{index}} از {{total}}",
     "emptyTitle": "ابھی کوئی پیغام نہیں",
     "emptyDescription": "{{name}} کو پہلا پیغام لکھیں۔",
-    "failure": "پیغامات لوڈ نہیں ہو سکے"
+    "failure": "پیغامات لوڈ نہیں ہو سکے",
+    "quick": {
+      "order": {
+        "arrive": "یہ کب پہنچے گا؟",
+        "onWay": "سامان راستے میں ہے۔",
+        "received": "مجھے سامان مل گیا ہے۔",
+        "thanks": "شکریہ۔"
+      },
+      "listing": {
+        "available": "کیا یہ ابھی دستیاب ہے؟",
+        "charge": "ڈیلیوری چارج کتنا ہے؟",
+        "yes": "جی ہاں، دستیاب ہے۔",
+        "thanks": "شکریہ۔"
+      }
+    },
+    "aboutOrder": "آرڈر {{number}}"
   },
   "conversationList": {
     "emptyTitle": "ابھی کوئی بات چیت نہیں",

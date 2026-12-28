@@ -19,7 +19,9 @@ import time
 import uuid
 
 import httpx
+from checkout_bodies import COLLECT
 from conftest import _local_db_container
+from order_moves import move_body
 
 REST = os.environ.get("LOCAL_SUPABASE_URL", "") + "/rest/v1"
 ANON_KEY = os.environ.get("LOCAL_SUPABASE_ANON_KEY", "")
@@ -71,7 +73,7 @@ def _buy(api_client, buyer, listing_id: str, quantity: float) -> str:
         "POST",
         "/api/v1/orders/checkout",
         buyer.token,
-        json={"cart_items": [{"listing_id": listing_id, "quantity": quantity}]},
+        json={**COLLECT, "cart_items": [{"listing_id": listing_id, "quantity": quantity}]},
     )
     assert checkout.status_code == 200, checkout.text
     return checkout.json()[0]["id"]
@@ -80,11 +82,24 @@ def _buy(api_client, buyer, listing_id: str, quantity: float) -> str:
 def _move(api_client, seller, order_id: str, *steps: str) -> httpx.Response:
     response = None
     for step in steps:
-        response = api_client("PATCH", f"/api/v1/orders/{order_id}/status", seller.token, json={"to": step})
+        response = api_client("PATCH", f"/api/v1/orders/{order_id}/status", seller.token, json=move_body(step))
         if response.status_code != 204:
             return response
     assert response is not None
     return response
+
+
+def _sell_offline(api_client, world, listing_id: str, quantity: float) -> None:
+    """A sale the dealer records by hand: how confirmed (reserved) orders can still come to be short at dispatch."""
+    rows = api_client("GET", "/api/v1/dealer/inventory", world.dealer.token).json()
+    inventory_id = next(r for r in rows if r["listing_id"] == listing_id)["id"]
+    sold = api_client(
+        "POST",
+        f"/api/v1/dealer/inventory/{inventory_id}/adjust",
+        world.dealer.token,
+        json={"type": "sale", "quantity": quantity},
+    )
+    assert sold.status_code == 200, sold.text
 
 
 def _stock(api_client, world, listing_id: str) -> float:
@@ -115,14 +130,15 @@ def test_a_dealer_order_takes_its_stock_at_dispatch_once_and_writes_one_event(wo
     # the buyer sees the order dispatched, and the listing as a word: 6 left is above its threshold of 4
     assert api_client("GET", f"/api/v1/orders/{order_id}", world.buyer.token).json()["status"] == "dispatched"
     assert api_client("GET", f"/api/v1/marketplace/listings/{listing_id}").json()["availability"] == "in_stock"
-    assert _move(api_client, world.dealer, order_id, "completed").status_code == 204
+    assert _move(api_client, world.dealer, order_id, "delivered").status_code == 204
+    assert _move(api_client, world.buyer, order_id, "completed").status_code == 204
 
 
 def test_an_order_cancelled_before_dispatch_takes_nothing_and_writes_no_event(world, api_client):
     listing_id = _listing(api_client, world, "Dispatch DAP", quantity=1, stock=8)
     order_id = _buy(api_client, world.buyer, listing_id, 3)
     assert _move(api_client, world.dealer, order_id, "confirmed").status_code == 204
-    cancelled = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.buyer.token, json={"to": "cancelled"})
+    cancelled = api_client("PATCH", f"/api/v1/orders/{order_id}/status", world.buyer.token, json=move_body("cancelled"))
     assert cancelled.status_code == 204, cancelled.text
     assert _stock(api_client, world, listing_id) == 8
     assert _events(order_id) == []
@@ -155,11 +171,12 @@ def test_a_farmer_listing_loses_its_own_quantity_and_is_sold_at_zero(world, api_
 
 
 def test_a_known_shortage_refuses_the_dispatch_and_changes_nothing(world, api_client):
-    listing_id = _listing(api_client, world, "Dispatch potash", quantity=1, stock=5, threshold=2)
+    listing_id = _listing(api_client, world, "Dispatch potash", quantity=1, stock=10, threshold=2)
     first = _buy(api_client, world.buyer, listing_id, 4)
     second = _buy(api_client, world.buyer2, listing_id, 4)
-    for order_id in (first, second):  # both fit the 5 on their own, so both are confirmed (D5 checks, takes nothing)
+    for order_id in (first, second):  # both fit the 10 together, so both are confirmed (D5 checks, takes nothing)
         assert _move(api_client, world.dealer, order_id, "confirmed", "processing", "ready").status_code == 204
+    _sell_offline(api_client, world, listing_id, 5)  # 5 left for 8 reserved
 
     assert _move(api_client, world.dealer, first, "dispatched").status_code == 204
     refused = _move(api_client, world.dealer, second, "dispatched")
@@ -170,7 +187,11 @@ def test_a_known_shortage_refuses_the_dispatch_and_changes_nothing(world, api_cl
     assert _stock(api_client, world, listing_id) == 1
     assert api_client("GET", f"/api/v1/orders/{second}", world.dealer.token).json()["status"] == "ready"
     assert _events(second) == []
-    # 1 left, under the threshold of 2: low
+    # 1 left, but the accepted second order still reserves 4 (D25), so there is nothing to sell until it is cancelled;
+    # then the 1, under the threshold of 2, is low.
+    assert api_client("GET", f"/api/v1/marketplace/listings/{listing_id}").json()["availability"] == "out_of_stock"
+    cancelled = api_client("PATCH", f"/api/v1/orders/{second}/status", world.dealer.token, json=move_body("cancelled"))
+    assert cancelled.status_code == 204, cancelled.text
     assert api_client("GET", f"/api/v1/marketplace/listings/{listing_id}").json()["availability"] == "low_stock"
 
 
@@ -180,7 +201,7 @@ def test_experts_and_the_admin_cannot_check_out(world, api_client):
             "POST",
             "/api/v1/orders/checkout",
             actor.token,
-            json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+            json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
         )
         assert refused.status_code == 403, refused.text
         assert refused.json()["code"] == "insufficient_role"
@@ -309,11 +330,12 @@ def _as_user(user_id: str, statement: str, hold: bool = False) -> list[str]:
 
 def test_two_dispatches_racing_for_the_same_stock_cannot_both_take_it(world, api_client):
     """D6 under concurrency: the second dispatch waits for the first's row lock, then sees the stock already gone."""
-    listing_id = _listing(api_client, world, "Dispatch race seed", quantity=1, stock=5)
+    listing_id = _listing(api_client, world, "Dispatch race seed", quantity=1, stock=10)
     first = _buy(api_client, world.buyer, listing_id, 4)
     second = _buy(api_client, world.buyer2, listing_id, 4)
     for order_id in (first, second):
         assert _move(api_client, world.dealer, order_id, "confirmed", "processing", "ready").status_code == 204
+    _sell_offline(api_client, world, listing_id, 5)
 
     dispatch = "update public.orders set status = 'dispatched' where id = '{}'"
     held = subprocess.Popen(

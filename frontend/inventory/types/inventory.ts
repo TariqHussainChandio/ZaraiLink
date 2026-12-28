@@ -19,8 +19,11 @@ import type {
   ProductInput,
   ProductUpdateInput,
   ProductView,
+  Batch,
   Purchase,
   PurchaseInput,
+  ReceiptInput,
+  SupplierReturnInput,
   PurchaseUpdateInput,
   ReconciliationReport,
   ReconciliationReportRow,
@@ -31,7 +34,13 @@ import type {
   StockOutInput,
   StockSummaryReport,
   SupplierPurchasesReport,
+  CountPosted,
+  DispatchSource,
+  ReceiveInput,
+  Reservation,
+  StockCount,
   SyncLogEntry,
+  Transfer,
   TransferInput,
   ValuationReport,
 } from '../../services/api/generated';
@@ -58,6 +67,12 @@ export type {
   ProductInput,
   ProductUpdateInput,
   ProductView,
+  CountPosted,
+  DispatchSource,
+  ReceiveInput,
+  Reservation,
+  StockCount,
+  Transfer,
   Purchase,
   PurchaseInput,
   PurchaseUpdateInput,
@@ -98,6 +113,7 @@ export interface ReportRange {
 export type MovementSource = Movement['source'];
 export type LocationKind = InventoryLocation['kind'];
 export type PurchaseStatus = Purchase['status'];
+export type TransferStatus = Transfer['status'];
 
 // Every location kind, in the order the form offers them; each one's words are `locationKind.<kind>` (D21).
 export const LOCATION_KINDS: readonly LocationKind[] = ['shop', 'godown', 'shelf', 'other'];
@@ -105,6 +121,7 @@ export const LOCATION_KINDS: readonly LocationKind[] = ['shop', 'godown', 'shelf
 // Every movement source, in the order the filters list them.
 export const MOVEMENT_SOURCES: readonly MovementSource[] = [
   'ZARAILINK_ORDER',
+  'ZARAILINK_RETURN',
   'LOCAL_SALE',
   'PURCHASE',
   'RESTOCK',
@@ -113,6 +130,7 @@ export const MOVEMENT_SOURCES: readonly MovementSource[] = [
   'EXPIRY',
   'TRANSFER',
   'OTHER',
+  'SUPPLIER_RETURN',
 ];
 
 /** The movement history's filters; every one is optional and the server applies them (GET /inventory/movements). */
@@ -126,11 +144,21 @@ export interface MovementFilters {
   to?: string;
 }
 
-/** The four stock operations, one form each (SRDS §22–§23). */
-export type StockOperation = 'in' | 'out' | 'adjust' | 'transfer';
+/** The stock operations that share one form (SRDS §22–§23); moving and counting a place have their own screens. */
+export type StockOperation = 'in' | 'out' | 'adjust';
 
 /** One of the dealer's own marketplace listings, offered when linking a product to it (D8). */
 export interface ListingOption {
   id: string;
   title: string;
 }
+
+/** What a figure is narrowed to: one place (none is every place) and the unit sums over products are counted in. */
+export interface Scope {
+  locationId?: string;
+  unit?: string;
+}
+
+// Lots, part receipts and supplier returns (D30 W5).
+export type Lot = Batch;
+export type { ReceiptInput, SupplierReturnInput };

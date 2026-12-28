@@ -3,7 +3,7 @@ export const size = {
   /** Minimum hit area for anything tappable. */
   touchMin: 48,
   /** Full-width primary action in a sticky bar or at the end of a form. */
-  buttonLg: 56,
+  buttonLg: 52,
   /** Buttons inside cards, rows and banners: a full touch target without hitSlop. */
   buttonMd: 48,
   /** Dense admin and inventory rows only, with hitSlop to touchMin. */
@@ -29,13 +29,20 @@ export const size = {
   iconStrokeBold: 3,
   /** Empty and error state icons. */
   iconLg: 32,
-  /** The tinted disc behind an empty state icon. */
+  /** The picture of an empty, failed or finished state. */
+  artWidth: 176,
+  artHeight: 128,
+  /** The disc an empty state's icon sits on. */
   iconDisc: 64,
   avatarSm: 32,
   avatarMd: 40,
   avatarLg: 64,
   /** A product or listing thumbnail in a row. */
   thumb: 56,
+  /** The width a row's title and details keep at normal text size before a trailing figure moves below them. */
+  rowText: 104,
+  /** The narrowest a dashboard queue card may be at normal text size. */
+  queueCard: 132,
   /** Photos a person has added to a form: consultation photos (sm), listing photos (md). */
   photoSm: 64,
   photoMd: 72,
@@ -45,6 +52,8 @@ export const size = {
   cardImage: 148,
   /** The photo at the top of a listing, and the plant photo in the disease advisory. */
   photoHero: 240,
+  /** A listing card in a row that scrolls sideways. */
+  railCard: 168,
   /** The bar area of a bar chart (labels sit outside it, so they never overlap a bar at a large font scale). */
   chartBars: 140,
   /** The tallest a multi-line chat input grows before it scrolls. */

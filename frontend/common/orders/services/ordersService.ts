@@ -1,27 +1,16 @@
 // Order API calls: checkout, list, read and change status.
 import { apiFetch } from '../../../services/api/client';
 import { idempotencyKeyFor, releaseIdempotencyKey } from '../../../services/api/idempotency';
-import type { CartItem } from '../../../state/cartStore';
-import type { Order, OrderStatus, OrderStatusHistoryEntry, OrderWithItems } from '../types/orders';
+import type { CheckoutRequest } from '../../../services/api/generated/types.gen';
+import type { Order, OrderAction, OrderStatusHistoryEntry, OrderWithItems, StatusChange } from '../types/orders';
 
 /**
- * Cart validation, stock validation, listing-status validation, seller grouping, subtotal
- * pricing, and order/order_items/status-history creation all now live server-side
- * (`backend/app/common/orders/service.py`) — this is a thin wrapper only. Notably, the
- * request body carries only `listingId`/`quantity` per cart item (no price, no sellerId): the
- * backend prices every order from the listing's own current price and derives the seller from
- * the listing's actual owner, never from anything this client sends. No `buyerId` param either
- * — derived from the session token.
+ * Places the cart's orders. Validation, pricing, the delivery charge and the order rows are all the server's: the body
+ * carries only listing ids and quantities, how to receive the goods, and the total the buyer was shown for each seller
+ * (`expected_totals`), so a price or charge that changed meanwhile is refused (`checkout_changed`) instead of charged.
  */
-export async function checkout(
-  cartItems: CartItem[],
-  deliveryChargeBySeller: Record<string, number> = {},
-): Promise<Order[]> {
-  const body = {
-    cart_items: cartItems.map(item => ({ listing_id: item.listingId, quantity: item.quantity })),
-    delivery_charge_by_seller: deliveryChargeBySeller,
-  };
-  // The same cart submitted again (a retry after a lost response) sends the same key, so the server returns the
+export async function checkout(body: CheckoutRequest): Promise<Order[]> {
+  // The same request submitted again (a retry after a lost response) sends the same key, so the server returns the
   // orders it already created instead of making a second set. Released on success: the next order is a new one.
   const orders = await apiFetch<Order[]>('/api/v1/orders/checkout', {
     method: 'POST',
@@ -35,6 +24,11 @@ export async function checkout(
 // No userId param — always the caller's own orders.
 export async function fetchOrdersForUser(as: 'buyer' | 'seller'): Promise<OrderWithItems[]> {
   return apiFetch('/api/v1/orders', { query: { as } });
+}
+
+// How many of the caller's orders are in each tab; the list itself comes a page at a time, so it cannot be counted here.
+export async function fetchOrderCounts(as: 'buyer' | 'seller'): Promise<{ open: number; completed: number; cancelled: number }> {
+  return apiFetch('/api/v1/orders/counts', { query: { as } });
 }
 
 // Fetches one order.
@@ -52,6 +46,29 @@ export async function fetchOrderStatusHistory(orderId: string): Promise<OrderSta
  * The backend always re-reads the order's actual current status itself (never trusts a
  * client-asserted "current state") and derives the acting user from the session token.
  */
-export async function updateOrderStatus(orderId: string, to: OrderStatus): Promise<void> {
-  await apiFetch(`/api/v1/orders/${orderId}/status`, { method: 'PATCH', body: { to } });
+export async function updateOrderStatus(orderId: string, change: StatusChange): Promise<void> {
+  await apiFetch(`/api/v1/orders/${orderId}/status`, { method: 'PATCH', body: change });
+}
+
+/** A failed delivery, return or refund step. The database decides who may take it and when. */
+export async function sendOrderAction(orderId: string, action: OrderAction): Promise<void> {
+  const base = `/api/v1/orders/${orderId}`;
+  switch (action.kind) {
+    case 'deliveryFailed':
+      return updateOrderStatus(orderId, { to: 'delivery_failed', reason: action.reason });
+    case 'return':
+      await apiFetch(`${base}/return`, { method: 'POST', body: { reason: action.reason } });
+      return;
+    case 'decide':
+      await apiFetch(`${base}/return`, { method: 'PATCH', body: { approve: action.approve, reason: action.reason } });
+      return;
+    case 'goodsReceived':
+      await apiFetch(`${base}/goods-received`, { method: 'POST', body: { resellable: action.resellable } });
+      return;
+    case 'refund':
+      await apiFetch(`${base}/refund`, { method: 'POST', body: { amount: action.amount, method: action.method } });
+      return;
+    case 'confirmRefund':
+      await apiFetch(`${base}/refund`, { method: 'PATCH' });
+  }
 }

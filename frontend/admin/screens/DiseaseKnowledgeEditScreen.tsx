@@ -6,6 +6,7 @@ import { Banner, Button, Card, ScreenState, Sheet, Skeleton, StatusBadge, TextFi
 import { ADMIN_HOME_ROUTES } from '../../common/constants/routes';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { useTheme, type Theme } from '../../theme';
+import { formatDay } from '../../utils/dates';
 import { errorMessage } from '../../utils/errorMessage';
 import { UrduTextField } from '../components/UrduTextField';
 import {
@@ -40,7 +41,6 @@ const LIMITS: Record<TextName, number> = { crop: MAX_CROP, disease: MAX_DISEASE,
 
 const column = (field: Field, lang: Lang): Column => (lang === 'en' ? field : `${field}_ur`);
 
-const reviewedAt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 // A list is edited as one item per line; blank lines are dropped.
 const toLines = (text: string) =>
@@ -225,7 +225,7 @@ export function DiseaseKnowledgeEditScreen({ route }: AdminScreenProps<typeof AD
           <StatusBadge kind="knowledge" status={status[lang]} size="sm" />
         </View>
         {lang === 'en' && entry.reviewed_at ? (
-          <Text style={styles.meta}>{t('knowledgeEdit.reviewedOn', { day: reviewedAt.format(new Date(entry.reviewed_at)) })}</Text>
+          <Text style={styles.meta}>{t('knowledgeEdit.reviewedOn', { day: formatDay(entry.reviewed_at) })}</Text>
         ) : null}
         {status[lang] === 'reviewed' ? <Banner tone="info">{t(`knowledgeEdit.reopenNote.${lang}`)}</Banner> : null}
         {lang === 'ur' && !hasUrduAdvice ? <Banner tone="warning">{t('knowledgeEdit.noUrduAdvice')}</Banner> : null}

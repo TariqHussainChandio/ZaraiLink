@@ -71,6 +71,12 @@ async def add_my_document(
     )
 
 
+@router.get("/application/documents/{document_id}/url", response_model=SignedUrl)
+async def get_my_document_url(document_id: str, user: AuthenticatedUser = Depends(require_expert_any_status)) -> dict:
+    """A short-lived link to one of the caller's own documents (Settings, My documents)."""
+    return {"url": await service.document_url(user, document_id)}
+
+
 # DELETE a document from the caller's application.
 @router.delete("/application/documents/{document_id}", status_code=204)
 async def remove_my_document(document_id: str, user: AuthenticatedUser = Depends(require_expert_any_status)) -> None:

@@ -11,7 +11,7 @@ Manual payments (cash on delivery, bank transfer): initiate, mark received or fa
 
 ## Public API
 
-Other modules call only `service.py` and use only the models in `schemas.py`; the reality gate's `module-boundary` rule fails any other import. Service functions today: `initiate_payment`, `fetch_payment_by_id`, `fetch_payment_by_order_id`, `fetch_payment_transactions`, `mark_payment_received`, `mark_payment_failed`.
+Other modules call only `service.py` and use only the models in `schemas.py`; the reality gate's `module-boundary` rule fails any other import. Service functions today: `initiate_payment`, `fetch_payment_by_id`, `fetch_payment_by_order_id`, `fetch_payment_transactions`, `mark_payment_received`.
 
 ## Layers
 

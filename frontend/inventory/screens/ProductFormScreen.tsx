@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ScrollView, View } from 'react-native';
 import { z } from 'zod';
-import { Banner, Button, FormCard, ScreenState, SelectField, TextField, useToast } from '../../common/components';
+import { Banner, Button, StickyActionBar, ScreenState, SelectField, TextField, useToast } from '../../common/components';
 import { useTheme } from '../../theme';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { optionalNumber, TEXT_LIMITS, toNumberOrNull } from '../components/formValues';
@@ -126,9 +126,8 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
   }
 
   return (
-    // D20: the form is a centred card on the page, as sign-up is.
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, styles.centred]} keyboardShouldPersistTaps="handled">
-      <FormCard>
+    <View style={styles.screen}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Controller
           control={control}
           name="name"
@@ -222,11 +221,9 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
             {formError}
           </Banner>
         ) : null}
-        <Button label={t(productId ? 'shared.saveChanges' : 'productForm.add')} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
         {productId ? (
           <Button label={t('productForm.remove')} variant="danger" onPress={() => setConfirmingRemove(true)} />
         ) : null}
-      </FormCard>
       <ConfirmSheet
         visible={confirmingRemove}
         title={t('productForm.removeTitle')}
@@ -238,5 +235,9 @@ export function ProductFormScreen({ route, navigation }: InventoryScreenProps<ty
         onClose={() => setConfirmingRemove(false)}
       />
     </ScrollView>
+      <StickyActionBar>
+        <Button label={t(productId ? 'shared.saveChanges' : 'productForm.add')} loading={save.isPending} onPress={handleSubmit(onSubmit)} />
+      </StickyActionBar>
+    </View>
   );
 }

@@ -117,7 +117,7 @@ module.exports = [
   },
   {
     // Tests and manual mocks run under Jest, which provides describe, it, expect, jest, and so on.
-    files: ['**/*.test.{ts,tsx,js}', '__mocks__/**/*.js', 'jest.env.js', 'jest.flashlist.js'],
+    files: ['**/*.test.{ts,tsx,js}', '__mocks__/**/*.js', 'jest.env.js', 'jest.flashlist.js', 'jest.react-query.js', 'jest.reanimated.js'],
     plugins: { jest },
     languageOptions: { globals: { ...globals.jest, ...globals.node } },
     rules: {

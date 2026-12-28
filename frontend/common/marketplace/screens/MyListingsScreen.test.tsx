@@ -100,7 +100,7 @@ describe('MyListingsScreen', () => {
 
     expect(mockTabNavigate).toHaveBeenCalledWith(APP_TABS.Marketplace, {
       screen: MARKETPLACE_ROUTES.ListingDetail,
-      params: { listingId: 'listing-42' },
+      params: { listingId: 'listing-42', manage: true },
       initial: false,
     });
   });

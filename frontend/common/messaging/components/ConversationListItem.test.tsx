@@ -149,7 +149,7 @@ describe('ConversationListItem in Urdu', () => {
     );
     expect(screen.getByText('آرڈر')).toBeTruthy();
     expect(screen.getByText('آپ: Is this still available?')).toBeTruthy();
-    expect(screen.getByLabelText(/^Dealer B، نہیں پڑھا گیا، آرڈر، .+: آپ: Is this still available\?$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^\u200F?Dealer B، نہیں پڑھا گیا، آرڈر، .+: آپ: Is this still available\?$/)).toBeTruthy();
   });
 
   it('says how many photos a photo-only message had, in Urdu', async () => {

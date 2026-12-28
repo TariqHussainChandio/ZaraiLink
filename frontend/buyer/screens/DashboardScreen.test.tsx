@@ -32,6 +32,11 @@ jest.mock('../../common/orders/services/ordersService', () => ({
   fetchOrdersForUser: jest.fn(),
 }));
 
+jest.mock('../../common/marketplace/services/listingsService', () => ({
+  fetchWishlist: jest.fn().mockResolvedValue([]),
+  mergeWishlist: jest.fn(),
+}));
+
 const mockFetchOrders = fetchOrdersForUser as jest.Mock;
 
 const order = (overrides: Partial<OrderWithItems> = {}): OrderWithItems =>
@@ -47,7 +52,7 @@ const order = (overrides: Partial<OrderWithItems> = {}): OrderWithItems =>
 beforeEach(() => {
   mockFetchOrders.mockReset();
   mockTabNavigate.mockReset();
-  useAuthStore.setState({ user: { id: 'buyer-1' } as never });
+  useAuthStore.setState({ role: 'buyer', user: { id: 'buyer-1' } as never });
 });
 
 describe('BuyerDashboardScreen', () => {

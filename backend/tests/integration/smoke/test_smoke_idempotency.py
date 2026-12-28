@@ -5,9 +5,11 @@ from __future__ import annotations
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
+from checkout_bodies import COLLECT
+
 
 def _cart(world, quantity=1):
-    return {"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": quantity}]}
+    return {**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": quantity}]}
 
 
 def _key() -> str:

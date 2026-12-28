@@ -45,12 +45,17 @@
     "under": "{{max}} سے کم",
     "searchPlaceholder": "بیج، کھاد، اجناس تلاش کریں",
     "searchLabel": "منڈی میں تلاش کریں",
-    "title": "فلٹر",
+    "title": "ترتیب اور فلٹر",
     "countOn": "{{count}} لگے ہوئے",
     "removeFilter": "فلٹر ہٹائیں: {{label}}",
     "lowestPrice": "کم از کم قیمت",
     "highestPrice": "زیادہ سے زیادہ قیمت",
-    "showResults": "نتائج دیکھیں"
+    "showResults": "نتائج دیکھیں",
+    "sortBy": "ترتیب",
+    "showCount_one": "{{count}} نتیجہ دکھائیں",
+    "showCount_other": "{{count}} نتائج دکھائیں",
+    "searchFor": "{{term}} تلاش کریں",
+    "clearRecent": "حالیہ صاف کریں"
   },
   "form": {
     "titleMin": "کم از کم 2 حروف کا نام لکھیں",
@@ -72,7 +77,14 @@
     "linkedProductPlaceholder": "منسلک پروڈکٹ",
     "inactiveProduct": "ایسی پروڈکٹ جو اب فعال نہیں",
     "productsFailed": "آپ کی انوینٹری پروڈکٹس لوڈ نہیں ہو سکیں۔",
-    "linkHelper": "اختیاری۔ پھر اس اشتہار کا اسٹاک آپ کی انوینٹری سے آئے گا۔"
+    "linkHelper": "اختیاری۔ پھر اس اشتہار کا اسٹاک آپ کی انوینٹری سے آئے گا۔",
+    "deliveryDays": "کتنے دن میں ترسیل",
+    "deliveryDaysRange": "1 سے 30 دن لکھیں یا خالی چھوڑیں",
+    "specifications": "تفصیلات، جیسے وزن یا قسم",
+    "specLabel": "نام {{number}}",
+    "specValue": "تفصیل {{number}}",
+    "addSpec": "تفصیل شامل کریں",
+    "specIncomplete": "نام اور تفصیل دونوں لکھیں یا دونوں خالی چھوڑیں"
   },
   "browse": {
     "loadFailed": "منڈی لوڈ نہیں ہو سکی",
@@ -90,7 +102,14 @@
     "publish": "اشتہار شائع کریں",
     "discardTitle": "یہ اشتہار ختم کر دیں؟",
     "discardMessage": "آپ کا لکھا ہوا اور چنی ہوئی تصاویر ضائع ہو جائیں گی۔",
-    "discard": "اشتہار ختم کریں"
+    "discard": "اشتہار ختم کریں",
+    "steps": {
+      "basics": "بنیادی",
+      "details": "تفصیل",
+      "preview": "جائزہ"
+    },
+    "next": "آگے بڑھیں",
+    "back": "واپس"
   },
   "edit": {
     "noPhoto": "کم از کم ایک تصویر رکھیں تاکہ خریدار دیکھ سکیں آپ کیا بیچ رہے ہیں",
@@ -140,6 +159,38 @@
     "suits": "موزوں فصلیں",
     "about": "اس اشتہار کے بارے میں",
     "messageSeller": "فروخت کنندہ کو پیغام بھیجیں",
-    "reviews": "ریویوز"
+    "reviews": "ریویوز",
+    "buyNow": "ابھی خریدیں",
+    "share": "یہ اشتہار بھیجیں",
+    "shareFrom": "ZaraiLink پر",
+    "deliveryDays_one": "عموماً {{count}} دن میں ترسیل",
+    "deliveryDays_other": "عموماً {{count}} دن میں ترسیل",
+    "sellerEstimate": "بیچنے والے کا اندازہ",
+    "sellerRating": "★ {{average}} ({{count}})",
+    "sellerListings_one": "{{count}} اشتہار",
+    "sellerListings_other": "{{count}} اشتہارات",
+    "moreFromSeller": "اسی بیچنے والے سے مزید",
+    "similar": "ملتے جلتے اشتہارات"
+  },
+  "card": {
+    "rating": "{{count}} تبصروں سے 5 میں سے {{average}}",
+    "add": "{{title}} ٹوکری میں ڈالیں"
+  },
+  "sort": {
+    "newest": "تازہ ترین",
+    "price_asc": "قیمت: کم سے زیادہ",
+    "price_desc": "قیمت: زیادہ سے کم",
+    "rating": "بہترین درجہ"
+  },
+  "home": {
+    "search": "بیج، کھاد، پیداوار تلاش کریں",
+    "categories": "اقسام",
+    "newest": "منڈی میں نیا",
+    "popular": "اس مہینے مقبول",
+    "nearby": "{{city}} میں آپ کے قریب",
+    "recent": "حال ہی میں دیکھا گیا",
+    "buyAgain": "دوبارہ خریدیں",
+    "seeAll": "سب دیکھیں",
+    "openCategory": "{{name}} دیکھیں"
   }
 }

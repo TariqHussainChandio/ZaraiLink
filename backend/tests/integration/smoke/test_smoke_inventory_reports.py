@@ -35,6 +35,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
 from conftest import sign_in
 from inventory_world import INV, Dealer, approved_dealer, ok, sql
 
@@ -132,6 +133,10 @@ def _date_back(dealer_id: str, day: date) -> None:
         f"update public.inventory_purchases set received_at = '{stamp}' "
         f"where dealer_id = '{did}' and received_at > now() - interval '1 hour'"
     )
+    sql(
+        f"update public.inventory_purchase_receipts set received_at = '{stamp}' "
+        f"where dealer_id = '{did}' and received_at > now() - interval '1 hour'"
+    )
 
 
 def _day(offset: int) -> date:
@@ -215,7 +220,7 @@ def month(world, backend_url, api_client) -> Month:
 
     def order_and_dispatch(*lines: tuple[str, float]) -> None:
         cart = [{"listing_id": lid, "quantity": qty} for lid, qty in lines]
-        orders = ok(api_client("POST", f"{ORDERS}/checkout", world.buyer.token, json={"cart_items": cart}))
+        orders = ok(api_client("POST", f"{ORDERS}/checkout", world.buyer.token, json={**COLLECT, "cart_items": cart}))
         assert len(orders) == 1, orders
         for step in ("confirmed", "processing", "ready", "dispatched"):
             moved = api_client("PATCH", f"{ORDERS}/{orders[0]['id']}/status", t, json={"to": step})
@@ -252,10 +257,9 @@ def month(world, backend_url, api_client) -> Month:
     stock_out(p1["id"], "DAMAGE", 3, "Torn bags")
     stock_out(p2["id"], "EXPIRY", 4, "Past its date")
     _date_back(d.id, _day(12))
-    post(
-        "/stock/transfer",
-        {"product_id": p1["id"], "from_location_id": shop["id"], "to_location_id": godown["id"], "quantity": 10},
-    )
+    line = [{"product_id": p1["id"], "quantity": 10}]
+    sent = post("/transfers", {"from_location_id": shop["id"], "to_location_id": godown["id"], "lines": line})
+    post(f"/transfers/{sent['id']}/receive", {"lines": line}, 200)
     _date_back(d.id, _day(10))
     stock_in(p3["id"], 10)
     stock_out(p3["id"], "LOCAL_SALE", 5.25)
@@ -304,7 +308,8 @@ def test_stock_on_hand_matches_the_script_and_the_ledger(api_client, month):
         (i["p3"], i["shop"]): (34.75, 40, 5.25),
     }
     assert {key: (r["quantity"], r["period_in"], r["period_out"]) for key, r in rows.items()} == expected
-    assert summary["total_quantity"] == 208.5
+    # bags and kilos are never added together
+    assert {t["unit"]: t["quantity"] for t in summary["totals"]} == {"bag": 173.75, "kg": 34.75}
     assert rows[(i["p1"], i["godown"])]["location_name"] == month.names["godown"]
     assert rows[(i["p1"], i["shop"])]["name"] == month.names["p1"]
     # the stock on hand is the ledger's sum, product by product
@@ -350,27 +355,38 @@ def test_the_reconciliation_identity_holds_for_every_product(api_client, month):
 
 
 def test_movements_by_source_match_the_script(api_client, month):
-    rows = {
-        r["source"]: (r["in"], r["out"], r["net"], r["movements"])
-        for r in _report(api_client, month, "movements-by-source")["rows"]
-    }
+    report = _report(api_client, month, "movements-by-source")
+    # one unit at a time, the most used one unless asked
+    assert (report["unit"], set(report["units"])) == ("bag", {"bag", "kg"})
+    rows = {r["source"]: (r["in"], r["out"], r["net"], r["movements"]) for r in report["rows"]}
     assert rows == {
         "ZARAILINK_ORDER": (0, 12, -12, 3),
-        "LOCAL_SALE": (0, 20.75, -20.75, 2),
-        "PURCHASE": (90, 0, 90, 3),
-        "RESTOCK": (10, 0, 10, 1),
+        "ZARAILINK_RETURN": (0, 0, 0, 0),
+        "LOCAL_SALE": (0, 15.5, -15.5, 1),
+        "PURCHASE": (60, 0, 60, 2),
+        "SUPPLIER_RETURN": (0, 0, 0, 0),
+        "RESTOCK": (0, 0, 0, 0),
         "MANUAL_ADJUSTMENT": (1.25, 2, -0.75, 2),
         "DAMAGE": (0, 3, -3, 1),
         "EXPIRY": (0, 4, -4, 1),
         "TRANSFER": (10, 10, 0, 2),
         "OTHER": (0, 1, -1, 1),
     }
+    kilos = ok(
+        api_client(
+            "GET",
+            f"{INV}/reports/movements-by-source?from={START.isoformat()}&to={TODAY.isoformat()}&unit=kg",
+            month.dealer.token,
+        )
+    )
+    moved = {r["source"]: (r["in"], r["out"]) for r in kilos["rows"] if r["movements"]}
+    assert moved == {"PURCHASE": (30, 0), "RESTOCK": (10, 0), "LOCAL_SALE": (0, 5.25)}
     # and the same totals straight from the ledger, as the database owner
     did = _uuid(month.dealer.id)
     out = sql(
         "select source, count(*), sum(case direction when 'in' then quantity else -quantity end) "
         f"from public.inventory_movements where dealer_id = '{did}' and created_at >= '{START.isoformat()}' "
-        "group by source"
+        f"and product_id <> '{_uuid(month.dealer.ids['p3'])}' group by source"
     )
     for line in out.splitlines():
         source, count, net = line.split("|")
@@ -386,11 +402,12 @@ def test_valuation_matches_the_script(api_client, month):
     }
     assert rows == {
         # transfers are not in or out of the business, so they are left out here
-        i["p1"]: (112.5, 3500, 393750, 40, 27.5),
-        i["p2"]: (61.25, 4200.4, 257274.5, 21.25, 10),
+        # cost is the average paid: p1 100 at 3500 and 40 at 3400, p2 50 at 4200.4 and 20 at 4100.25
+        i["p1"]: (112.5, 3471.43, 390535.88, 40, 27.5),
+        i["p2"]: (61.25, 4171.79, 255522.14, 21.25, 10),
         i["p3"]: (34.75, None, None, 40, 5.25),
     }
-    assert (value["total_value"], value["products_without_cost"]) == (651024.5, 1)
+    assert (value["total_value"], value["products_without_cost"]) == (646058.02, 1)
 
 
 def test_low_stock_matches_the_script(api_client, month):
@@ -410,21 +427,21 @@ def test_supplier_purchases_match_the_script(api_client, month):
             "supplier_id": month.dealer.ids["supplier"],
             "supplier_name": month.names["supplier"],
             "purchases": 1,
-            "quantity": 90,
+            "quantities": [{"unit": "bag", "quantity": 60}, {"unit": "kg", "quantity": 30}],
             "cost": 218005,
             "lines_without_cost": 1,
         }
     ]
-    assert (bought["total_purchases"], bought["total_quantity"], bought["total_cost"]) == (1, 90, 218005)
+    assert (bought["total_purchases"], bought["total_cost"]) == (1, 218005)
+    assert bought["totals"] == bought["rows"][0]["quantities"]
 
 
 def test_marketplace_and_local_sales_match_the_script(api_client, month):
     i = month.dealer.ids
     split = _report(api_client, month, "sales-split")
-    assert (split["marketplace_total"], split["local_total"]) == (12, 20.75)
+    assert (split["unit"], split["marketplace_total"], split["local_total"]) == ("bag", 12, 15.5)
     assert [(r["product_id"], r["marketplace"], r["local"], r["total"]) for r in split["by_product"]] == [
         (i["p1"], 7, 15.5, 22.5),
-        (i["p3"], 0, 5.25, 5.25),
         (i["p2"], 5, 0, 5),
     ]
     days = {r["date"]: (r["marketplace"], r["local"]) for r in split["by_day"]}
@@ -432,7 +449,6 @@ def test_marketplace_and_local_sales_match_the_script(api_client, month):
     assert {day: v for day, v in days.items() if v != (0, 0)} == {
         _day(25).isoformat(): (0, 15.5),
         _day(20).isoformat(): (10, 0),
-        _day(5).isoformat(): (0, 5.25),
         TODAY.isoformat(): (2, 0),
     }
 
@@ -440,20 +456,19 @@ def test_marketplace_and_local_sales_match_the_script(api_client, month):
 def test_analytics_match_the_script(api_client, month):
     i = month.dealer.ids
     result = _report(api_client, month, "analytics")
-    # three active products: the faster half (rounded up) is fast, the rest slow, never one product in both lists
-    assert [(m["product_id"], m["out_quantity"]) for m in result["fast_movers"]] == [(i["p1"], 27.5), (i["p2"], 10)]
-    assert [(m["product_id"], m["out_quantity"]) for m in result["slow_movers"]] == [(i["p3"], 5.25)]
+    # two active products in bags: the faster half is fast, the rest slow, never one product in both lists
+    assert [(m["product_id"], m["out_quantity"]) for m in result["fast_movers"]] == [(i["p1"], 27.5)]
+    assert [(m["product_id"], m["out_quantity"]) for m in result["slow_movers"]] == [(i["p2"], 10)]
     assert [(b["product_id"], b["quantity"]) for b in result["best_sellers"]] == [
         (i["p1"], 22.5),
-        (i["p3"], 5.25),
         (i["p2"], 5),
     ]
     trend = {p["date"]: (p["in"], p["out"]) for p in result["trend"]}
     assert len(trend) == 30
-    assert trend[_day(28).isoformat()] == (90, 0)
+    assert trend[_day(28).isoformat()] == (60, 0)
     assert trend[_day(10).isoformat()] == (0, 0)  # the transfer day: a transfer is neither
-    assert round(sum(v[0] for v in trend.values()), 2) == 101.25
-    assert round(sum(v[1] for v in trend.values()), 2) == 42.75
+    assert round(sum(v[0] for v in trend.values()), 2) == 61.25
+    assert round(sum(v[1] for v in trend.values()), 2) == 37.5
 
 
 # --- the exports open and match the reports ---------------------------------------------------------------------------
@@ -532,6 +547,10 @@ def test_each_export_opens_by_its_link_and_matches_the_report(api_client, month,
     for line, row in zip(body, rows, strict=True):
         record = dict(zip(header, line, strict=True))
         for column, cell in record.items():
+            if report == "supplier-purchases" and column == "quantity":
+                # one cell for the quantities of every unit
+                assert cell == ", ".join(f"{q['quantity']:g} {q['unit']}" for q in row["quantities"])
+                continue
             if column not in row:
                 assert cell == "", (report, column, cell)
                 continue

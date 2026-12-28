@@ -8,7 +8,7 @@ import { urduTypography } from '../../theme';
  * The Urdu field beside an English one (categories, units, required documents, the disease advice). The admin edits both
  * whatever the console's language, so the field sets its own direction rather than following the layout: Urdu is typed
  * right to left and aligned right, and set in Noto Nastaliq Urdu even on an English console, where the theme's type scale
- * is Barlow. The size and line height come from the theme's Urdu scale (urduTypography), so no literal is written here.
+ * is the board face. The size and line height come from the theme's Urdu scale (urduTypography), so no literal is written here.
  *
  * `textAlign: 'right'` is the physical right on Android's TextInput (ReactTextInputManager maps it to Gravity.RIGHT
  * with no right-to-left swap), so the text sits on the right in an English and an Urdu layout alike; `writingDirection`

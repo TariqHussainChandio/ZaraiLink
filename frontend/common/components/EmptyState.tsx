@@ -2,8 +2,9 @@
 import { Inbox, type LucideIcon } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
+import { type Theme, useTheme } from '../../theme';
 import { Button } from './Button';
+import { StateArt, type StateTone } from './StateArt';
 
 export interface EmptyStateProps {
   /** What is missing, plainly: "No orders yet". */
@@ -11,21 +12,20 @@ export interface EmptyStateProps {
   /** Why, or what will appear here. */
   description?: string;
   icon?: LucideIcon;
+  /** What kind of state this is; it colours the picture. */
+  tone?: StateTone;
   actionLabel?: string;
   onAction?: () => void;
 }
 
 /** Fills a list that has nothing in it yet, or failed to load, and offers the next step. */
-export function EmptyState({ title, description, icon: Icon = Inbox, actionLabel, onAction }: EmptyStateProps) {
+export function EmptyState({ title, description, icon = Inbox, tone, actionLabel, onAction }: EmptyStateProps) {
   const theme = useTheme();
-  const accent = useRoleAccent();
-  const styles = useMemo(() => makeStyles(theme, accent), [theme, accent]);
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
     <View style={styles.container}>
-      <View style={styles.tile}>
-        <Icon color={accent.ink} size={theme.size.iconLg} />
-      </View>
+      <StateArt icon={icon} tone={tone} />
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
@@ -40,19 +40,9 @@ export function EmptyState({ title, description, icon: Icon = Inbox, actionLabel
 }
 
 // Theme-based styles for the empty state.
-function makeStyles({ colors, space, size, radius, typography }: Theme, accent: Accent) {
+function makeStyles({ colors, space, typography }: Theme) {
   return StyleSheet.create({
     container: { alignItems: 'center', justifyContent: 'center', paddingVertical: space[8], paddingHorizontal: space[4], gap: space[2] },
-    // A square tile, not a disc (D15): crisp corners, like a painted sign.
-    tile: {
-      width: size.iconDisc,
-      height: size.iconDisc,
-      borderRadius: radius.md,
-      backgroundColor: accent.soft,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: space[2],
-    },
     title: { ...typography.title, color: colors.ink, textAlign: 'center' },
     description: { ...typography.body, color: colors.ink2, textAlign: 'center' },
     action: { marginTop: space[3] },

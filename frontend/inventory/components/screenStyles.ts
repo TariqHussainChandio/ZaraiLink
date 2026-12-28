@@ -15,6 +15,8 @@ export function makeScreenStyles({ colors, space, typography }: Theme) {
     grow: { flex: 1 },
     actions: { gap: space[3] },
     body: { ...typography.body, color: colors.ink },
+    // The one question a screen asks (D30).
+    question: { ...typography.headline, color: colors.ink },
     caption: { ...typography.caption, color: colors.ink2 },
     figure: { ...typography.figure, color: colors.ink },
     // A small section label ("Period", "Stock in"). D15 retired the uppercase overline style; a label in the secondary ink

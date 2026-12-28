@@ -17,7 +17,8 @@ describe('MoreScreen', () => {
     ['Suppliers', INVENTORY_ROUTES.Suppliers],
     ['Locations', INVENTORY_ROUTES.Locations],
     ['Alert settings', INVENTORY_ROUTES.AlertSettings],
-    ['Activity history', INVENTORY_ROUTES.Movements],
+    ['Totals', INVENTORY_ROUTES.Overview],
+    ['Reports', INVENTORY_ROUTES.Reports],
     ['Marketplace sync', INVENTORY_ROUTES.SyncLog],
     ['Reconciliation', INVENTORY_ROUTES.Reconciliation],
   ])('opens %s', async (title, route) => {

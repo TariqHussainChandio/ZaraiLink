@@ -1,7 +1,7 @@
 // Full-screen photo viewer with pinch zoom, drag, next/previous and zoom buttons.
 import { X, ZoomIn, ZoomOut } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Animated, Modal, Pressable, StyleSheet, Text, View, StatusBar } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useInsets } from '../../hooks/useInsets';
 import { type Theme, useTheme } from '../../theme';
@@ -106,8 +106,7 @@ class Zoom {
 
 /** A full-screen look at the photos of one thing (a listing, a plant, an application's documents): pinch or double-tap to
  * zoom, drag a zoomed photo around, next and previous, "2 of 4", and a labelled close. TalkBack cannot pinch, so zoom has
- * buttons too. It is built on gesture-handler's JS-thread callbacks and React Native's Animated; there is no reanimated
- * in this app. */
+ * buttons too. It is built on gesture-handler's JS-thread callbacks and React Native's Animated; so it does not use reanimated. */
 export function PhotoViewer({ visible, onClose, photos, initialIndex = 0, action }: PhotoViewerProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -116,6 +115,13 @@ export function PhotoViewer({ visible, onClose, photos, initialIndex = 0, action
   const [index, setIndex] = useState(initialIndex);
   const [zoom] = useState(() => new Zoom());
   const [wasVisible, setWasVisible] = useState(visible);
+
+  // The viewer's ground is dark in both themes, so the system icons over it are light while it is open.
+  useEffect(() => {
+    if (!visible) return undefined;
+    StatusBar.setBarStyle('light-content', true);
+    return () => StatusBar.setBarStyle(theme.dark ? 'light-content' : 'dark-content', true);
+  }, [visible, theme.dark]);
 
   // Opening starts on the requested photo.
   if (visible !== wasVisible) {

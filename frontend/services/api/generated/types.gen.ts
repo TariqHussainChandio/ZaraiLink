@@ -45,6 +45,64 @@ export type ActorRef = {
 };
 
 /**
+ * Address
+ */
+export type Address = {
+    /**
+     * Address
+     */
+    address: string;
+    /**
+     * City
+     */
+    city: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Default
+     */
+    is_default: boolean;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Phone
+     */
+    phone: string;
+};
+
+/**
+ * AddressInput
+ *
+ * A saved delivery address. Its copy on an order is taken at checkout, so editing one changes no order.
+ */
+export type AddressInput = {
+    /**
+     * Address
+     */
+    address: string;
+    /**
+     * City
+     */
+    city: string;
+    /**
+     * Is Default
+     */
+    is_default?: boolean;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Phone
+     */
+    phone: string;
+};
+
+/**
  * AdjustStockRequest
  *
  * `quantity` is the size of the change for addition, restock, sale and reduction, so it must be positive (a
@@ -154,6 +212,42 @@ export type AdminAnalytics = {
 };
 
 /**
+ * AdminBanner
+ *
+ * A banner as the admin edits it: both titles untranslated, on or off, and its place in the row.
+ */
+export type AdminBanner = {
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Image Url
+     */
+    image_url: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Sort Order
+     */
+    sort_order: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Title Ur
+     */
+    title_ur?: string | null;
+};
+
+/**
  * AdminCancelOrderRequest
  */
 export type AdminCancelOrderRequest = {
@@ -183,6 +277,10 @@ export type AdminCategory = {
      * Id
      */
     id: string;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
     /**
      * Name
      */
@@ -442,6 +540,14 @@ export type AnalyticsReport = {
      * Trend
      */
     trend: Array<TrendPoint>;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Units
+     */
+    units: Array<string>;
 };
 
 /**
@@ -545,6 +651,146 @@ export type AuditLogEntryWithActor = {
 };
 
 /**
+ * Banner
+ *
+ * A home banner as shoppers see it: `title` is already in the request's language.
+ */
+export type Banner = {
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Image Url
+     */
+    image_url: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * BannerInput
+ */
+export type BannerInput = {
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Image Url
+     */
+    image_url: string;
+    /**
+     * Is Active
+     */
+    is_active?: boolean;
+    /**
+     * Sort Order
+     */
+    sort_order?: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Title Ur
+     */
+    title_ur?: string | null;
+};
+
+/**
+ * BannerUpdateInput
+ */
+export type BannerUpdateInput = {
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+    /**
+     * Sort Order
+     */
+    sort_order?: number | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Title Ur
+     */
+    title_ur?: string | null;
+};
+
+/**
+ * Batch
+ */
+export type Batch = {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Days Left
+     */
+    days_left: number;
+    /**
+     * Expiry Date
+     */
+    expiry_date: string;
+    /**
+     * Location Id
+     */
+    location_id: string;
+    /**
+     * Location Name
+     */
+    location_name: string;
+    /**
+     * Lot Number
+     */
+    lot_number?: string | null;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Product Name
+     */
+    product_name: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Unit
+     */
+    unit: string;
+};
+
+/**
+ * BatchRemoved
+ */
+export type BatchRemoved = {
+    /**
+     * Movement Id
+     */
+    movement_id: string;
+};
+
+/**
  * BestSellerRow
  */
 export type BestSellerRow = {
@@ -599,6 +845,72 @@ export type CartItemInput = {
 };
 
 /**
+ * CartLine
+ */
+export type CartLine = {
+    /**
+     * Image
+     */
+    image?: string | null;
+    /**
+     * Listing Id
+     */
+    listing_id: string;
+    /**
+     * Price
+     */
+    price: number;
+    /**
+     * Problem
+     */
+    problem?: 'unavailable' | 'not_enough' | 'price_changed' | null;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Seen Price
+     */
+    seen_price: number;
+    /**
+     * Seller Id
+     */
+    seller_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Unit
+     */
+    unit: string;
+};
+
+/**
+ * CartMergeRequest
+ */
+export type CartMergeRequest = {
+    /**
+     * Items
+     */
+    items: Array<CartItemInput>;
+};
+
+/**
+ * CartQuantityRequest
+ */
+export type CartQuantityRequest = {
+    /**
+     * Accept Price
+     */
+    accept_price?: boolean;
+    /**
+     * Quantity
+     */
+    quantity: number;
+};
+
+/**
  * Category
  */
 export type Category = {
@@ -614,6 +926,10 @@ export type Category = {
      * Id
      */
     id: string;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
     /**
      * Name
      */
@@ -632,6 +948,10 @@ export type CategoryInput = {
      * Icon
      */
     icon?: string | null;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
     /**
      * Name
      */
@@ -673,6 +993,10 @@ export type CategoryUpdateInput = {
      */
     icon?: string | null;
     /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
      * Name
      */
     name?: string | null;
@@ -687,18 +1011,63 @@ export type CategoryUpdateInput = {
 };
 
 /**
+ * ChangeMethodRequest
+ */
+export type ChangeMethodRequest = {
+    /**
+     * Method
+     */
+    method: 'cod' | 'jazzcash' | 'easypaisa' | 'card';
+    /**
+     * Order Id
+     */
+    order_id: string;
+};
+
+/**
  * CheckoutRequest
+ *
+ * What the buyer sends: the lines, how they get the goods, and the totals they were shown.
+ *
+ * There is no price or delivery charge here: both are the seller's (BR-09, D23). `expected_totals`, per seller id,
+ * only lets the database refuse a checkout whose price or charge changed since the buyer looked.
  */
 export type CheckoutRequest = {
+    /**
+     * Buyer Note
+     */
+    buyer_note?: string | null;
     /**
      * Cart Items
      */
     cart_items: Array<CartItemInput>;
     /**
-     * Delivery Charge By Seller
+     * Contact Phone
      */
-    delivery_charge_by_seller?: {
+    contact_phone: string;
+    /**
+     * Delivery Address
+     */
+    delivery_address?: string | null;
+    /**
+     * Delivery City
+     */
+    delivery_city?: string | null;
+    /**
+     * Expected Totals
+     */
+    expected_totals?: {
         [key: string]: number;
+    } | null;
+    /**
+     * Fulfilment
+     */
+    fulfilment?: 'delivery' | 'pickup';
+    /**
+     * Payment Methods
+     */
+    payment_methods?: {
+        [key: string]: 'cod' | 'jazzcash' | 'easypaisa' | 'card';
     };
 };
 
@@ -1092,6 +1461,54 @@ export type ConversationWithPreview = {
 };
 
 /**
+ * CountInput
+ */
+export type CountInput = {
+    /**
+     * Location Id
+     */
+    location_id: string;
+};
+
+/**
+ * CountLine
+ */
+export type CountLine = {
+    /**
+     * Counted
+     */
+    counted?: number | null;
+    /**
+     * Expected
+     */
+    expected?: number | null;
+    /**
+     * Product Id
+     */
+    product_id: string;
+};
+
+/**
+ * CountLineInput
+ */
+export type CountLineInput = {
+    /**
+     * Counted
+     */
+    counted: number | null;
+};
+
+/**
+ * CountPosted
+ */
+export type CountPosted = {
+    /**
+     * Corrected
+     */
+    corrected: number;
+};
+
+/**
  * CreateCaseRequest
  */
 export type CreateCaseRequest = {
@@ -1177,6 +1594,10 @@ export type CreateReviewRequest = {
      * Order Id
      */
     order_id: string;
+    /**
+     * Photos
+     */
+    photos?: Array<string>;
     /**
      * Rating
      */
@@ -1302,6 +1723,14 @@ export type Dashboard = {
      * Trend
      */
     trend: Array<TrendPoint>;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Units
+     */
+    units: Array<string>;
 };
 
 /**
@@ -1325,9 +1754,9 @@ export type DashboardTotals = {
      */
     products: number;
     /**
-     * Stock Units
+     * Stock By Unit
      */
-    stock_units: number;
+    stock_by_unit: Array<UnitQuantity>;
 };
 
 /**
@@ -1358,6 +1787,10 @@ export type DealerAnalytics = {
      * Readytodispatch
      */
     readyToDispatch: number;
+    /**
+     * Salesbymonth
+     */
+    salesByMonth: Array<MonthlyPoint>;
     /**
      * Storecount
      */
@@ -1901,6 +2334,36 @@ export type DiseaseReport = {
 };
 
 /**
+ * DispatchSource
+ */
+export type DispatchSource = {
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Enough
+     */
+    enough: boolean;
+    /**
+     * Is Default
+     */
+    is_default: boolean;
+    /**
+     * Lines
+     */
+    lines: Array<SourceLine>;
+    /**
+     * Location Id
+     */
+    location_id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * Expert
  */
 export type Expert = {
@@ -2201,6 +2664,10 @@ export type ExportInput = {
      */
     from?: string | null;
     /**
+     * Location Id
+     */
+    location_id?: string | null;
+    /**
      * Report
      */
     report: 'stock-summary' | 'valuation' | 'movements-by-source' | 'low-out-of-stock' | 'supplier-purchases' | 'sales-split' | 'analytics' | 'reconciliation';
@@ -2208,6 +2675,10 @@ export type ExportInput = {
      * To
      */
     to?: string | null;
+    /**
+     * Unit
+     */
+    unit?: string | null;
 };
 
 /**
@@ -2573,6 +3044,16 @@ export type FindOrCreateConversationRequest = {
 };
 
 /**
+ * GoodsReceivedRequest
+ */
+export type GoodsReceivedRequest = {
+    /**
+     * Resellable
+     */
+    resellable: boolean;
+};
+
+/**
  * HideReviewRequest
  */
 export type HideReviewRequest = {
@@ -2580,6 +3061,26 @@ export type HideReviewRequest = {
      * Reason
      */
     reason: string;
+};
+
+/**
+ * HomeRows
+ *
+ * The product rows of the home screen. `popular` is by views over 30 days; `nearby` is empty without a city.
+ */
+export type HomeRows = {
+    /**
+     * Nearby
+     */
+    nearby: Array<ListingWithRelations>;
+    /**
+     * Newest
+     */
+    newest: Array<ListingWithRelations>;
+    /**
+     * Popular
+     */
+    popular: Array<ListingWithRelations>;
 };
 
 /**
@@ -2806,6 +3307,10 @@ export type Listing = {
      */
     crop_compatibility: Array<string>;
     /**
+     * Delivery Days
+     */
+    delivery_days?: number | null;
+    /**
      * Description
      */
     description?: string | null;
@@ -2835,9 +3340,21 @@ export type Listing = {
      */
     quantity: number;
     /**
+     * Rating Avg
+     */
+    rating_avg?: number | null;
+    /**
+     * Rating Count
+     */
+    rating_count?: number;
+    /**
      * Seller Role
      */
     seller_role?: string | null;
+    /**
+     * Specifications
+     */
+    specifications?: Array<Specification>;
     /**
      * Status
      */
@@ -2854,6 +3371,16 @@ export type Listing = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * ListingCount
+ */
+export type ListingCount = {
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -2906,6 +3433,10 @@ export type ListingInput = {
      */
     crop_compatibility?: Array<string>;
     /**
+     * Delivery Days
+     */
+    delivery_days?: number | null;
+    /**
      * Description
      */
     description?: string | null;
@@ -2929,6 +3460,10 @@ export type ListingInput = {
      * Quantity
      */
     quantity: number;
+    /**
+     * Specifications
+     */
+    specifications?: Array<Specification>;
     /**
      * Title
      */
@@ -2992,6 +3527,10 @@ export type ListingUpdateInput = {
      */
     crop_compatibility?: Array<string> | null;
     /**
+     * Delivery Days
+     */
+    delivery_days?: number | null;
+    /**
      * Description
      */
     description?: string | null;
@@ -3015,6 +3554,10 @@ export type ListingUpdateInput = {
      * Quantity
      */
     quantity?: number | null;
+    /**
+     * Specifications
+     */
+    specifications?: Array<Specification> | null;
     /**
      * Title
      */
@@ -3057,6 +3600,10 @@ export type ListingWithRelations = {
      */
     crop_compatibility: Array<string>;
     /**
+     * Delivery Days
+     */
+    delivery_days?: number | null;
+    /**
      * Description
      */
     description?: string | null;
@@ -3087,9 +3634,21 @@ export type ListingWithRelations = {
      */
     quantity: number;
     /**
+     * Rating Avg
+     */
+    rating_avg?: number | null;
+    /**
+     * Rating Count
+     */
+    rating_count?: number;
+    /**
      * Seller Role
      */
     seller_role?: string | null;
+    /**
+     * Specifications
+     */
+    specifications?: Array<Specification>;
     /**
      * Status
      */
@@ -3117,6 +3676,14 @@ export type LocationInput = {
      */
     address?: string | null;
     /**
+     * Capacity
+     */
+    capacity?: number | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
      * Is Active
      */
     is_active?: boolean;
@@ -3124,6 +3691,14 @@ export type LocationInput = {
      * Is Default
      */
     is_default?: boolean;
+    /**
+     * Keeper Name
+     */
+    keeper_name?: string | null;
+    /**
+     * Keeper Phone
+     */
+    keeper_phone?: string | null;
     /**
      * Kind
      */
@@ -3143,6 +3718,14 @@ export type LocationUpdateInput = {
      */
     address?: string | null;
     /**
+     * Capacity
+     */
+    capacity?: number | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
      * Is Active
      */
     is_active?: boolean | null;
@@ -3150,6 +3733,14 @@ export type LocationUpdateInput = {
      * Is Default
      */
     is_default?: boolean | null;
+    /**
+     * Keeper Name
+     */
+    keeper_name?: string | null;
+    /**
+     * Keeper Phone
+     */
+    keeper_phone?: string | null;
     /**
      * Kind
      */
@@ -3203,9 +3794,25 @@ export type LowStockRow = {
      */
     days_of_cover?: number | null;
     /**
+     * From Location Id
+     */
+    from_location_id?: string | null;
+    /**
+     * From Location Name
+     */
+    from_location_name?: string | null;
+    /**
+     * From Quantity
+     */
+    from_quantity?: number | null;
+    /**
      * Location Id
      */
     location_id?: string | null;
+    /**
+     * Location Name
+     */
+    location_name?: string | null;
     /**
      * Name
      */
@@ -3241,16 +3848,6 @@ export type LowStockRow = {
 };
 
 /**
- * MarkPaymentFailedRequest
- */
-export type MarkPaymentFailedRequest = {
-    /**
-     * Reason
-     */
-    reason?: string | null;
-};
-
-/**
  * Message
  */
 export type Message = {
@@ -3282,6 +3879,16 @@ export type Message = {
      * Sender Id
      */
     sender_id: string;
+};
+
+/**
+ * MinimumInput
+ */
+export type MinimumInput = {
+    /**
+     * Min Quantity
+     */
+    min_quantity: number | null;
 };
 
 /**
@@ -3373,9 +3980,13 @@ export type Movement = {
      */
     reason?: string | null;
     /**
+     * Reversal Of
+     */
+    reversal_of?: string | null;
+    /**
      * Source
      */
-    source: 'ZARAILINK_ORDER' | 'LOCAL_SALE' | 'PURCHASE' | 'RESTOCK' | 'MANUAL_ADJUSTMENT' | 'DAMAGE' | 'EXPIRY' | 'TRANSFER' | 'OTHER';
+    source: 'ZARAILINK_ORDER' | 'ZARAILINK_RETURN' | 'LOCAL_SALE' | 'PURCHASE' | 'RESTOCK' | 'MANUAL_ADJUSTMENT' | 'DAMAGE' | 'EXPIRY' | 'TRANSFER' | 'OTHER' | 'SUPPLIER_RETURN';
     /**
      * Transfer Id
      */
@@ -3402,6 +4013,14 @@ export type MovementsBySourceReport = {
      * To
      */
     to: string;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Units
+     */
+    units: Array<string>;
 };
 
 /**
@@ -3475,21 +4094,61 @@ export type Order = {
      */
     buyer_id: string;
     /**
+     * Buyer Note
+     */
+    buyer_note?: string | null;
+    /**
+     * Contact Phone
+     */
+    contact_phone?: string | null;
+    /**
      * Created At
      */
     created_at: string;
+    /**
+     * Delivered At
+     */
+    delivered_at?: string | null;
+    /**
+     * Delivery Address
+     */
+    delivery_address?: string | null;
     /**
      * Delivery Charge
      */
     delivery_charge: number;
     /**
+     * Delivery City
+     */
+    delivery_city?: string | null;
+    /**
+     * Dispatched At
+     */
+    dispatched_at?: string | null;
+    /**
+     * Disputed At
+     */
+    disputed_at?: string | null;
+    /**
+     * Fulfilment
+     */
+    fulfilment: 'delivery' | 'pickup';
+    /**
      * Id
      */
     id: string;
     /**
+     * Order Number
+     */
+    order_number: number;
+    /**
      * Product Subtotal
      */
     product_subtotal: number;
+    /**
+     * Received At
+     */
+    received_at?: string | null;
     /**
      * Seller Id
      */
@@ -3497,7 +4156,15 @@ export type Order = {
     /**
      * Status
      */
-    status: 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired';
+    status: 'awaiting_payment' | 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'delivery_failed' | 'delivered' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | 'returned';
+    /**
+     * Status Reason
+     */
+    status_reason?: string | null;
+    /**
+     * Submitted At
+     */
+    submitted_at?: string | null;
     /**
      * Total
      */
@@ -3506,6 +4173,24 @@ export type Order = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * OrderCounts
+ */
+export type OrderCounts = {
+    /**
+     * Cancelled
+     */
+    cancelled: number;
+    /**
+     * Completed
+     */
+    completed: number;
+    /**
+     * Open
+     */
+    open: number;
 };
 
 /**
@@ -3520,6 +4205,10 @@ export type OrderItemWithListing = {
      * Id
      */
     id: string;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
     listing?: OrderListingRef | null;
     /**
      * Listing Id
@@ -3533,6 +4222,14 @@ export type OrderItemWithListing = {
      * Quantity
      */
     quantity: number;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Unit
+     */
+    unit?: string | null;
     /**
      * Unit Price
      */
@@ -3586,6 +4283,66 @@ export type OrderProfileRef = {
 };
 
 /**
+ * OrderRefund
+ */
+export type OrderRefund = {
+    /**
+     * Amount
+     */
+    amount: number;
+    /**
+     * Confirmed At
+     */
+    confirmed_at?: string | null;
+    /**
+     * Method
+     */
+    method: 'cash' | 'bank_transfer' | 'jazzcash' | 'easypaisa';
+    /**
+     * Reference
+     */
+    reference?: string | null;
+    /**
+     * Sent At
+     */
+    sent_at: string;
+};
+
+/**
+ * OrderReturn
+ */
+export type OrderReturn = {
+    /**
+     * Decided At
+     */
+    decided_at?: string | null;
+    /**
+     * Decision Reason
+     */
+    decision_reason?: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Received At
+     */
+    received_at?: string | null;
+    /**
+     * Requested At
+     */
+    requested_at: string;
+    /**
+     * Resellable
+     */
+    resellable?: boolean | null;
+    /**
+     * Status
+     */
+    status: 'requested' | 'approved' | 'rejected' | 'received';
+};
+
+/**
  * OrderStatusHistoryEntry
  */
 export type OrderStatusHistoryEntry = {
@@ -3600,7 +4357,7 @@ export type OrderStatusHistoryEntry = {
     /**
      * From Status
      */
-    from_status: 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | null;
+    from_status: 'awaiting_payment' | 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'delivery_failed' | 'delivered' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | 'returned' | null;
     /**
      * Id
      */
@@ -3612,7 +4369,7 @@ export type OrderStatusHistoryEntry = {
     /**
      * To Status
      */
-    to_status: 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired';
+    to_status: 'awaiting_payment' | 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'delivery_failed' | 'delivered' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | 'returned';
 };
 
 /**
@@ -3629,13 +4386,53 @@ export type OrderWithItems = {
      */
     buyer_id: string;
     /**
+     * Buyer Note
+     */
+    buyer_note?: string | null;
+    /**
+     * Contact Phone
+     */
+    contact_phone?: string | null;
+    /**
      * Created At
      */
     created_at: string;
     /**
+     * Deadline At
+     */
+    deadline_at?: string | null;
+    /**
+     * Delivered At
+     */
+    delivered_at?: string | null;
+    /**
+     * Delivery Address
+     */
+    delivery_address?: string | null;
+    /**
      * Delivery Charge
      */
     delivery_charge: number;
+    /**
+     * Delivery City
+     */
+    delivery_city?: string | null;
+    /**
+     * Dispatched At
+     */
+    dispatched_at?: string | null;
+    /**
+     * Dispute Until
+     */
+    dispute_until?: string | null;
+    /**
+     * Disputed At
+     */
+    disputed_at?: string | null;
+    /**
+     * Fulfilment
+     */
+    fulfilment: 'delivery' | 'pickup';
     /**
      * Id
      */
@@ -3645,6 +4442,11 @@ export type OrderWithItems = {
      */
     order_items?: Array<OrderItemWithListing>;
     /**
+     * Order Number
+     */
+    order_number: number;
+    order_return?: OrderReturn | null;
+    /**
      * Payments
      */
     payments?: Array<OrderPaymentSummary>;
@@ -3652,6 +4454,11 @@ export type OrderWithItems = {
      * Product Subtotal
      */
     product_subtotal: number;
+    /**
+     * Received At
+     */
+    received_at?: string | null;
+    refund?: OrderRefund | null;
     seller?: OrderProfileRef | null;
     /**
      * Seller Id
@@ -3660,7 +4467,15 @@ export type OrderWithItems = {
     /**
      * Status
      */
-    status: 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired';
+    status: 'awaiting_payment' | 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'delivery_failed' | 'delivered' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | 'returned';
+    /**
+     * Status Reason
+     */
+    status_reason?: string | null;
+    /**
+     * Submitted At
+     */
+    submitted_at?: string | null;
     /**
      * Total
      */
@@ -3679,6 +4494,10 @@ export type OwnerRef = {
      * Avatar Url
      */
     avatar_url?: string | null;
+    /**
+     * Delivery Charge
+     */
+    delivery_charge?: number;
     /**
      * Full Name
      */
@@ -3793,6 +4612,20 @@ export type PaymentTransaction = {
      * Payment Id
      */
     payment_id: string;
+};
+
+/**
+ * PlaceMinimum
+ */
+export type PlaceMinimum = {
+    /**
+     * Location Id
+     */
+    location_id: string;
+    /**
+     * Min Quantity
+     */
+    min_quantity: number;
 };
 
 /**
@@ -3950,7 +4783,7 @@ export type PredictionRecord = {
  * RFC 9457 problem details. `code` is a stable machine-readable identifier; `title` is English text.
  */
 export type ProblemDetail = {
-    code: 'bad_request' | 'unauthenticated' | 'token_invalid' | 'auth_unavailable' | 'account_suspended' | 'account_not_approved' | 'sign_in_again' | 'insufficient_role' | 'incorrect_password' | 'forbidden' | 'not_found' | 'conflict' | 'idempotency_in_progress' | 'idempotency_key_reused' | 'payload_too_large' | 'validation_failed' | 'insufficient_stock' | 'listing_unavailable' | 'invalid_transition' | 'application_incomplete' | 'application_locked' | 'rate_limited' | 'service_unavailable' | 'server_error';
+    code: 'bad_request' | 'unauthenticated' | 'token_invalid' | 'code_expired' | 'auth_unavailable' | 'account_suspended' | 'account_not_approved' | 'sign_in_again' | 'insufficient_role' | 'incorrect_password' | 'forbidden' | 'not_found' | 'conflict' | 'idempotency_in_progress' | 'idempotency_key_reused' | 'payload_too_large' | 'validation_failed' | 'insufficient_stock' | 'listing_unavailable' | 'invalid_transition' | 'checkout_changed' | 'application_incomplete' | 'application_locked' | 'rate_limited' | 'service_unavailable' | 'server_error';
     detail?: string | null;
     errors?: Array<{
         loc?: Array<string | number>;
@@ -4091,6 +4924,10 @@ export type ProductView = {
      */
     listings?: Array<ListingSummary>;
     /**
+     * Minimums
+     */
+    minimums?: Array<PlaceMinimum>;
+    /**
      * Name
      */
     name: string;
@@ -4215,6 +5052,10 @@ export type ProfileUpdateRequest = {
      */
     country?: string | null;
     /**
+     * Delivery Charge
+     */
+    delivery_charge?: number;
+    /**
      * Full Name
      */
     full_name?: string | null;
@@ -4285,9 +5126,13 @@ export type Purchase = {
      */
     reference?: string | null;
     /**
+     * Returned
+     */
+    returned?: Array<ReturnedQuantity>;
+    /**
      * Status
      */
-    status: 'draft' | 'received' | 'cancelled';
+    status: 'draft' | 'part_received' | 'received' | 'cancelled';
     /**
      * Supplier Id
      */
@@ -4357,6 +5202,10 @@ export type PurchaseItem = {
      */
     quantity: number;
     /**
+     * Quantity Received
+     */
+    quantity_received?: number;
+    /**
      * Unit Cost
      */
     unit_cost?: number | null;
@@ -4410,6 +5259,70 @@ export type PurchaseUpdateInput = {
      * Supplier Id
      */
     supplier_id?: string | null;
+};
+
+/**
+ * ReceiptInput
+ */
+export type ReceiptInput = {
+    /**
+     * Lines
+     */
+    lines: Array<ReceiptLine>;
+};
+
+/**
+ * ReceiptLine
+ */
+export type ReceiptLine = {
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+    /**
+     * Item Id
+     */
+    item_id: string;
+    /**
+     * Location Id
+     */
+    location_id?: string | null;
+    /**
+     * Lot Number
+     */
+    lot_number?: string | null;
+    /**
+     * Quantity
+     */
+    quantity: number;
+};
+
+/**
+ * ReceiveInput
+ */
+export type ReceiveInput = {
+    /**
+     * Lines
+     */
+    lines: Array<ReceivedLine>;
+    /**
+     * Shortage Reason
+     */
+    shortage_reason?: string | null;
+};
+
+/**
+ * ReceivedLine
+ */
+export type ReceivedLine = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
 };
 
 /**
@@ -4491,6 +5404,24 @@ export type ReconciliationReportRow = {
 };
 
 /**
+ * RecordRefundRequest
+ */
+export type RecordRefundRequest = {
+    /**
+     * Amount
+     */
+    amount: number;
+    /**
+     * Method
+     */
+    method: 'cash' | 'bank_transfer' | 'jazzcash' | 'easypaisa';
+    /**
+     * Reference
+     */
+    reference?: string | null;
+};
+
+/**
  * RegisterDocumentRequest
  *
  * A file the applicant has uploaded to their own folder of their role's bucket, to attach to the application.
@@ -4509,6 +5440,30 @@ export type RegisterDocumentRequest = {
      * Storage Path
      */
     storage_path: string;
+};
+
+/**
+ * RelatedListings
+ */
+export type RelatedListings = {
+    /**
+     * Same Seller
+     */
+    same_seller: Array<ListingWithRelations>;
+    /**
+     * Similar
+     */
+    similar: Array<ListingWithRelations>;
+};
+
+/**
+ * RemoveExpiredInput
+ */
+export type RemoveExpiredInput = {
+    /**
+     * Location Id
+     */
+    location_id: string;
 };
 
 /**
@@ -4707,6 +5662,32 @@ export type RequiredDocumentUpdate = {
 };
 
 /**
+ * Reservation
+ */
+export type Reservation = {
+    /**
+     * Order Id
+     */
+    order_id: string;
+    /**
+     * Order Number
+     */
+    order_number: number;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
  * ResolveReportRequest
  */
 export type ResolveReportRequest = {
@@ -4724,6 +5705,44 @@ export type RetryResult = {
      * Applied
      */
     applied: number;
+};
+
+/**
+ * ReturnDecisionRequest
+ */
+export type ReturnDecisionRequest = {
+    /**
+     * Approve
+     */
+    approve: boolean;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
+ * ReturnRequest
+ */
+export type ReturnRequest = {
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * ReturnedQuantity
+ */
+export type ReturnedQuantity = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
 };
 
 /**
@@ -4766,6 +5785,10 @@ export type Review = {
      * Order Id
      */
     order_id: string | null;
+    /**
+     * Photo Urls
+     */
+    photo_urls?: Array<string>;
     /**
      * Rating
      */
@@ -4835,6 +5858,10 @@ export type ReviewWithBuyer = {
      * Order Id
      */
     order_id: string | null;
+    /**
+     * Photo Urls
+     */
+    photo_urls?: Array<string>;
     /**
      * Rating
      */
@@ -4927,6 +5954,14 @@ export type SalesSplitReport = {
      * To
      */
     to: string;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Units
+     */
+    units: Array<string>;
 };
 
 /**
@@ -4977,6 +6012,28 @@ export type SandboxStartRequest = {
 };
 
 /**
+ * SellerSummary
+ */
+export type SellerSummary = {
+    /**
+     * Active Listings
+     */
+    active_listings: number;
+    /**
+     * Member Since
+     */
+    member_since: string;
+    /**
+     * Rating Avg
+     */
+    rating_avg?: number | null;
+    /**
+     * Rating Count
+     */
+    rating_count: number;
+};
+
+/**
  * SendConsultationMessageRequest
  */
 export type SendConsultationMessageRequest = {
@@ -4992,6 +6049,20 @@ export type SendConsultationMessageRequest = {
      * Recommended Listing Id
      */
     recommended_listing_id?: string | null;
+};
+
+/**
+ * SendLine
+ */
+export type SendLine = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
 };
 
 /**
@@ -5019,6 +6090,32 @@ export type SignedUrl = {
 };
 
 /**
+ * SourceLine
+ */
+export type SourceLine = {
+    /**
+     * Available
+     */
+    available: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Needed
+     */
+    needed: number;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Unit
+     */
+    unit: string;
+};
+
+/**
  * SourceTotal
  */
 export type SourceTotal = {
@@ -5041,7 +6138,21 @@ export type SourceTotal = {
     /**
      * Source
      */
-    source: 'ZARAILINK_ORDER' | 'LOCAL_SALE' | 'PURCHASE' | 'RESTOCK' | 'MANUAL_ADJUSTMENT' | 'DAMAGE' | 'EXPIRY' | 'TRANSFER' | 'OTHER';
+    source: 'ZARAILINK_ORDER' | 'ZARAILINK_RETURN' | 'LOCAL_SALE' | 'PURCHASE' | 'RESTOCK' | 'MANUAL_ADJUSTMENT' | 'DAMAGE' | 'EXPIRY' | 'TRANSFER' | 'OTHER' | 'SUPPLIER_RETURN';
+};
+
+/**
+ * Specification
+ */
+export type Specification = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
 };
 
 /**
@@ -5049,9 +6160,25 @@ export type SourceTotal = {
  */
 export type StockAlert = {
     /**
+     * From Location Id
+     */
+    from_location_id?: string | null;
+    /**
+     * From Location Name
+     */
+    from_location_name?: string | null;
+    /**
+     * From Quantity
+     */
+    from_quantity?: number | null;
+    /**
      * Location Id
      */
     location_id?: string | null;
+    /**
+     * Location Name
+     */
+    location_name?: string | null;
     /**
      * Name
      */
@@ -5080,6 +6207,36 @@ export type StockAlert = {
      * Unit
      */
     unit: string;
+};
+
+/**
+ * StockCount
+ */
+export type StockCount = {
+    /**
+     * Closed At
+     */
+    closed_at?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Lines
+     */
+    lines: Array<CountLine>;
+    /**
+     * Location Id
+     */
+    location_id: string;
+    /**
+     * Started At
+     */
+    started_at: string;
+    /**
+     * Status
+     */
+    status: 'open' | 'posted' | 'cancelled';
 };
 
 /**
@@ -5182,9 +6339,9 @@ export type StockSummaryReport = {
      */
     to: string;
     /**
-     * Total Quantity
+     * Totals
      */
-    total_quantity: number;
+    totals: Array<UnitQuantity>;
 };
 
 /**
@@ -5322,9 +6479,9 @@ export type SupplierPurchaseRow = {
      */
     purchases: number;
     /**
-     * Quantity
+     * Quantities
      */
-    quantity: number;
+    quantities: Array<UnitQuantity>;
     /**
      * Supplier Id
      */
@@ -5364,9 +6521,31 @@ export type SupplierPurchasesReport = {
      */
     total_purchases: number;
     /**
-     * Total Quantity
+     * Totals
      */
-    total_quantity: number;
+    totals: Array<UnitQuantity>;
+};
+
+/**
+ * SupplierReturnInput
+ */
+export type SupplierReturnInput = {
+    /**
+     * Location Id
+     */
+    location_id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Reason
+     */
+    reason: string;
 };
 
 /**
@@ -5450,6 +6629,48 @@ export type SyncLogEntry = {
 };
 
 /**
+ * Transfer
+ */
+export type Transfer = {
+    /**
+     * Closed At
+     */
+    closed_at?: string | null;
+    /**
+     * From Location Id
+     */
+    from_location_id: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Lines
+     */
+    lines: Array<TransferLine>;
+    /**
+     * Sent At
+     */
+    sent_at: string;
+    /**
+     * Shortage Reason
+     */
+    shortage_reason?: string | null;
+    /**
+     * Status
+     */
+    status: 'sent' | 'received' | 'cancelled';
+    /**
+     * To Location Id
+     */
+    to_location_id: string;
+    /**
+     * Vehicle
+     */
+    vehicle?: string | null;
+};
+
+/**
  * TransferInput
  */
 export type TransferInput = {
@@ -5458,21 +6679,35 @@ export type TransferInput = {
      */
     from_location_id: string;
     /**
-     * Product Id
+     * Lines
      */
-    product_id: string;
-    /**
-     * Quantity
-     */
-    quantity: number;
-    /**
-     * Reason
-     */
-    reason?: string | null;
+    lines: Array<SendLine>;
     /**
      * To Location Id
      */
     to_location_id: string;
+    /**
+     * Vehicle
+     */
+    vehicle?: string | null;
+};
+
+/**
+ * TransferLine
+ */
+export type TransferLine = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quantity Received
+     */
+    quantity_received?: number | null;
+    /**
+     * Quantity Sent
+     */
+    quantity_sent: number;
 };
 
 /**
@@ -5513,6 +6748,20 @@ export type Unit = {
      * Label
      */
     label: string;
+};
+
+/**
+ * UnitQuantity
+ */
+export type UnitQuantity = {
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Unit
+     */
+    unit: string;
 };
 
 /**
@@ -5576,13 +6825,21 @@ export type UpdateListingStatusRequest = {
  */
 export type UpdateOrderStatusRequest = {
     /**
+     * Cash Collected
+     */
+    cash_collected?: boolean | null;
+    /**
+     * Location Id
+     */
+    location_id?: string | null;
+    /**
      * Reason
      */
     reason?: string | null;
     /**
      * To
      */
-    to: 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired';
+    to: 'awaiting_payment' | 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'delivery_failed' | 'delivered' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | 'returned';
 };
 
 /**
@@ -5681,6 +6938,16 @@ export type ValuationRow = {
  * ViewCountsRequest
  */
 export type ViewCountsRequest = {
+    /**
+     * Listing Ids
+     */
+    listing_ids: Array<string>;
+};
+
+/**
+ * WishlistMergeRequest
+ */
+export type WishlistMergeRequest = {
     /**
      * Listing Ids
      */
@@ -5810,6 +7077,14 @@ export type AppInventorySchemasLocation = {
      */
     address?: string | null;
     /**
+     * Capacity
+     */
+    capacity?: number | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
      * Created At
      */
     created_at: string;
@@ -5829,6 +7104,14 @@ export type AppInventorySchemasLocation = {
      * Is Default
      */
     is_default: boolean;
+    /**
+     * Keeper Name
+     */
+    keeper_name?: string | null;
+    /**
+     * Keeper Phone
+     */
+    keeper_phone?: string | null;
     /**
      * Kind
      */
@@ -6455,7 +7738,11 @@ export type AdminListAllOrdersData = {
         /**
          * Status
          */
-        status?: 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | null;
+        status?: 'awaiting_payment' | 'pending' | 'confirmed' | 'processing' | 'ready' | 'dispatched' | 'delivery_failed' | 'delivered' | 'completed' | 'cancelled' | 'rejected' | 'payment_failed' | 'disputed' | 'refunded' | 'expired' | 'returned' | null;
+        /**
+         * Overdue
+         */
+        overdue?: boolean;
         /**
          * Limit
          */
@@ -7056,6 +8343,136 @@ export type AnalyticsGetFarmerAnalyticsResponses = {
 
 export type AnalyticsGetFarmerAnalyticsResponse = AnalyticsGetFarmerAnalyticsResponses[keyof AnalyticsGetFarmerAnalyticsResponses];
 
+export type CartGetCartData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/cart';
+};
+
+export type CartGetCartErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type CartGetCartError = CartGetCartErrors[keyof CartGetCartErrors];
+
+export type CartGetCartResponses = {
+    /**
+     * Response Cart Get Cart
+     *
+     * Successful Response
+     */
+    200: Array<CartLine>;
+};
+
+export type CartGetCartResponse = CartGetCartResponses[keyof CartGetCartResponses];
+
+export type CartMergeCartData = {
+    body: CartMergeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/cart/merge';
+};
+
+export type CartMergeCartErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type CartMergeCartError = CartMergeCartErrors[keyof CartMergeCartErrors];
+
+export type CartMergeCartResponses = {
+    /**
+     * Response Cart Merge Cart
+     *
+     * Successful Response
+     */
+    200: Array<CartLine>;
+};
+
+export type CartMergeCartResponse = CartMergeCartResponses[keyof CartMergeCartResponses];
+
+export type CartDeleteCartLineData = {
+    body?: never;
+    path: {
+        /**
+         * Listing Id
+         */
+        listing_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cart/{listing_id}';
+};
+
+export type CartDeleteCartLineErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type CartDeleteCartLineError = CartDeleteCartLineErrors[keyof CartDeleteCartLineErrors];
+
+export type CartDeleteCartLineResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type CartDeleteCartLineResponse = CartDeleteCartLineResponses[keyof CartDeleteCartLineResponses];
+
+export type CartSetCartLineData = {
+    body: CartQuantityRequest;
+    path: {
+        /**
+         * Listing Id
+         */
+        listing_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cart/{listing_id}';
+};
+
+export type CartSetCartLineErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type CartSetCartLineError = CartSetCartLineErrors[keyof CartSetCartLineErrors];
+
+export type CartSetCartLineResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type CartSetCartLineResponse = CartSetCartLineResponses[keyof CartSetCartLineResponses];
+
 export type ConsultationsCreateRequestData = {
     body: CreateConsultationRequest;
     path?: never;
@@ -7569,6 +8986,40 @@ export type DealerRemoveMyDocumentResponses = {
 };
 
 export type DealerRemoveMyDocumentResponse = DealerRemoveMyDocumentResponses[keyof DealerRemoveMyDocumentResponses];
+
+export type DealerGetMyDocumentUrlData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/dealer/application/documents/{document_id}/url';
+};
+
+export type DealerGetMyDocumentUrlErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type DealerGetMyDocumentUrlError = DealerGetMyDocumentUrlErrors[keyof DealerGetMyDocumentUrlErrors];
+
+export type DealerGetMyDocumentUrlResponses = {
+    /**
+     * Successful Response
+     */
+    200: SignedUrl;
+};
+
+export type DealerGetMyDocumentUrlResponse = DealerGetMyDocumentUrlResponses[keyof DealerGetMyDocumentUrlResponses];
 
 export type DealerListInventoryData = {
     body?: never;
@@ -8700,6 +10151,40 @@ export type ExpertRemoveMyDocumentResponses = {
 
 export type ExpertRemoveMyDocumentResponse = ExpertRemoveMyDocumentResponses[keyof ExpertRemoveMyDocumentResponses];
 
+export type ExpertGetMyDocumentUrlData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/expert/application/documents/{document_id}/url';
+};
+
+export type ExpertGetMyDocumentUrlErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type ExpertGetMyDocumentUrlError = ExpertGetMyDocumentUrlErrors[keyof ExpertGetMyDocumentUrlErrors];
+
+export type ExpertGetMyDocumentUrlResponses = {
+    /**
+     * Successful Response
+     */
+    200: SignedUrl;
+};
+
+export type ExpertGetMyDocumentUrlResponse = ExpertGetMyDocumentUrlResponses[keyof ExpertGetMyDocumentUrlResponses];
+
 export type ExpertGetMyProfileData = {
     body?: never;
     path?: never;
@@ -9180,7 +10665,12 @@ export type FarmerUpsertFarmerProfileResponse = FarmerUpsertFarmerProfileRespons
 export type InventoryGetAlertsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Location Id
+         */
+        location_id?: string | null;
+    };
     url: '/api/v1/inventory/alerts';
 };
 
@@ -9211,7 +10701,12 @@ export type InventoryGetAlertsResponse = InventoryGetAlertsResponses[keyof Inven
 export type InventoryGetLowStockData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Location Id
+         */
+        location_id?: string | null;
+    };
     url: '/api/v1/inventory/alerts/low-stock';
 };
 
@@ -9242,7 +10737,12 @@ export type InventoryGetLowStockResponse = InventoryGetLowStockResponses[keyof I
 export type InventoryGetOutOfStockData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Location Id
+         */
+        location_id?: string | null;
+    };
     url: '/api/v1/inventory/alerts/out-of-stock';
 };
 
@@ -9328,10 +10828,310 @@ export type InventoryPutAlertSettingsResponses = {
 
 export type InventoryPutAlertSettingsResponse = InventoryPutAlertSettingsResponses[keyof InventoryPutAlertSettingsResponses];
 
+export type InventoryGetBatchesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Within Days
+         */
+        within_days?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/inventory/batches';
+};
+
+export type InventoryGetBatchesErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryGetBatchesError = InventoryGetBatchesErrors[keyof InventoryGetBatchesErrors];
+
+export type InventoryGetBatchesResponses = {
+    /**
+     * Response Inventory Get Batches
+     *
+     * Successful Response
+     */
+    200: Array<Batch>;
+};
+
+export type InventoryGetBatchesResponse = InventoryGetBatchesResponses[keyof InventoryGetBatchesResponses];
+
+export type InventoryPostRemoveData = {
+    body: RemoveExpiredInput;
+    path: {
+        /**
+         * Batch Id
+         */
+        batch_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/batches/{batch_id}/remove';
+};
+
+export type InventoryPostRemoveErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostRemoveError = InventoryPostRemoveErrors[keyof InventoryPostRemoveErrors];
+
+export type InventoryPostRemoveResponses = {
+    /**
+     * Successful Response
+     */
+    201: BatchRemoved;
+};
+
+export type InventoryPostRemoveResponse = InventoryPostRemoveResponses[keyof InventoryPostRemoveResponses];
+
+export type InventoryGetCountsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'open' | 'posted' | 'cancelled' | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/inventory/counts';
+};
+
+export type InventoryGetCountsErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryGetCountsError = InventoryGetCountsErrors[keyof InventoryGetCountsErrors];
+
+export type InventoryGetCountsResponses = {
+    /**
+     * Response Inventory Get Counts
+     *
+     * Successful Response
+     */
+    200: Array<StockCount>;
+};
+
+export type InventoryGetCountsResponse = InventoryGetCountsResponses[keyof InventoryGetCountsResponses];
+
+export type InventoryPostCountStartData = {
+    body: CountInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/inventory/counts';
+};
+
+export type InventoryPostCountStartErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostCountStartError = InventoryPostCountStartErrors[keyof InventoryPostCountStartErrors];
+
+export type InventoryPostCountStartResponses = {
+    /**
+     * Successful Response
+     */
+    201: StockCount;
+};
+
+export type InventoryPostCountStartResponse = InventoryPostCountStartResponses[keyof InventoryPostCountStartResponses];
+
+export type InventoryGetCountData = {
+    body?: never;
+    path: {
+        /**
+         * Count Id
+         */
+        count_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/counts/{count_id}';
+};
+
+export type InventoryGetCountErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryGetCountError = InventoryGetCountErrors[keyof InventoryGetCountErrors];
+
+export type InventoryGetCountResponses = {
+    /**
+     * Successful Response
+     */
+    200: StockCount;
+};
+
+export type InventoryGetCountResponse = InventoryGetCountResponses[keyof InventoryGetCountResponses];
+
+export type InventoryPostCountCancelData = {
+    body?: never;
+    path: {
+        /**
+         * Count Id
+         */
+        count_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/counts/{count_id}/cancel';
+};
+
+export type InventoryPostCountCancelErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostCountCancelError = InventoryPostCountCancelErrors[keyof InventoryPostCountCancelErrors];
+
+export type InventoryPostCountCancelResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type InventoryPostCountCancelResponse = InventoryPostCountCancelResponses[keyof InventoryPostCountCancelResponses];
+
+export type InventoryPutCountLineData = {
+    body: CountLineInput;
+    path: {
+        /**
+         * Count Id
+         */
+        count_id: string;
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/counts/{count_id}/lines/{product_id}';
+};
+
+export type InventoryPutCountLineErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPutCountLineError = InventoryPutCountLineErrors[keyof InventoryPutCountLineErrors];
+
+export type InventoryPutCountLineResponses = {
+    /**
+     * Successful Response
+     */
+    200: StockCount;
+};
+
+export type InventoryPutCountLineResponse = InventoryPutCountLineResponses[keyof InventoryPutCountLineResponses];
+
+export type InventoryPostCountData = {
+    body?: never;
+    path: {
+        /**
+         * Count Id
+         */
+        count_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/counts/{count_id}/post';
+};
+
+export type InventoryPostCountErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostCountError = InventoryPostCountErrors[keyof InventoryPostCountErrors];
+
+export type InventoryPostCountResponses = {
+    /**
+     * Successful Response
+     */
+    200: CountPosted;
+};
+
+export type InventoryPostCountResponse = InventoryPostCountResponses[keyof InventoryPostCountResponses];
+
 export type InventoryGetDashboardData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Location Id
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         */
+        unit?: string | null;
+    };
     url: '/api/v1/inventory/dashboard';
 };
 
@@ -9568,7 +11368,7 @@ export type InventoryGetMovementsData = {
         /**
          * Source
          */
-        source?: Array<'ZARAILINK_ORDER' | 'LOCAL_SALE' | 'PURCHASE' | 'RESTOCK' | 'MANUAL_ADJUSTMENT' | 'DAMAGE' | 'EXPIRY' | 'TRANSFER' | 'OTHER'> | null;
+        source?: Array<'ZARAILINK_ORDER' | 'ZARAILINK_RETURN' | 'LOCAL_SALE' | 'PURCHASE' | 'RESTOCK' | 'MANUAL_ADJUSTMENT' | 'DAMAGE' | 'EXPIRY' | 'TRANSFER' | 'OTHER' | 'SUPPLIER_RETURN'> | null;
         /**
          * Product Id
          */
@@ -9763,6 +11563,76 @@ export type InventoryGetOneMovementResponses = {
 };
 
 export type InventoryGetOneMovementResponse = InventoryGetOneMovementResponses[keyof InventoryGetOneMovementResponses];
+
+export type InventoryPostUndoData = {
+    body?: never;
+    path: {
+        /**
+         * Movement Id
+         */
+        movement_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/movements/{movement_id}/undo';
+};
+
+export type InventoryPostUndoErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostUndoError = InventoryPostUndoErrors[keyof InventoryPostUndoErrors];
+
+export type InventoryPostUndoResponses = {
+    /**
+     * Successful Response
+     */
+    201: Movement;
+};
+
+export type InventoryPostUndoResponse = InventoryPostUndoResponses[keyof InventoryPostUndoResponses];
+
+export type InventoryGetDispatchSourcesData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/orders/{order_id}/sources';
+};
+
+export type InventoryGetDispatchSourcesErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryGetDispatchSourcesError = InventoryGetDispatchSourcesErrors[keyof InventoryGetDispatchSourcesErrors];
+
+export type InventoryGetDispatchSourcesResponses = {
+    /**
+     * Response Inventory Get Dispatch Sources
+     *
+     * Successful Response
+     */
+    200: Array<DispatchSource>;
+};
+
+export type InventoryGetDispatchSourcesResponse = InventoryGetDispatchSourcesResponses[keyof InventoryGetDispatchSourcesResponses];
 
 export type InventoryGetProductsData = {
     body?: never;
@@ -10011,6 +11881,44 @@ export type InventoryRemoveProductListingResponses = {
 
 export type InventoryRemoveProductListingResponse = InventoryRemoveProductListingResponses[keyof InventoryRemoveProductListingResponses];
 
+export type InventoryPutMinimumData = {
+    body: MinimumInput;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Location Id
+         */
+        location_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/products/{product_id}/minimums/{location_id}';
+};
+
+export type InventoryPutMinimumErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPutMinimumError = InventoryPutMinimumErrors[keyof InventoryPutMinimumErrors];
+
+export type InventoryPutMinimumResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductView;
+};
+
+export type InventoryPutMinimumResponse = InventoryPutMinimumResponses[keyof InventoryPutMinimumResponses];
+
 export type InventoryGetPurchasesData = {
     body?: never;
     path?: never;
@@ -10018,7 +11926,7 @@ export type InventoryGetPurchasesData = {
         /**
          * Status
          */
-        status?: 'draft' | 'received' | 'cancelled' | null;
+        status?: 'draft' | 'part_received' | 'received' | 'cancelled' | null;
         /**
          * Limit
          */
@@ -10192,8 +12100,51 @@ export type InventoryPostCancelPurchaseResponses = {
 
 export type InventoryPostCancelPurchaseResponse = InventoryPostCancelPurchaseResponses[keyof InventoryPostCancelPurchaseResponses];
 
-export type InventoryPostReceivePurchaseData = {
+export type InventoryPostClosePurchaseData = {
     body?: never;
+    path: {
+        /**
+         * Purchase Id
+         */
+        purchase_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/purchases/{purchase_id}/close';
+};
+
+export type InventoryPostClosePurchaseErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostClosePurchaseError = InventoryPostClosePurchaseErrors[keyof InventoryPostClosePurchaseErrors];
+
+export type InventoryPostClosePurchaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: Purchase;
+};
+
+export type InventoryPostClosePurchaseResponse = InventoryPostClosePurchaseResponses[keyof InventoryPostClosePurchaseResponses];
+
+export type InventoryPostReceivePurchaseData = {
+    /**
+     * Request
+     */
+    body?: ReceiptInput | null;
+    headers?: {
+        /**
+         * Idempotency-Key
+         */
+        'Idempotency-Key'?: string | null;
+    };
     path: {
         /**
          * Purchase Id
@@ -10226,6 +12177,46 @@ export type InventoryPostReceivePurchaseResponses = {
 
 export type InventoryPostReceivePurchaseResponse = InventoryPostReceivePurchaseResponses[keyof InventoryPostReceivePurchaseResponses];
 
+export type InventoryPostSupplierReturnData = {
+    body: SupplierReturnInput;
+    headers?: {
+        /**
+         * Idempotency-Key
+         */
+        'Idempotency-Key'?: string | null;
+    };
+    path: {
+        /**
+         * Purchase Id
+         */
+        purchase_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/purchases/{purchase_id}/returns';
+};
+
+export type InventoryPostSupplierReturnErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostSupplierReturnError = InventoryPostSupplierReturnErrors[keyof InventoryPostSupplierReturnErrors];
+
+export type InventoryPostSupplierReturnResponses = {
+    /**
+     * Successful Response
+     */
+    201: Purchase;
+};
+
+export type InventoryPostSupplierReturnResponse = InventoryPostSupplierReturnResponses[keyof InventoryPostSupplierReturnResponses];
+
 export type InventoryGetAnalyticsData = {
     body?: never;
     path?: never;
@@ -10233,15 +12224,27 @@ export type InventoryGetAnalyticsData = {
         /**
          * From
          *
-         * First UTC day, inclusive (default: `to` - 29)
+         * First day (Pakistan), inclusive (default: `to` - 29)
          */
         from?: string | null;
         /**
          * To
          *
-         * Last UTC day, inclusive (default: today)
+         * Last day (Pakistan), inclusive (default: today)
          */
         to?: string | null;
+        /**
+         * Location Id
+         *
+         * One of the dealer's places (default: every place)
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         *
+         * The unit sums over products are counted in (default: the most used)
+         */
+        unit?: string | null;
     };
     url: '/api/v1/inventory/reports/analytics';
 };
@@ -10275,15 +12278,27 @@ export type InventoryGetLowOutOfStockData = {
         /**
          * From
          *
-         * First UTC day, inclusive (default: `to` - 29)
+         * First day (Pakistan), inclusive (default: `to` - 29)
          */
         from?: string | null;
         /**
          * To
          *
-         * Last UTC day, inclusive (default: today)
+         * Last day (Pakistan), inclusive (default: today)
          */
         to?: string | null;
+        /**
+         * Location Id
+         *
+         * One of the dealer's places (default: every place)
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         *
+         * The unit sums over products are counted in (default: the most used)
+         */
+        unit?: string | null;
     };
     url: '/api/v1/inventory/reports/low-out-of-stock';
 };
@@ -10317,15 +12332,27 @@ export type InventoryGetMovementsBySourceData = {
         /**
          * From
          *
-         * First UTC day, inclusive (default: `to` - 29)
+         * First day (Pakistan), inclusive (default: `to` - 29)
          */
         from?: string | null;
         /**
          * To
          *
-         * Last UTC day, inclusive (default: today)
+         * Last day (Pakistan), inclusive (default: today)
          */
         to?: string | null;
+        /**
+         * Location Id
+         *
+         * One of the dealer's places (default: every place)
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         *
+         * The unit sums over products are counted in (default: the most used)
+         */
+        unit?: string | null;
     };
     url: '/api/v1/inventory/reports/movements-by-source';
 };
@@ -10388,15 +12415,27 @@ export type InventoryGetSalesSplitData = {
         /**
          * From
          *
-         * First UTC day, inclusive (default: `to` - 29)
+         * First day (Pakistan), inclusive (default: `to` - 29)
          */
         from?: string | null;
         /**
          * To
          *
-         * Last UTC day, inclusive (default: today)
+         * Last day (Pakistan), inclusive (default: today)
          */
         to?: string | null;
+        /**
+         * Location Id
+         *
+         * One of the dealer's places (default: every place)
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         *
+         * The unit sums over products are counted in (default: the most used)
+         */
+        unit?: string | null;
     };
     url: '/api/v1/inventory/reports/sales-split';
 };
@@ -10430,15 +12469,27 @@ export type InventoryGetStockSummaryData = {
         /**
          * From
          *
-         * First UTC day, inclusive (default: `to` - 29)
+         * First day (Pakistan), inclusive (default: `to` - 29)
          */
         from?: string | null;
         /**
          * To
          *
-         * Last UTC day, inclusive (default: today)
+         * Last day (Pakistan), inclusive (default: today)
          */
         to?: string | null;
+        /**
+         * Location Id
+         *
+         * One of the dealer's places (default: every place)
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         *
+         * The unit sums over products are counted in (default: the most used)
+         */
+        unit?: string | null;
     };
     url: '/api/v1/inventory/reports/stock-summary';
 };
@@ -10472,15 +12523,27 @@ export type InventoryGetSupplierPurchasesData = {
         /**
          * From
          *
-         * First UTC day, inclusive (default: `to` - 29)
+         * First day (Pakistan), inclusive (default: `to` - 29)
          */
         from?: string | null;
         /**
          * To
          *
-         * Last UTC day, inclusive (default: today)
+         * Last day (Pakistan), inclusive (default: today)
          */
         to?: string | null;
+        /**
+         * Location Id
+         *
+         * One of the dealer's places (default: every place)
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         *
+         * The unit sums over products are counted in (default: the most used)
+         */
+        unit?: string | null;
     };
     url: '/api/v1/inventory/reports/supplier-purchases';
 };
@@ -10514,15 +12577,27 @@ export type InventoryGetValuationData = {
         /**
          * From
          *
-         * First UTC day, inclusive (default: `to` - 29)
+         * First day (Pakistan), inclusive (default: `to` - 29)
          */
         from?: string | null;
         /**
          * To
          *
-         * Last UTC day, inclusive (default: today)
+         * Last day (Pakistan), inclusive (default: today)
          */
         to?: string | null;
+        /**
+         * Location Id
+         *
+         * One of the dealer's places (default: every place)
+         */
+        location_id?: string | null;
+        /**
+         * Unit
+         *
+         * The unit sums over products are counted in (default: the most used)
+         */
+        unit?: string | null;
     };
     url: '/api/v1/inventory/reports/valuation';
 };
@@ -10548,6 +12623,46 @@ export type InventoryGetValuationResponses = {
 };
 
 export type InventoryGetValuationResponse = InventoryGetValuationResponses[keyof InventoryGetValuationResponses];
+
+export type InventoryGetReservationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/inventory/reservations';
+};
+
+export type InventoryGetReservationsErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryGetReservationsError = InventoryGetReservationsErrors[keyof InventoryGetReservationsErrors];
+
+export type InventoryGetReservationsResponses = {
+    /**
+     * Response Inventory Get Reservations
+     *
+     * Successful Response
+     */
+    200: Array<Reservation>;
+};
+
+export type InventoryGetReservationsResponse = InventoryGetReservationsResponses[keyof InventoryGetReservationsResponses];
 
 export type InventoryGetStockData = {
     body?: never;
@@ -10596,43 +12711,6 @@ export type InventoryGetStockResponses = {
 };
 
 export type InventoryGetStockResponse = InventoryGetStockResponses[keyof InventoryGetStockResponses];
-
-export type InventoryPostTransferData = {
-    body: TransferInput;
-    headers?: {
-        /**
-         * Idempotency-Key
-         */
-        'Idempotency-Key'?: string | null;
-    };
-    path?: never;
-    query?: never;
-    url: '/api/v1/inventory/stock/transfer';
-};
-
-export type InventoryPostTransferErrors = {
-    /**
-     * Request validation failed
-     */
-    422: ProblemDetail;
-    /**
-     * Error (application/problem+json)
-     */
-    default: ProblemDetail;
-};
-
-export type InventoryPostTransferError = InventoryPostTransferErrors[keyof InventoryPostTransferErrors];
-
-export type InventoryPostTransferResponses = {
-    /**
-     * Response Inventory Post Transfer
-     *
-     * Successful Response
-     */
-    201: Array<Movement>;
-};
-
-export type InventoryPostTransferResponse = InventoryPostTransferResponses[keyof InventoryPostTransferResponses];
 
 export type InventoryGetSuppliersData = {
     body?: never;
@@ -10882,6 +12960,218 @@ export type InventoryPostSyncRetryResponses = {
 
 export type InventoryPostSyncRetryResponse = InventoryPostSyncRetryResponses[keyof InventoryPostSyncRetryResponses];
 
+export type InventoryGetTransfersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'sent' | 'received' | 'cancelled' | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/inventory/transfers';
+};
+
+export type InventoryGetTransfersErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryGetTransfersError = InventoryGetTransfersErrors[keyof InventoryGetTransfersErrors];
+
+export type InventoryGetTransfersResponses = {
+    /**
+     * Response Inventory Get Transfers
+     *
+     * Successful Response
+     */
+    200: Array<Transfer>;
+};
+
+export type InventoryGetTransfersResponse = InventoryGetTransfersResponses[keyof InventoryGetTransfersResponses];
+
+export type InventoryPostTransferData = {
+    body: TransferInput;
+    headers?: {
+        /**
+         * Idempotency-Key
+         */
+        'Idempotency-Key'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/inventory/transfers';
+};
+
+export type InventoryPostTransferErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostTransferError = InventoryPostTransferErrors[keyof InventoryPostTransferErrors];
+
+export type InventoryPostTransferResponses = {
+    /**
+     * Successful Response
+     */
+    201: Transfer;
+};
+
+export type InventoryPostTransferResponse = InventoryPostTransferResponses[keyof InventoryPostTransferResponses];
+
+export type InventoryGetTransferData = {
+    body?: never;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/transfers/{transfer_id}';
+};
+
+export type InventoryGetTransferErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryGetTransferError = InventoryGetTransferErrors[keyof InventoryGetTransferErrors];
+
+export type InventoryGetTransferResponses = {
+    /**
+     * Successful Response
+     */
+    200: Transfer;
+};
+
+export type InventoryGetTransferResponse = InventoryGetTransferResponses[keyof InventoryGetTransferResponses];
+
+export type InventoryPostCancelData = {
+    body?: never;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/transfers/{transfer_id}/cancel';
+};
+
+export type InventoryPostCancelErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostCancelError = InventoryPostCancelErrors[keyof InventoryPostCancelErrors];
+
+export type InventoryPostCancelResponses = {
+    /**
+     * Successful Response
+     */
+    200: Transfer;
+};
+
+export type InventoryPostCancelResponse = InventoryPostCancelResponses[keyof InventoryPostCancelResponses];
+
+export type InventoryPostReceiveData = {
+    body: ReceiveInput;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/inventory/transfers/{transfer_id}/receive';
+};
+
+export type InventoryPostReceiveErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type InventoryPostReceiveError = InventoryPostReceiveErrors[keyof InventoryPostReceiveErrors];
+
+export type InventoryPostReceiveResponses = {
+    /**
+     * Successful Response
+     */
+    200: Transfer;
+};
+
+export type InventoryPostReceiveResponse = InventoryPostReceiveResponses[keyof InventoryPostReceiveResponses];
+
+export type MarketplaceListBannersForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/marketplace/admin/banners';
+};
+
+export type MarketplaceListBannersForAdminErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceListBannersForAdminError = MarketplaceListBannersForAdminErrors[keyof MarketplaceListBannersForAdminErrors];
+
+export type MarketplaceListBannersForAdminResponses = {
+    /**
+     * Response Marketplace List Banners For Admin
+     *
+     * Successful Response
+     */
+    200: Array<AdminBanner>;
+};
+
+export type MarketplaceListBannersForAdminResponse = MarketplaceListBannersForAdminResponses[keyof MarketplaceListBannersForAdminResponses];
+
 export type MarketplaceListCategoriesForAdminData = {
     body?: never;
     path?: never;
@@ -10921,6 +13211,130 @@ export type MarketplaceListCategoriesForAdminResponses = {
 };
 
 export type MarketplaceListCategoriesForAdminResponse = MarketplaceListCategoriesForAdminResponses[keyof MarketplaceListCategoriesForAdminResponses];
+
+export type MarketplaceListBannersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/marketplace/banners';
+};
+
+export type MarketplaceListBannersErrors = {
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceListBannersError = MarketplaceListBannersErrors[keyof MarketplaceListBannersErrors];
+
+export type MarketplaceListBannersResponses = {
+    /**
+     * Response Marketplace List Banners
+     *
+     * Successful Response
+     */
+    200: Array<Banner>;
+};
+
+export type MarketplaceListBannersResponse = MarketplaceListBannersResponses[keyof MarketplaceListBannersResponses];
+
+export type MarketplaceCreateBannerData = {
+    body: BannerInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/marketplace/banners';
+};
+
+export type MarketplaceCreateBannerErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceCreateBannerError = MarketplaceCreateBannerErrors[keyof MarketplaceCreateBannerErrors];
+
+export type MarketplaceCreateBannerResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdminBanner;
+};
+
+export type MarketplaceCreateBannerResponse = MarketplaceCreateBannerResponses[keyof MarketplaceCreateBannerResponses];
+
+export type MarketplaceDeleteBannerData = {
+    body?: never;
+    path: {
+        /**
+         * Banner Id
+         */
+        banner_id: string;
+    };
+    query?: never;
+    url: '/api/v1/marketplace/banners/{banner_id}';
+};
+
+export type MarketplaceDeleteBannerErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceDeleteBannerError = MarketplaceDeleteBannerErrors[keyof MarketplaceDeleteBannerErrors];
+
+export type MarketplaceDeleteBannerResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type MarketplaceDeleteBannerResponse = MarketplaceDeleteBannerResponses[keyof MarketplaceDeleteBannerResponses];
+
+export type MarketplaceUpdateBannerData = {
+    body: BannerUpdateInput;
+    path: {
+        /**
+         * Banner Id
+         */
+        banner_id: string;
+    };
+    query?: never;
+    url: '/api/v1/marketplace/banners/{banner_id}';
+};
+
+export type MarketplaceUpdateBannerErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceUpdateBannerError = MarketplaceUpdateBannerErrors[keyof MarketplaceUpdateBannerErrors];
+
+export type MarketplaceUpdateBannerResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdminBanner;
+};
+
+export type MarketplaceUpdateBannerResponse = MarketplaceUpdateBannerResponses[keyof MarketplaceUpdateBannerResponses];
 
 export type MarketplaceListCategoriesData = {
     body?: never;
@@ -11099,10 +13513,52 @@ export type MarketplaceListCropsResponses = {
 
 export type MarketplaceListCropsResponse = MarketplaceListCropsResponses[keyof MarketplaceListCropsResponses];
 
+export type MarketplaceGetHomeRowsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * City
+         */
+        city?: string | null;
+    };
+    url: '/api/v1/marketplace/home';
+};
+
+export type MarketplaceGetHomeRowsErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceGetHomeRowsError = MarketplaceGetHomeRowsErrors[keyof MarketplaceGetHomeRowsErrors];
+
+export type MarketplaceGetHomeRowsResponses = {
+    /**
+     * Successful Response
+     */
+    200: HomeRows;
+};
+
+export type MarketplaceGetHomeRowsResponse = MarketplaceGetHomeRowsResponses[keyof MarketplaceGetHomeRowsResponses];
+
 export type MarketplaceListListingsData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Sort
+         */
+        sort?: 'newest' | 'price_asc' | 'price_desc' | 'rating';
+        /**
+         * Page
+         */
+        page?: number;
         /**
          * Category Id
          */
@@ -11131,10 +13587,6 @@ export type MarketplaceListListingsData = {
          * Crop Name
          */
         crop_name?: string | null;
-        /**
-         * Page
-         */
-        page?: number;
         /**
          * Owner Id
          */
@@ -11203,6 +13655,68 @@ export type MarketplaceCreateListingResponses = {
 };
 
 export type MarketplaceCreateListingResponse = MarketplaceCreateListingResponses[keyof MarketplaceCreateListingResponses];
+
+export type MarketplaceCountListingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Category Id
+         */
+        category_id?: string | null;
+        /**
+         * Search
+         */
+        search?: string | null;
+        /**
+         * Min Price
+         */
+        min_price?: number | null;
+        /**
+         * Max Price
+         */
+        max_price?: number | null;
+        /**
+         * Seller Role
+         */
+        seller_role?: string | null;
+        /**
+         * City
+         */
+        city?: string | null;
+        /**
+         * Crop Name
+         */
+        crop_name?: string | null;
+        /**
+         * Owner Id
+         */
+        owner_id?: string | null;
+    };
+    url: '/api/v1/marketplace/listings/count';
+};
+
+export type MarketplaceCountListingsErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceCountListingsError = MarketplaceCountListingsErrors[keyof MarketplaceCountListingsErrors];
+
+export type MarketplaceCountListingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ListingCount;
+};
+
+export type MarketplaceCountListingsResponse = MarketplaceCountListingsResponses[keyof MarketplaceCountListingsResponses];
 
 export type MarketplaceGetListingFilterOptionsData = {
     body?: never;
@@ -11404,6 +13918,40 @@ export type MarketplaceUpdateListingResponses = {
 
 export type MarketplaceUpdateListingResponse = MarketplaceUpdateListingResponses[keyof MarketplaceUpdateListingResponses];
 
+export type MarketplaceGetRelatedListingsData = {
+    body?: never;
+    path: {
+        /**
+         * Listing Id
+         */
+        listing_id: string;
+    };
+    query?: never;
+    url: '/api/v1/marketplace/listings/{listing_id}/related';
+};
+
+export type MarketplaceGetRelatedListingsErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceGetRelatedListingsError = MarketplaceGetRelatedListingsErrors[keyof MarketplaceGetRelatedListingsErrors];
+
+export type MarketplaceGetRelatedListingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RelatedListings;
+};
+
+export type MarketplaceGetRelatedListingsResponse = MarketplaceGetRelatedListingsResponses[keyof MarketplaceGetRelatedListingsResponses];
+
 export type MarketplaceUpdateListingStatusData = {
     body: UpdateListingStatusRequest;
     path: {
@@ -11471,6 +14019,177 @@ export type MarketplaceRecordListingViewResponses = {
 };
 
 export type MarketplaceRecordListingViewResponse = MarketplaceRecordListingViewResponses[keyof MarketplaceRecordListingViewResponses];
+
+export type MarketplaceGetSellerSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Seller Id
+         */
+        seller_id: string;
+    };
+    query?: never;
+    url: '/api/v1/marketplace/sellers/{seller_id}';
+};
+
+export type MarketplaceGetSellerSummaryErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceGetSellerSummaryError = MarketplaceGetSellerSummaryErrors[keyof MarketplaceGetSellerSummaryErrors];
+
+export type MarketplaceGetSellerSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: SellerSummary;
+};
+
+export type MarketplaceGetSellerSummaryResponse = MarketplaceGetSellerSummaryResponses[keyof MarketplaceGetSellerSummaryResponses];
+
+export type MarketplaceListWishlistData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/marketplace/wishlist';
+};
+
+export type MarketplaceListWishlistErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceListWishlistError = MarketplaceListWishlistErrors[keyof MarketplaceListWishlistErrors];
+
+export type MarketplaceListWishlistResponses = {
+    /**
+     * Response Marketplace List Wishlist
+     *
+     * Successful Response
+     */
+    200: Array<ListingWithRelations>;
+};
+
+export type MarketplaceListWishlistResponse = MarketplaceListWishlistResponses[keyof MarketplaceListWishlistResponses];
+
+export type MarketplaceMergeWishlistData = {
+    body: WishlistMergeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/marketplace/wishlist/merge';
+};
+
+export type MarketplaceMergeWishlistErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceMergeWishlistError = MarketplaceMergeWishlistErrors[keyof MarketplaceMergeWishlistErrors];
+
+export type MarketplaceMergeWishlistResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type MarketplaceMergeWishlistResponse = MarketplaceMergeWishlistResponses[keyof MarketplaceMergeWishlistResponses];
+
+export type MarketplaceRemoveFromWishlistData = {
+    body?: never;
+    path: {
+        /**
+         * Listing Id
+         */
+        listing_id: string;
+    };
+    query?: never;
+    url: '/api/v1/marketplace/wishlist/{listing_id}';
+};
+
+export type MarketplaceRemoveFromWishlistErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceRemoveFromWishlistError = MarketplaceRemoveFromWishlistErrors[keyof MarketplaceRemoveFromWishlistErrors];
+
+export type MarketplaceRemoveFromWishlistResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type MarketplaceRemoveFromWishlistResponse = MarketplaceRemoveFromWishlistResponses[keyof MarketplaceRemoveFromWishlistResponses];
+
+export type MarketplaceAddToWishlistData = {
+    body?: never;
+    path: {
+        /**
+         * Listing Id
+         */
+        listing_id: string;
+    };
+    query?: never;
+    url: '/api/v1/marketplace/wishlist/{listing_id}';
+};
+
+export type MarketplaceAddToWishlistErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type MarketplaceAddToWishlistError = MarketplaceAddToWishlistErrors[keyof MarketplaceAddToWishlistErrors];
+
+export type MarketplaceAddToWishlistResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type MarketplaceAddToWishlistResponse = MarketplaceAddToWishlistResponses[keyof MarketplaceAddToWishlistResponses];
 
 export type MessagingListConversationsData = {
     body?: never;
@@ -11935,6 +14654,40 @@ export type OrdersCheckoutResponses = {
 
 export type OrdersCheckoutResponse = OrdersCheckoutResponses[keyof OrdersCheckoutResponses];
 
+export type OrdersCountOrdersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As
+         */
+        as?: 'buyer' | 'seller';
+    };
+    url: '/api/v1/orders/counts';
+};
+
+export type OrdersCountOrdersErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type OrdersCountOrdersError = OrdersCountOrdersErrors[keyof OrdersCountOrdersErrors];
+
+export type OrdersCountOrdersResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrderCounts;
+};
+
+export type OrdersCountOrdersResponse = OrdersCountOrdersResponses[keyof OrdersCountOrdersResponses];
+
 export type OrdersGetOrderData = {
     body?: never;
     path: {
@@ -11968,6 +14721,176 @@ export type OrdersGetOrderResponses = {
 };
 
 export type OrdersGetOrderResponse = OrdersGetOrderResponses[keyof OrdersGetOrderResponses];
+
+export type OrdersReceiveReturnedGoodsData = {
+    body: GoodsReceivedRequest;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/goods-received';
+};
+
+export type OrdersReceiveReturnedGoodsErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type OrdersReceiveReturnedGoodsError = OrdersReceiveReturnedGoodsErrors[keyof OrdersReceiveReturnedGoodsErrors];
+
+export type OrdersReceiveReturnedGoodsResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type OrdersReceiveReturnedGoodsResponse = OrdersReceiveReturnedGoodsResponses[keyof OrdersReceiveReturnedGoodsResponses];
+
+export type OrdersConfirmRefundData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/refund';
+};
+
+export type OrdersConfirmRefundErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type OrdersConfirmRefundError = OrdersConfirmRefundErrors[keyof OrdersConfirmRefundErrors];
+
+export type OrdersConfirmRefundResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type OrdersConfirmRefundResponse = OrdersConfirmRefundResponses[keyof OrdersConfirmRefundResponses];
+
+export type OrdersRecordRefundData = {
+    body: RecordRefundRequest;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/refund';
+};
+
+export type OrdersRecordRefundErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type OrdersRecordRefundError = OrdersRecordRefundErrors[keyof OrdersRecordRefundErrors];
+
+export type OrdersRecordRefundResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type OrdersRecordRefundResponse = OrdersRecordRefundResponses[keyof OrdersRecordRefundResponses];
+
+export type OrdersDecideReturnData = {
+    body: ReturnDecisionRequest;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/return';
+};
+
+export type OrdersDecideReturnErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type OrdersDecideReturnError = OrdersDecideReturnErrors[keyof OrdersDecideReturnErrors];
+
+export type OrdersDecideReturnResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type OrdersDecideReturnResponse = OrdersDecideReturnResponses[keyof OrdersDecideReturnResponses];
+
+export type OrdersRequestReturnData = {
+    body: ReturnRequest;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/return';
+};
+
+export type OrdersRequestReturnErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type OrdersRequestReturnError = OrdersRequestReturnErrors[keyof OrdersRequestReturnErrors];
+
+export type OrdersRequestReturnResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type OrdersRequestReturnResponse = OrdersRequestReturnResponses[keyof OrdersRequestReturnResponses];
 
 export type OrdersUpdateOrderStatusData = {
     body: UpdateOrderStatusRequest;
@@ -12119,6 +15042,35 @@ export type PaymentsGetPaymentByOrderResponses = {
 
 export type PaymentsGetPaymentByOrderResponse = PaymentsGetPaymentByOrderResponses[keyof PaymentsGetPaymentByOrderResponses];
 
+export type PaymentsChangeMethodData = {
+    body: ChangeMethodRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/payments/change-method';
+};
+
+export type PaymentsChangeMethodErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type PaymentsChangeMethodError = PaymentsChangeMethodErrors[keyof PaymentsChangeMethodErrors];
+
+export type PaymentsChangeMethodResponses = {
+    /**
+     * Successful Response
+     */
+    200: Payment;
+};
+
+export type PaymentsChangeMethodResponse = PaymentsChangeMethodResponses[keyof PaymentsChangeMethodResponses];
+
 export type PaymentsPaymentMethodsData = {
     body?: never;
     path?: never;
@@ -12181,40 +15133,6 @@ export type PaymentsGetPaymentResponses = {
 };
 
 export type PaymentsGetPaymentResponse = PaymentsGetPaymentResponses[keyof PaymentsGetPaymentResponses];
-
-export type PaymentsMarkFailedData = {
-    body: MarkPaymentFailedRequest;
-    path: {
-        /**
-         * Payment Id
-         */
-        payment_id: string;
-    };
-    query?: never;
-    url: '/api/v1/payments/{payment_id}/failed';
-};
-
-export type PaymentsMarkFailedErrors = {
-    /**
-     * Request validation failed
-     */
-    422: ProblemDetail;
-    /**
-     * Error (application/problem+json)
-     */
-    default: ProblemDetail;
-};
-
-export type PaymentsMarkFailedError = PaymentsMarkFailedErrors[keyof PaymentsMarkFailedErrors];
-
-export type PaymentsMarkFailedResponses = {
-    /**
-     * Successful Response
-     */
-    200: Payment;
-};
-
-export type PaymentsMarkFailedResponse = PaymentsMarkFailedResponses[keyof PaymentsMarkFailedResponses];
 
 export type PaymentsMarkReceivedData = {
     body?: never;
@@ -12425,6 +15343,134 @@ export type ProfileUpdateProfileResponses = {
 };
 
 export type ProfileUpdateProfileResponse = ProfileUpdateProfileResponses[keyof ProfileUpdateProfileResponses];
+
+export type ProfileListAddressesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/profile/addresses';
+};
+
+export type ProfileListAddressesErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type ProfileListAddressesError = ProfileListAddressesErrors[keyof ProfileListAddressesErrors];
+
+export type ProfileListAddressesResponses = {
+    /**
+     * Response Profile List Addresses
+     *
+     * Successful Response
+     */
+    200: Array<Address>;
+};
+
+export type ProfileListAddressesResponse = ProfileListAddressesResponses[keyof ProfileListAddressesResponses];
+
+export type ProfileCreateAddressData = {
+    body: AddressInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/profile/addresses';
+};
+
+export type ProfileCreateAddressErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type ProfileCreateAddressError = ProfileCreateAddressErrors[keyof ProfileCreateAddressErrors];
+
+export type ProfileCreateAddressResponses = {
+    /**
+     * Successful Response
+     */
+    200: Address;
+};
+
+export type ProfileCreateAddressResponse = ProfileCreateAddressResponses[keyof ProfileCreateAddressResponses];
+
+export type ProfileDeleteAddressData = {
+    body?: never;
+    path: {
+        /**
+         * Address Id
+         */
+        address_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profile/addresses/{address_id}';
+};
+
+export type ProfileDeleteAddressErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type ProfileDeleteAddressError = ProfileDeleteAddressErrors[keyof ProfileDeleteAddressErrors];
+
+export type ProfileDeleteAddressResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ProfileDeleteAddressResponse = ProfileDeleteAddressResponses[keyof ProfileDeleteAddressResponses];
+
+export type ProfileUpdateAddressData = {
+    body: AddressInput;
+    path: {
+        /**
+         * Address Id
+         */
+        address_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profile/addresses/{address_id}';
+};
+
+export type ProfileUpdateAddressErrors = {
+    /**
+     * Request validation failed
+     */
+    422: ProblemDetail;
+    /**
+     * Error (application/problem+json)
+     */
+    default: ProblemDetail;
+};
+
+export type ProfileUpdateAddressError = ProfileUpdateAddressErrors[keyof ProfileUpdateAddressErrors];
+
+export type ProfileUpdateAddressResponses = {
+    /**
+     * Successful Response
+     */
+    200: Address;
+};
+
+export type ProfileUpdateAddressResponse = ProfileUpdateAddressResponses[keyof ProfileUpdateAddressResponses];
 
 export type ProfileListRequiredDocumentsData = {
     body?: never;

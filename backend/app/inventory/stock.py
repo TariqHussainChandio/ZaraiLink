@@ -1,5 +1,5 @@
-"""Stock and locations (B2 sub-lane; SRDS §17): stock by product and location, the dealer's storage places, and
-transfers between them. Stock itself is read only here; it changes through transfer_stock and the other stock functions.
+"""Stock and locations (B2 sub-lane; SRDS §17): stock by product and location and the dealer's storage places.
+Stock itself is read only here; it changes through the stock functions (transfers are in transfers.py).
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,8 +10,7 @@ from app.common.errors import AppHTTPException
 from app.common.pagination import Page, paginate
 from app.inventory import repository as repo
 from app.inventory.errors import stock_errors
-from app.inventory.idempotent import idempotency_key, run_once
-from app.inventory.schemas import Location, LocationInput, LocationUpdateInput, Movement, StockLevel, TransferInput
+from app.inventory.schemas import Location, LocationInput, LocationUpdateInput, StockLevel
 
 LOCATIONS = "inventory_locations"
 # The location a dealer gets when they record stock before naming any place (the same name B1 gave carried-over stock).
@@ -117,20 +116,6 @@ async def list_stock(user: AuthenticatedUser, product_id: str | None, location_i
     return await repo.fetch_stock(user.access_token, product_id, location_id)
 
 
-async def transfer(user: AuthenticatedUser, fields: dict) -> list[dict]:
-    """Both halves of the transfer (one TRANSFER out, one TRANSFER in, sharing a transfer id; SRDS §24)."""
-    with stock_errors():
-        transfer_id = await repo.transfer_stock(
-            user.access_token,
-            fields["product_id"],
-            fields["from_location_id"],
-            fields["to_location_id"],
-            fields["quantity"],
-            fields.get("reason"),
-        )
-    return await repo.fetch_transfer_movements(user.access_token, transfer_id)
-
-
 # --- routes -----------------------------------------------------------------------------------------------------------
 
 
@@ -143,17 +128,6 @@ async def get_stock(
     page: Page = Depends(paginate),
 ) -> list[dict]:
     return page.finish(await list_stock(user, product_id, location_id))
-
-
-# POST: moves stock between two locations (once per Idempotency-Key).
-@router.post("/stock/transfer", response_model=list[Movement], status_code=201)
-async def post_transfer(
-    request: TransferInput,
-    user: AuthenticatedUser = Depends(require_dealer),
-    key: str | None = Depends(idempotency_key),
-) -> list[dict]:
-    # An optional Idempotency-Key makes a retried transfer move the stock once (idempotent.py).
-    return await run_once(user, key, "inventory.transfer", request, 201, lambda: transfer(user, request.model_dump()))
 
 
 # GET: the dealer's locations.

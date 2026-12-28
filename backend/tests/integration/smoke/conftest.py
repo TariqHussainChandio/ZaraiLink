@@ -307,6 +307,9 @@ def approve_expert(backend_url: str, admin_token: str, expert_id: str, expert_to
 
 
 def _local_db_container() -> str:
+    # Named when a second stack runs beside the everyday one, so a run cannot write into the wrong database.
+    if named := os.environ.get("LOCAL_SUPABASE_DB_CONTAINER"):
+        return named
     names = subprocess.run(
         ["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True, check=True
     ).stdout.split()

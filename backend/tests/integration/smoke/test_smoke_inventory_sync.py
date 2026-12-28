@@ -30,7 +30,9 @@ from contextlib import contextmanager
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
 from inventory_world import INV, Dealer, approved_dealer, ok, sql
+from order_moves import move_body
 
 ORDERS = "/api/v1/orders"
 REST = os.environ.get("LOCAL_SUPABASE_URL", "") + "/rest/v1"
@@ -101,7 +103,7 @@ def _link(api_client, d: Dealer, product_id: str, listing_id: str) -> None:
 
 def _buy(api_client, buyer, *lines: tuple[str, float]) -> str:
     cart = [{"listing_id": listing_id, "quantity": quantity} for listing_id, quantity in lines]
-    orders = ok(api_client("POST", f"{ORDERS}/checkout", buyer.token, json={"cart_items": cart}))
+    orders = ok(api_client("POST", f"{ORDERS}/checkout", buyer.token, json={**COLLECT, "cart_items": cart}))
     assert len(orders) == 1, orders  # one seller, one order
     return orders[0]["id"]
 
@@ -110,7 +112,7 @@ def _move(api_client, actor, order_id: str, *steps: str, headers: dict | None = 
     response = None
     for step in steps:
         response = api_client(
-            "PATCH", f"{ORDERS}/{order_id}/status", actor.token, json={"to": step}, headers=headers or {}
+            "PATCH", f"{ORDERS}/{order_id}/status", actor.token, json=move_body(step), headers=headers or {}
         )
         if response.status_code != 204:
             return response
@@ -372,12 +374,15 @@ def test_two_concurrent_dispatches_for_stock_that_fits_one_take_it_once(world, a
     """D6 under concurrency on the IMS stock: the second dispatch waits for the first's lock on the stock row, then sees
     the stock gone and is refused as a whole."""
     d = fresh_dealer()
-    product = _product(api_client, d, 5)
+    product = _product(api_client, d, 10)
     listing = _listing(api_client, world, d, product)
     first = _buy(api_client, world.buyer, (listing, 4))
     second = _buy(api_client, world.buyer2, (listing, 4))
-    for order_id in (first, second):
+    for order_id in (first, second):  # both reserve their 4 while the 10 are there
         _ready(api_client, d, order_id)
+    damaged = {"product_id": product, "location_id": d.ids["shop"], "quantity": 5, "source": "DAMAGE", "reason": "Wet"}
+    out = api_client("POST", "/api/v1/inventory/movements/stock-out", d.token, json=damaged)
+    assert out.status_code in (200, 201), out.text  # 5 left for 8 reserved
 
     both = _together(
         backend_url,

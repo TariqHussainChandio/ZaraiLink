@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from checkout_bodies import COLLECT
+
 
 def _seed_notifications_free_list(world, api_client, count):
     """Give the buyer `count` orders so /orders has something to page through."""
@@ -10,7 +12,7 @@ def _seed_notifications_free_list(world, api_client, count):
             "POST",
             "/api/v1/orders/checkout",
             world.buyer.token,
-            json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+            json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
         )
         assert response.status_code == 200, response.text
 

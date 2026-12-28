@@ -2,6 +2,7 @@ import React from 'react';
 import { AccessibilityInfo, Pressable, Text } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { renderWithQuery } from '../../testUtils/renderWithProviders';
+import { lightTheme } from '../../theme';
 import { useToast } from './Toast';
 
 /** A screen with one button per kind of toast, as a real screen would call them. */
@@ -31,7 +32,6 @@ function liveRegionAround(message: string) {
 
 beforeEach(() => {
   jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
-  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -82,7 +82,7 @@ describe('Toast', () => {
     await fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Product saved')).toBeTruthy();
 
-    await act(() => jest.advanceTimersByTime(3900));
+    await act(() => jest.advanceTimersByTime(lightTheme.components.snackbar.duration.message - 100));
     expect(screen.getByText('Product saved')).toBeTruthy();
     await act(() => jest.advanceTimersByTime(200));
     expect(screen.queryByText('Product saved')).toBeNull();
@@ -91,6 +91,6 @@ describe('Toast', () => {
   it('fails loudly when a screen calls it outside the provider', async () => {
     // React reports the thrown error to the console as well; that output is expected here.
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    await expect(render(<Caller />)).rejects.toThrow('useToast must be called inside <ToastProvider>');
+    await expect(render(<Caller />)).rejects.toThrow(/SnackbarProvider/);
   });
 });

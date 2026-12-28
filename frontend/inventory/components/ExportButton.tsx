@@ -7,7 +7,7 @@ import { inventoryErrorMessage } from '../hooks/errors';
 import { useCreateExport } from '../hooks/inventory';
 import { isOfflineWrite } from '../hooks/mutation';
 import { useInventoryText } from '../i18n/translations';
-import type { ReportName, ReportRange } from '../types/inventory';
+import type { ReportName, ReportRange, Scope } from '../types/inventory';
 
 /**
  * "Export CSV": the server writes the report to the dealer's private exports folder and returns a signed link that
@@ -16,7 +16,7 @@ import type { ReportName, ReportRange } from '../types/inventory';
  * cannot be opened from here. Offline it is refused before anything is sent, like every write; a link the phone cannot
  * open says so instead of showing the system's error.
  */
-export function ExportButton({ report, range }: ExportButtonProps) {
+export function ExportButton({ report, range, scope }: ExportButtonProps) {
   const t = useInventoryText();
   const toast = useToast();
   const create = useCreateExport();
@@ -25,7 +25,13 @@ export function ExportButton({ report, range }: ExportButtonProps) {
   const onExport = async () => {
     let url: string;
     try {
-      ({ url } = await create.mutateAsync({ report, from: range?.from ?? null, to: range?.to ?? null }));
+      ({ url } = await create.mutateAsync({
+        report,
+        from: range?.from ?? null,
+        to: range?.to ?? null,
+        location_id: scope?.locationId ?? null,
+        unit: scope?.unit ?? null,
+      }));
     } catch (error) {
       toast.error(isOfflineWrite(error) ? t('exportButton.offline') : inventoryErrorMessage(error));
       return;
@@ -46,4 +52,6 @@ export interface ExportButtonProps {
   report: ReportName;
   /** The period of a period report; reconciliation has none (it is all-time). */
   range?: ReportRange;
+  /** The place and unit the screen is showing, so the file matches it. */
+  scope?: Scope;
 }

@@ -7,6 +7,8 @@ import { type Theme, useRoleAccent, useTheme } from '../../theme';
 
 export interface ScreenScaffoldProps {
   children: React.ReactNode;
+  /** Stays under the app bar while a scrolling body moves beneath it (a home screen's search box). */
+  header?: React.ReactNode;
   /** Scroll the content (default). Turn off for a screen whose body is a list that scrolls itself (FlashList). */
   scroll?: boolean;
   /** A StickyActionBar, laid out below the content so nothing scrolls behind it; it stays above the keyboard. */
@@ -18,13 +20,15 @@ export interface ScreenScaffoldProps {
   /** Centres the content in the height of the screen while it is shorter than the screen (a form card, D20); a longer
    * one scrolls from the top as usual. */
   centred?: boolean;
+  /** For a screen with no app bar: keeps the whole body below the status bar, also once it scrolls. */
+  clearStatusBar?: boolean;
   testID?: string;
 }
 
 /** The frame of a screen: `ground` behind everything (never `surface`), the screen margin and the gap between sections,
  * safe areas, and a body that scrolls clear of the keyboard and keeps taps on buttons while a field is focused
  * (`keyboardShouldPersistTaps="handled"`). On a tablet the content is a centred column of at most `contentMax`. */
-export function ScreenScaffold({ children, scroll = true, footer, onRefresh, refreshing = false, contentStyle, centred = false, testID }: ScreenScaffoldProps) {
+export function ScreenScaffold({ children, header, scroll = true, footer, onRefresh, refreshing = false, contentStyle, centred = false, clearStatusBar = false, testID }: ScreenScaffoldProps) {
   const theme = useTheme();
   const accent = useRoleAccent();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -36,13 +40,16 @@ export function ScreenScaffold({ children, scroll = true, footer, onRefresh, ref
   const sides = { paddingLeft: Math.max(insets.left, theme.components.screen.margin), paddingRight: Math.max(insets.right, theme.components.screen.margin) };
 
   return (
-    <View style={styles.screen} testID={testID}>
-      <KeyboardAvoidingView behavior="padding" style={styles.fill} keyboardVerticalOffset={composer.keyboardOffset}>
+    <View style={[styles.screen, clearStatusBar && { paddingTop: insets.top }]} testID={testID}>
+      {/* The offset is for an app bar above the screen. A screen without one (clearStatusBar) starts at the window's top,
+          and the offset would leave that much empty space above the keyboard, hiding the fields under it. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.fill} keyboardVerticalOffset={clearStatusBar ? 0 : composer.keyboardOffset}>
+        {header ? <View style={[styles.header, sides]}>{header}</View> : null}
         {scroll ? (
           <ScrollView
             testID={testID ? `${testID}-scroll` : undefined}
             style={styles.fill}
-            contentContainerStyle={[styles.scrollContent, sides, { paddingBottom: theme.components.screen.sectionGap * 2 + bottomClearance }]}
+            contentContainerStyle={[styles.scrollContent, header ? styles.underHeader : null, sides, { paddingBottom: theme.components.screen.sectionGap * 2 + bottomClearance }]}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             refreshControl={
@@ -74,6 +81,9 @@ function makeStyles({ colors, components, size }: Theme) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.ground },
     fill: { flex: 1 },
+    // The space below is the header's own, so scrolled content never runs up against what is pinned there.
+    header: { alignItems: 'center', paddingVertical: components.screen.margin },
+    underHeader: { paddingTop: components.screen.margin },
     centre: { alignItems: 'center' },
     // A screen whose list scrolls itself (the market grid) starts a little below the bar too.
     listTop: { paddingTop: components.screen.margin },

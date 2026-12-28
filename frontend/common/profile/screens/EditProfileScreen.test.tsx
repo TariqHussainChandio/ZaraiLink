@@ -67,6 +67,25 @@ afterEach(() => {
 });
 
 describe('EditProfileScreen', () => {
+  it('lets a seller set their delivery charge, and a buyer has no such field (BR-09)', async () => {
+    useAuthStore.setState({ user: { id: 'user-1' } as never, profile: profile({ role: 'dealer', delivery_charge: 150 }), refreshProfile: jest.fn() });
+    const view = await renderWithQuery(<EditProfileScreen navigation={makeNavigation()} route={{} as never} />);
+
+    // A pasted "1,500" is 1500, never 0.
+    await fireEvent.changeText(screen.getByDisplayValue('150'), '1,500');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save profile' }));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith(expect.objectContaining({ delivery_charge: 1500 })));
+    await view.unmount();
+
+    mockUpdateProfile.mockClear();
+    useAuthStore.setState({ profile: profile() });
+    await renderWithQuery(<EditProfileScreen navigation={makeNavigation()} route={{} as never} />);
+    expect(screen.queryByLabelText('Delivery charge')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save profile' }));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
+    expect(mockUpdateProfile.mock.calls[0]?.[0]).not.toHaveProperty('delivery_charge');
+  });
+
   it('pre-fills the form from the current profile', async () => {
     useAuthStore.setState({ user: { id: 'user-1' } as never, profile: profile() });
     await renderWithQuery(<EditProfileScreen navigation={makeNavigation()} route={{} as never} />);

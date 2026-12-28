@@ -8,6 +8,7 @@ import { useAppTabNavigation } from '../../navigation/stacks/useAppTabNavigation
 import { useAuthStore } from '../../state/authStore';
 import { RoleScopeProvider, useTheme, type Theme } from '../../theme';
 import { errorMessage } from '../../utils/errorMessage';
+import { ScanningPhoto } from '../components/ScanningPhoto';
 import { failureCause, useRunDiseaseAnalysis } from '../hooks/disease';
 import { navigateToConsultExpert } from './expertHandoff';
 import { useAiText } from '../i18n/translations';
@@ -132,6 +133,7 @@ export function DiseaseProcessingScreen() {
           </View>
         ) : (
           <>
+            <ScanningPhoto uri={imageUri} label={t('upload.photoLabel')} />
             {/* Announced, so a TalkBack user knows the app is working and has not frozen. */}
             <View accessibilityLiveRegion="polite">
               <ListGroup>

@@ -1,4 +1,4 @@
-"""stock.py: the one default location (D8), kept active, and transfers through transfer_stock."""
+"""stock.py: the one default location (D8), kept active."""
 
 from unittest.mock import patch
 
@@ -177,29 +177,6 @@ async def test_the_default_location_cannot_be_deleted():
     ):
         await stock.delete_location(DEALER, "shop")
     delete.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_a_transfer_shortage_is_422_insufficient_stock():
-    shortage = APIError({"code": "P0001", "message": "Only 2 in stock"})
-    with patch(f"{REPO}.transfer_stock", side_effect=shortage), pytest.raises(AppHTTPException) as caught:
-        await stock.transfer(DEALER, {"product_id": "p", "from_location_id": "a", "to_location_id": "b", "quantity": 5})
-    assert (caught.value.status_code, caught.value.code) == (422, "insufficient_stock")
-
-
-@pytest.mark.asyncio
-async def test_a_transfer_returns_both_halves():
-    halves = [{"direction": "in"}, {"direction": "out"}]
-    with (
-        patch(f"{REPO}.transfer_stock", return_value="t1") as move,
-        patch(f"{REPO}.fetch_transfer_movements", return_value=halves) as read,
-    ):
-        result = await stock.transfer(
-            DEALER, {"product_id": "p", "from_location_id": "a", "to_location_id": "b", "quantity": 5, "reason": None}
-        )
-    move.assert_called_once_with("tok", "p", "a", "b", 5, None)
-    read.assert_called_once_with("tok", "t1")
-    assert result == halves
 
 
 @pytest.mark.asyncio

@@ -17,7 +17,7 @@ export function CreateFarmScreen({ navigation }: HomeScreenProps<'CreateFarm'>) 
     try {
       await createFarm.mutateAsync(farmInputFromValues(values));
     } catch (error) {
-      snackbar.show(t('createFarm.failed', { reason: errorMessage(error) }));
+      snackbar.show(t('createFarm.failed', { reason: errorMessage(error) }), undefined, 'error');
       return;
     }
     snackbar.show(t('createFarm.added'));

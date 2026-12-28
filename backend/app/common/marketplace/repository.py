@@ -2,11 +2,12 @@
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
 from postgrest import APIError
-from postgrest.types import ReturnMethod
+from postgrest.types import CountMethod, ReturnMethod
 
 from app.common.pagination import page_range
 from app.common.rows import as_rows, first_row
@@ -16,7 +17,9 @@ from app.database.supabase_client import get_public_client, get_user_scoped_clie
 # profiles' own RLS only lets a caller see their own row, so a buyer browsing listings could never
 # see any seller's name otherwise (confirmed live: this returned "owner": null for every listing).
 # The category's `name_ur` comes beside `name` so the service can answer in the request's language (D21).
-LISTING_SELECT = "*, category:categories(id,name,name_ur,slug), owner:profiles_public(id,full_name,avatar_url)"
+LISTING_SELECT = (
+    "*, category:categories(id,name,name_ur,slug), owner:profiles_public(id,full_name,avatar_url,delivery_charge)"
+)
 PAGE_SIZE = 20
 
 logger = logging.getLogger(__name__)
@@ -31,47 +34,204 @@ AVAILABILITY_FAULTS = (APIError, httpx.HTTPError, TimeoutError, KeyError, TypeEr
 AVAILABILITY_TIMEOUT_SECONDS = 2.0
 
 
+# Each sort ends on created_at and id, so paging never repeats or skips a row among equals.
+_SORTS: dict[str, list[tuple[str, bool]]] = {
+    "newest": [("created_at", True)],
+    "price_asc": [("price", False)],
+    "price_desc": [("price", True)],
+    "rating": [("rating_avg", True), ("rating_count", True)],
+}
+
+
+@dataclass(frozen=True)
+class ListingFilters:
+    category_id: str | None = None
+    search: str | None = None
+    min_price: float | None = None
+    max_price: float | None = None
+    seller_role: str | None = None
+    city: str | None = None
+    crop_name: str | None = None
+    owner_id: str | None = None
+
+    # Adds these filters to a listings query.
+    def apply(self, query: Any) -> Any:
+        if self.category_id:
+            query = query.eq("category_id", self.category_id)
+        if self.owner_id:
+            query = query.eq("owner_id", self.owner_id)
+        if self.search:
+            query = query.ilike("title", f"%{self.search}%")
+        if self.min_price is not None:
+            query = query.gte("price", self.min_price)
+        if self.max_price is not None:
+            query = query.lte("price", self.max_price)
+        if self.seller_role:
+            query = query.eq("seller_role", self.seller_role)
+        if self.city:
+            query = query.ilike("location->>city", f"%{self.city}%")
+        if self.crop_name:
+            query = query.contains("crop_compatibility", [self.crop_name])
+        return query
+
+
 # Reads the listings that match the browse filters (category, search, price and more).
 async def fetch_listings(
-    category_id: str | None,
-    search: str | None,
-    min_price: float | None,
-    max_price: float | None,
-    seller_role: str | None,
-    city: str | None,
-    crop_name: str | None,
-    page: int,
-    owner_id: str | None = None,
+    filters: ListingFilters,
+    sort: str = "newest",
+    page: int = 0,
     access_token: str | None = None,
+    limit: int | None = None,
 ) -> list[dict]:
     # With the caller's token the policies add their own listings in every status (listings_select_active_or_owner);
     # without it, anon sees active listings only.
     client = await get_user_scoped_client(access_token) if access_token else get_public_client()
-    query = client.table("listings").select(LISTING_SELECT).order("created_at", desc=True)
-
-    if category_id:
-        query = query.eq("category_id", category_id)
-    if owner_id:
-        query = query.eq("owner_id", owner_id)
-    if search:
-        query = query.ilike("title", f"%{search}%")
-    if min_price is not None:
-        query = query.gte("price", min_price)
-    if max_price is not None:
-        query = query.lte("price", max_price)
-    if seller_role:
-        query = query.eq("seller_role", seller_role)
-    if city:
-        query = query.ilike("location->>city", f"%{city}%")
-    if crop_name:
-        query = query.contains("crop_compatibility", [crop_name])
+    query = filters.apply(client.table("listings").select(LISTING_SELECT))
+    for column, descending in _SORTS[sort]:
+        # Unrated listings come after every rated one, not before.
+        query = query.order(column, desc=descending, nullsfirst=False)
+    query = query.order("created_at", desc=True).order("id")
 
     offset, end = page_range()
     if page:  # legacy `page` parameter (fixed 20 per page); limit/offset are the supported way now
         offset, end = page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1
+    if limit:  # a home row: its own short length, whatever the request's page says
+        offset, end = 0, limit - 1
     query = query.range(offset, end)
     response = await query.execute()
     return as_rows(response)
+
+
+# Counts what the public market would show for these filters.
+async def count_listings(filters: ListingFilters) -> int:
+    query = get_public_client().table("listings").select("id", count=CountMethod.exact).eq("status", "active")
+    response = await filters.apply(query).limit(1).execute()
+    return response.count or 0
+
+
+# The newest listings for sale sharing one column value, leaving one listing out.
+async def fetch_listings_sharing(column: str, value: str, excluding: str, limit: int) -> list[dict]:
+    response = await (
+        get_public_client()
+        .table("listings")
+        .select(LISTING_SELECT)
+        .eq("status", "active")
+        .eq(column, value)
+        .neq("id", excluding)
+        .order("created_at", desc=True)
+        .limit(limit)
+        .execute()
+    )
+    return as_rows(response)
+
+
+# The ids of the listings looked at most over the last 30 days, most first. The function returns no viewer and no count.
+async def fetch_popular_ids(limit: int) -> list[str]:
+    response = await get_public_client().rpc("popular_listing_ids", {"p_limit": limit}).execute()
+    ids = response.data
+    return [str(value) for value in ids] if isinstance(ids, list) else []
+
+
+# The listings for sale among these ids, in no particular order.
+async def fetch_listings_by_ids(ids: list[str]) -> list[dict]:
+    if not ids:
+        return []
+    response = await (
+        get_public_client().table("listings").select(LISTING_SELECT).eq("status", "active").in_("id", ids).execute()
+    )
+    return as_rows(response)
+
+
+# The home banners that are on, in the admin's order.
+async def fetch_banners() -> list[dict]:
+    response = await (
+        get_public_client()
+        .table("banners")
+        .select("*")
+        .eq("is_active", True)
+        .order("sort_order")
+        .order("created_at")
+        .limit(10)
+        .execute()
+    )
+    return as_rows(response)
+
+
+# Every banner, the ones that are off too (admin).
+async def fetch_banners_for_admin(access_token: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    response = await client.table("banners").select("*").order("sort_order").order("created_at").execute()
+    return as_rows(response)
+
+
+# Inserts a banner (admin).
+async def create_banner(access_token: str, fields: dict[str, Any]) -> dict:
+    client = await get_user_scoped_client(access_token)
+    response = await client.table("banners").insert(fields).execute()
+    return first_row(response)
+
+
+# Updates a banner (admin).
+async def update_banner(access_token: str, banner_id: str, fields: dict[str, Any]) -> dict:
+    client = await get_user_scoped_client(access_token)
+    response = await client.table("banners").update(fields).eq("id", banner_id).execute()
+    return first_row(response)
+
+
+# Deletes a banner (admin).
+async def delete_banner(access_token: str, banner_id: str) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.table("banners").delete().eq("id", banner_id).execute()
+
+
+# A seller's public facts, or None for someone who does not sell.
+async def fetch_seller_summary(seller_id: str) -> dict | None:
+    response = await get_public_client().rpc("seller_summary", {"p_seller": seller_id}).execute()
+    return next(iter(as_rows(response)), None)
+
+
+# The caller's saved listings that are still visible to them, newest first.
+async def fetch_wishlist(access_token: str) -> list[dict]:
+    client = await get_user_scoped_client(access_token)
+    response = await (
+        client.table("wishlist_items")
+        .select(f"listing:listings!inner({LISTING_SELECT})")
+        .order("added_at", desc=True)
+        .range(*page_range())
+        .execute()
+    )
+    return [row["listing"] for row in as_rows(response)]
+
+
+# Saves listings to the caller's wishlist; one already saved is left as it is.
+async def add_to_wishlist(access_token: str, user_id: str, listing_ids: list[str]) -> None:
+    client = await get_user_scoped_client(access_token)
+    await (
+        client.table("wishlist_items")
+        .upsert(
+            [{"user_id": user_id, "listing_id": listing_id} for listing_id in listing_ids],
+            on_conflict="user_id,listing_id",
+            ignore_duplicates=True,
+            returning=ReturnMethod.minimal,
+        )
+        .execute()
+    )
+
+
+# Removes one listing from the caller's wishlist.
+async def remove_from_wishlist(access_token: str, user_id: str, listing_id: str) -> None:
+    client = await get_user_scoped_client(access_token)
+    await client.table("wishlist_items").delete().eq("user_id", user_id).eq("listing_id", listing_id).execute()
+
+
+# Which of these listings are still for sale.
+async def fetch_active_ids(listing_ids: list[str]) -> list[str]:
+    if not listing_ids:
+        return []
+    response = await (
+        get_public_client().table("listings").select("id").eq("status", "active").in_("id", listing_ids).execute()
+    )
+    return [row["id"] for row in as_rows(response)]
 
 
 async def fetch_availability(listing_ids: list[str], access_token: str | None = None) -> dict[str, str]:

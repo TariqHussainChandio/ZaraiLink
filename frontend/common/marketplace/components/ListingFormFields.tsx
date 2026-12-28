@@ -9,7 +9,7 @@ import {
 } from 'react-hook-form';
 import { StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
-import { LocationPicker, SelectField, TextField, type SelectOption } from '../../components';
+import { Button, LocationPicker, SelectField, TextField, type SelectOption } from '../../components';
 import { useUnits } from '../../reference-data';
 import { useCategories, useLinkableInventoryProducts } from '../hooks/marketplace';
 import { useAuthStore } from '../../../state/authStore';
@@ -34,6 +34,9 @@ const wholeOrZero = (key: string) =>
     .refine(text => digitsOnly(text) !== '', message(key))
     .transform(text => Number(digitsOnly(text)));
 
+const MAX_SPECIFICATIONS = 10;
+const MAX_DELIVERY_DAYS = 30;
+
 // Validation rules for the listing form.
 export const listingSchema = z.object({
   title: z.string().trim().min(2, message('form.titleMin')),
@@ -53,6 +56,16 @@ export const listingSchema = z.object({
   city: z.string().nullable(),
   /** D8: an approved dealer's linked inventory product; null when unlinked (and always for everyone else). */
   inventoryProductId: z.string().nullable(),
+  /** U2: rows left empty are dropped; a half-filled one is asked about. */
+  specifications: z
+    .array(z.object({ label: z.string(), value: z.string() }))
+    .transform(rows => rows.map(row => ({ label: row.label.trim(), value: row.value.trim() })).filter(row => row.label || row.value))
+    .refine(rows => rows.every(row => row.label && row.value), message('form.specIncomplete')),
+  /** Empty means the seller gives no delivery time. */
+  deliveryDays: z
+    .string()
+    .transform(text => (digitsOnly(text) === '' ? null : Number(digitsOnly(text))))
+    .refine(days => days === null || (days >= 1 && days <= MAX_DELIVERY_DAYS), message('form.deliveryDaysRange')),
 });
 
 // The price and quantity boxes hold text (digits), the submitted values are numbers: react-hook-form's useForm needs the
@@ -76,6 +89,8 @@ export const listingFormDefaults: ListingFormInput = {
   province: null,
   city: null,
   inventoryProductId: null,
+  specifications: [],
+  deliveryDays: '',
 };
 
 /** The picker's "no product" choice; SelectField needs a string id for it. */
@@ -87,11 +102,13 @@ export interface ListingFormFieldsProps {
   errors: FieldErrors<ListingFormInput>;
   setValue: UseFormSetValue<ListingFormInput>;
   watch: UseFormWatch<ListingFormInput>;
+  /** One step of a new listing (U6); left out, every field shows, as when editing. */
+  section?: 'basics' | 'details';
 }
 
 /** The data-entry fields shared by CreateListingScreen and EditListingScreen: what is sold, how it is priced, where it is,
  * and the optional details. Photos are the screens' own (new photos and saved ones differ). */
-export function ListingFormFields({ control, errors, setValue, watch }: ListingFormFieldsProps) {
+export function ListingFormFields({ control, errors, setValue, watch, section }: ListingFormFieldsProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const t = useMarketplaceText();
@@ -132,132 +149,192 @@ export function ListingFormFields({ control, errors, setValue, watch }: ListingF
 
   return (
     <View style={styles.form}>
-      <Controller
-        control={control}
-        name="title"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <TextField label={t('form.name')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.title?.message} />
-        )}
-      />
-
-      <Controller
-        control={control}
-        name="categoryId"
-        render={({ field: { onChange, value } }) => (
-          <SelectField label={t('shared.category')} placeholder={t('form.categoryPlaceholder')} value={value} options={categoryOptions} onSelect={onChange} searchable={false} />
-        )}
-      />
-
-      <Controller
-        control={control}
-        name="unit"
-        render={({ field: { onChange, value } }) => (
-          <SelectField
-            label={t('form.soldBy')}
-            placeholder={t('form.unitPlaceholder')}
-            value={value || null}
-            options={unitOptions}
-            onSelect={onChange}
-            loading={unitsLoading}
-            error={errors.unit?.message}
-          />
-        )}
-      />
-
-      <Controller
-        control={control}
-        name="price"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <TextField
-            label={t('form.price')}
-            prefix="Rs"
-            suffix={t('shared.perUnit', { unit: per })}
-            numeric
-            keyboardType="number-pad"
-            value={value}
-            onChangeText={text => onChange(digitsOnly(text))}
-            onBlur={onBlur}
-            error={errors.price?.message}
-          />
-        )}
-      />
-
-      <Controller
-        control={control}
-        name="quantity"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <TextField
-            label={t('form.quantity')}
-            suffix={per}
-            numeric
-            keyboardType="number-pad"
-            value={value}
-            onChangeText={text => onChange(digitsOnly(text))}
-            onBlur={onBlur}
-            error={errors.quantity?.message}
-          />
-        )}
-      />
-
-      <LocationPicker
-        country={country}
-        province={province}
-        city={city}
-        labels={{ province: t('form.province'), city: t('shared.city') }}
-        onCountryChange={value => setValue('country', value)}
-        onProvinceChange={value => setValue('province', value)}
-        onCityChange={value => setValue('city', value)}
-      />
-
-      <Text style={styles.heading} accessibilityRole="header">
-        {t('form.moreDetails')}
-      </Text>
-
-      <Controller
-        control={control}
-        name="description"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <TextField label={t('form.description')} optional value={value} onChangeText={onChange} onBlur={onBlur} multiline numberOfLines={4} textAlignVertical="top" />
-        )}
-      />
-
-      <View style={styles.row}>
-        <View style={styles.rowItem}>
-          <Controller
-            control={control}
-            name="brand"
-            render={({ field: { onChange, onBlur, value } }) => <TextField label={t('shared.brand')} optional value={value} onChangeText={onChange} onBlur={onBlur} />}
-          />
-        </View>
-        <View style={styles.rowItem}>
-          <Controller
-            control={control}
-            name="condition"
-            render={({ field: { onChange, onBlur, value } }) => <TextField label={t('shared.condition')} optional value={value} onChangeText={onChange} onBlur={onBlur} />}
-          />
-        </View>
-      </View>
-
-      {canLinkProduct ? (
+      {section !== 'details' ? (
+        <>
         <Controller
           control={control}
-          name="inventoryProductId"
+          name="title"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField label={t('form.name')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.title?.message} />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="categoryId"
+          render={({ field: { onChange, value } }) => (
+            <SelectField label={t('shared.category')} placeholder={t('form.categoryPlaceholder')} value={value} options={categoryOptions} onSelect={onChange} searchable={false} />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="unit"
+          render={({ field: { onChange, value } }) => (
+            <SelectField
+              label={t('form.soldBy')}
+              placeholder={t('form.unitPlaceholder')}
+              value={value || null}
+              options={unitOptions}
+              onSelect={onChange}
+              loading={unitsLoading}
+              error={errors.unit?.message}
+            />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="price"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('form.price')}
+              prefix="Rs"
+              suffix={t('shared.perUnit', { unit: per })}
+              numeric
+              keyboardType="number-pad"
+              value={value}
+              onChangeText={text => onChange(digitsOnly(text))}
+              onBlur={onBlur}
+              error={errors.price?.message}
+            />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="quantity"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('form.quantity')}
+              suffix={per}
+              numeric
+              keyboardType="number-pad"
+              value={value}
+              onChangeText={text => onChange(digitsOnly(text))}
+              onBlur={onBlur}
+              error={errors.quantity?.message}
+            />
+          )}
+        />
+
+        </>
+      ) : null}
+
+      {section !== 'basics' ? (
+        <>
+        <LocationPicker
+          country={country}
+          province={province}
+          city={city}
+          labels={{ province: t('form.province'), city: t('shared.city') }}
+          onCountryChange={value => setValue('country', value)}
+          onProvinceChange={value => setValue('province', value)}
+          onCityChange={value => setValue('city', value)}
+        />
+
+        <Text style={styles.heading} accessibilityRole="header">
+          {t('form.moreDetails')}
+        </Text>
+
+        <Controller
+          control={control}
+          name="description"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField label={t('form.description')} optional value={value} onChangeText={onChange} onBlur={onBlur} multiline numberOfLines={4} textAlignVertical="top" />
+          )}
+        />
+
+        <View style={styles.row}>
+          <View style={styles.rowItem}>
+            <Controller
+              control={control}
+              name="brand"
+              render={({ field: { onChange, onBlur, value } }) => <TextField label={t('shared.brand')} optional value={value} onChangeText={onChange} onBlur={onBlur} />}
+            />
+          </View>
+          <View style={styles.rowItem}>
+            <Controller
+              control={control}
+              name="condition"
+              render={({ field: { onChange, onBlur, value } }) => <TextField label={t('shared.condition')} optional value={value} onChangeText={onChange} onBlur={onBlur} />}
+            />
+          </View>
+        </View>
+
+        <Controller
+          control={control}
+          name="deliveryDays"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('form.deliveryDays')}
+              optional
+              numeric
+              keyboardType="number-pad"
+              value={value}
+              onChangeText={text => onChange(digitsOnly(text))}
+              onBlur={onBlur}
+              error={errors.deliveryDays?.message}
+            />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="specifications"
           render={({ field: { onChange, value } }) => (
             <View style={styles.group}>
-              <SelectField
-                label={t('form.linkedProduct')}
-                // Shown when the linked product is not among the choices: inactive, or the list did not load.
-                placeholder={products.isError ? t('form.linkedProductPlaceholder') : t('form.inactiveProduct')}
-                value={value ?? NO_PRODUCT}
-                options={productOptions}
-                onSelect={id => onChange(id === NO_PRODUCT ? null : id)}
-                loading={products.isPending}
-                error={products.isError ? t('form.productsFailed') : undefined}
-              />
-              <Text style={styles.helper}>{t('form.linkHelper')}</Text>
+              <Text style={styles.helper}>{t('form.specifications')}</Text>
+              {value.map((spec, index) => (
+                <View key={index} style={styles.row}>
+                  <View style={styles.rowItem}>
+                    <TextField
+                      label={t('form.specLabel', { number: index + 1 })}
+                      value={spec.label}
+                      maxLength={40}
+                      onChangeText={label => onChange(value.map((row, i) => (i === index ? { ...row, label } : row)))}
+                    />
+                  </View>
+                  <View style={styles.rowItem}>
+                    <TextField
+                      label={t('form.specValue', { number: index + 1 })}
+                      value={spec.value}
+                      maxLength={80}
+                      onChangeText={text => onChange(value.map((row, i) => (i === index ? { ...row, value: text } : row)))}
+                    />
+                  </View>
+                </View>
+              ))}
+              {errors.specifications?.message ? <Text style={styles.problem}>{errors.specifications.message}</Text> : null}
+              {value.length < MAX_SPECIFICATIONS ? (
+                <Button label={t('form.addSpec')} variant="quiet" size="sm" fullWidth={false} onPress={() => onChange([...value, { label: '', value: '' }])} />
+              ) : null}
             </View>
           )}
         />
+
+        {canLinkProduct ? (
+          <Controller
+            control={control}
+            name="inventoryProductId"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.group}>
+                <SelectField
+                  label={t('form.linkedProduct')}
+                  // Shown when the linked product is not among the choices: inactive, or the list did not load.
+                  placeholder={products.isError ? t('form.linkedProductPlaceholder') : t('form.inactiveProduct')}
+                  value={value ?? NO_PRODUCT}
+                  options={productOptions}
+                  onSelect={id => onChange(id === NO_PRODUCT ? null : id)}
+                  loading={products.isPending}
+                  error={products.isError ? t('form.productsFailed') : undefined}
+                />
+                <Text style={styles.helper}>{t('form.linkHelper')}</Text>
+              </View>
+            )}
+          />
+        ) : null}
+        </>
       ) : null}
     </View>
   );
@@ -272,5 +349,6 @@ function makeStyles({ colors, space, typography }: Theme) {
     row: { flexDirection: 'row', gap: space[3] },
     rowItem: { flex: 1 },
     helper: { ...typography.caption, color: colors.ink2 },
+    problem: { ...typography.caption, color: colors.status.danger.ink },
   });
 }

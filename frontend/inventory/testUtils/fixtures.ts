@@ -78,6 +78,7 @@ export function movement(overrides: Partial<Movement> = {}): Movement {
     order_item_id: null,
     purchase_id: null,
     transfer_id: null,
+    reversal_of: null,
     created_at: AT,
     ...overrides,
   };
@@ -173,7 +174,15 @@ export function syncEntry(overrides: Partial<SyncLogEntry> = {}): SyncLogEntry {
 
 export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
   return {
-    totals: { products: 3, stock_units: 42.5, low_stock: 1, out_of_stock: 2, inventory_value: 125000 },
+    totals: {
+      products: 3,
+      stock_by_unit: [{ unit: 'bag', quantity: 42.5 }],
+      low_stock: 1,
+      out_of_stock: 2,
+      inventory_value: 125000,
+    },
+    units: ['bag'],
+    unit: 'bag',
     trend: [
       { date: '2026-10-14', in: 10, out: 4 },
       { date: '2026-10-15', in: 0, out: 3 },

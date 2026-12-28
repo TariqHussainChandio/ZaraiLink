@@ -1,12 +1,13 @@
 // Cart screen: items grouped by seller, today's prices and a checkout button.
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useFocusEffect } from '@react-navigation/native';
 import { ShoppingCart } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, EmptyState, ScreenScaffold, StickyActionBar, useSnackbar } from '../../components';
 import { CartItemRow } from '../components/CartItemRow';
 import { MARKETPLACE_ROUTES } from '../../constants/routes';
-import { useCartListings } from '../hooks/orders';
+import { useCartCheck, useCartListings, useRefreshCart } from '../hooks/orders';
 import { useOrdersText } from '../i18n/translations';
 import { currentPrice, groupBySeller, productsTotal, sellerLabel } from '../utils/cartGroups';
 import { useAuthStore } from '../../../state/authStore';
@@ -27,12 +28,16 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
   const snackbar = useSnackbar();
   const t = useOrdersText();
   const { items, updateQuantity, removeItem, addItem } = useCartStore();
-  const listings = useCartListings(items.map(item => item.listingId));
+  const { listings } = useCartListings(items.map(item => item.listingId));
   const groups = groupBySeller(items);
   const total = productsTotal(items, listings);
   const signedIn = useAuthStore(state => state.user !== null);
   const requestCheckout = useCheckoutIntent(state => state.request);
   const promptSignIn = useSignInPrompt();
+  const { problems, acceptPrice } = useCartCheck(signedIn);
+  useFocusEffect(useRefreshCart());
+  // Checkout waits until every flagged line is fixed or removed. When the check cannot run, checkout still refuses.
+  const blocked = items.some(item => problems.get(item.listingId));
 
   // A guest keeps the cart and signs in or creates an account first; the signed-in app then reopens this cart (D18).
   const goToCheckout = () => {
@@ -69,7 +74,7 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
             </View>
           }
         >
-          <Button label={signedIn ? t('cart.checkout') : t('cart.signInToCheckout')} size="lg" onPress={goToCheckout} />
+          <Button label={signedIn ? t('cart.checkout') : t('cart.signInToCheckout')} size="lg" disabled={blocked} onPress={goToCheckout} />
         </StickyActionBar>
       }
     >
@@ -85,6 +90,8 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
                 key={item.listingId}
                 item={item}
                 price={currentPrice(item, listings)}
+                problem={problems.get(item.listingId)}
+                onAcceptPrice={() => acceptPrice({ listingId: item.listingId, quantity: item.quantity })}
                 onQuantityChange={quantity => updateQuantity(item.listingId, quantity)}
                 onRemove={() => {
                   removeItem(item.listingId);
@@ -95,6 +102,7 @@ export function CartScreen({ navigation }: MarketplaceScreenProps<'Cart'>) {
           </Card>
         );
       })}
+      {blocked ? <Text style={styles.blocked}>{t('cart.fixFirst')}</Text> : null}
       <Text style={styles.note}>{t('cart.deliveryNote')}</Text>
     </ScreenScaffold>
   );
@@ -106,6 +114,7 @@ function makeStyles({ colors, space, typography }: Theme) {
     seller: { gap: space[1] },
     sellerName: { ...typography.title, color: colors.ink },
     note: { ...typography.caption, color: colors.ink2 },
+    blocked: { ...typography.body, color: colors.status.danger.ink },
     totalLabel: { ...typography.caption, color: colors.ink2 },
     total: { ...typography.figureLg, color: colors.ink },
   });

@@ -57,7 +57,9 @@ export function ConsultationModerationScreen({ navigation, route }: AdminScreenP
 
   return (
     <View style={styles.screen}>
-      <ChipRow options={filterOptions} value={filter} onChange={setFilter} />
+      <View style={styles.filters}>
+        <ChipRow options={filterOptions} value={filter} onChange={setFilter} />
+      </View>
       <View style={styles.toggle}>
         <Chip label={t('consultations.olderThan', { count: STALE_DAYS })} selected={staleOnly} onPress={() => setStaleOnly(value => !value)} />
       </View>
@@ -83,7 +85,7 @@ export function ConsultationModerationScreen({ navigation, route }: AdminScreenP
                   expert: item.expert?.full_name || t('consultations.noExpert'),
                   opened: OPENED.format(new Date(item.created_at)),
                 })}
-                trailing={<StatusBadge kind="consultation" status={item.status} size="sm" />}
+                status={<StatusBadge kind="consultation" status={item.status} size="sm" />}
                 onPress={() => navigation.navigate(ADMIN_HOME_ROUTES.ConsultationModerationDetail, { consultationId: item.id })}
               />
             )}
@@ -98,6 +100,7 @@ export function ConsultationModerationScreen({ navigation, route }: AdminScreenP
 function makeStyles({ colors, space }: Theme) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.surface, paddingTop: space[3] },
+    filters: { paddingHorizontal: space[4] },
     toggle: { flexDirection: 'row', paddingHorizontal: space[4], paddingTop: space[2] },
     list: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[4] },
   });

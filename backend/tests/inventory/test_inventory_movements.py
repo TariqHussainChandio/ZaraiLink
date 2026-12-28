@@ -37,8 +37,8 @@ def client():
     app.dependency_overrides.pop(get_current_user, None)
 
 
-def test_a_day_starts_at_utc_midnight():
-    assert movements.day_start(date(2026, 10, 11)) == "2026-10-11T00:00:00+00:00"
+def test_a_day_starts_at_pakistan_midnight():
+    assert movements.day_start(date(2026, 10, 11)) == "2026-10-11T00:00:00+05:00"
 
 
 @pytest.mark.asyncio
@@ -52,8 +52,8 @@ async def test_the_date_filter_includes_the_whole_last_day():
         "location_id": "l",
         "sources": ["DAMAGE", "EXPIRY"],
         "direction": "out",
-        "since": "2026-10-01T00:00:00+00:00",
-        "before": "2026-10-12T00:00:00+00:00",
+        "since": "2026-10-01T00:00:00+05:00",
+        "before": "2026-10-12T00:00:00+05:00",
     }
 
 
@@ -137,3 +137,33 @@ def test_the_ledger_takes_repeated_sources_and_refuses_an_unknown_one(client):
     assert ok.json()[0]["id"] == "m1"
     assert fetch.call_args.kwargs["sources"] == ["DAMAGE", "EXPIRY"]
     assert bad.status_code == 422
+
+
+ENTRY = "11111111-1111-4111-8111-111111111111"
+
+
+def test_undo_reverses_the_entry_and_returns_the_new_movement(client):
+    reversal = {**MOVEMENT, "id": "m2", "direction": "out", "reversal_of": ENTRY}
+    with (
+        patch(f"{REPO}.undo_movement", return_value="m2") as undo,
+        patch(f"{REPO}.fetch_row", return_value=reversal),
+    ):
+        response = client.post(f"/api/v1/inventory/movements/{ENTRY}/undo")
+    assert response.status_code == 201
+    assert response.json()["reversal_of"] == ENTRY
+    assert undo.call_args.args == ("tok", ENTRY)
+
+
+def test_a_second_undo_is_422_with_the_databases_words(client):
+    refused = APIError({"code": "22023", "message": "This entry was already undone"})
+    with patch(f"{REPO}.undo_movement", side_effect=refused):
+        response = client.post(f"/api/v1/inventory/movements/{ENTRY}/undo")
+    assert response.status_code == 422
+    assert "already undone" in response.text
+
+
+def test_undo_of_something_that_is_not_an_id_never_reaches_the_database(client):
+    with patch(f"{REPO}.undo_movement") as undo:
+        response = client.post("/api/v1/inventory/movements/nope/undo")
+    assert response.status_code == 422
+    undo.assert_not_called()

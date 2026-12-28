@@ -131,7 +131,7 @@ describe('an offline cold start', () => {
 
     await fireEvent.press(await screen.findByLabelText('Open inventory system'));
     expect(screen.queryByText('Inventory Management is for approved dealers')).toBeNull();
-    expect(tabLabels()).toEqual(['Dashboard', 'Products', 'Stock', 'Reports', 'More']);
+    expect(tabLabels()).toEqual(['Home', 'Stock', 'History', 'More']);
   });
 
   it('gives the dealer shell its own tabs and the marketplace listings their own name', async () => {
@@ -150,7 +150,7 @@ describe('an offline cold start', () => {
     await coldStartOffline('farmer-a');
 
     await screen.findAllByRole('tab');
-    expect(tabLabels()).toEqual(['Home', 'Market', 'Orders', 'AI', 'Account']);
+    expect(tabLabels()).toEqual(['Home', 'Market', 'Orders', 'Crop check', 'Account']);
   });
 
   it('says the account cannot be checked when nothing is remembered, and opens no shell', async () => {

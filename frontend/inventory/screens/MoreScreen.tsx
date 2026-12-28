@@ -1,8 +1,10 @@
 // Inventory: More tab with purchases, suppliers, locations, alerts, sync and the exit.
-import { Bell, ClipboardList, History, LogOut, MapPin, RefreshCw, Scale, Truck } from 'lucide-react-native';
+import { CalendarClock, Bell, ChartColumn, ClipboardList, LayoutDashboard, LogOut, MapPin, RefreshCw, Scale, Truck } from 'lucide-react-native';
 import React, { useMemo } from 'react';
-import { ScrollView } from 'react-native';
-import { Button, ListGroup, ListRow, ListRowIcon } from '../../common/components';
+import { ScrollView, View } from 'react-native';
+import { Button, Chip, ListGroup, ListRow, ListRowIcon } from '../../common/components';
+import { ENV } from '../../config/env';
+import { useLanguage } from '../../hooks/useLanguage';
 import { useTheme } from '../../theme';
 import { useExitInventory } from '../components/InventoryExit';
 import { makeScreenStyles } from '../components/screenStyles';
@@ -16,9 +18,26 @@ export function MoreScreen({ navigation }: InventoryScreenProps<typeof INVENTORY
   const theme = useTheme();
   const styles = useMemo(() => makeScreenStyles(theme), [theme]);
   const exit = useExitInventory();
+  const { chosen, setLanguage } = useLanguage();
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Section title={t('more.numbers')}>
+        <ListGroup>
+          <ListRow
+            title={t('more.totals')}
+            meta={t('more.totalsMeta')}
+            leading={<ListRowIcon icon={LayoutDashboard} />}
+            onPress={() => navigation.navigate(INVENTORY_ROUTES.Overview)}
+          />
+          <ListRow
+            title={t('more.reports')}
+            meta={t('more.reportsMeta')}
+            leading={<ListRowIcon icon={ChartColumn} />}
+            onPress={() => navigation.navigate(INVENTORY_ROUTES.Reports)}
+          />
+        </ListGroup>
+      </Section>
       <Section title={t('more.buying')}>
         <ListGroup>
           <ListRow
@@ -32,6 +51,12 @@ export function MoreScreen({ navigation }: InventoryScreenProps<typeof INVENTORY
             meta={t('more.suppliersMeta')}
             leading={<ListRowIcon icon={Truck} />}
             onPress={() => navigation.navigate(INVENTORY_ROUTES.Suppliers)}
+          />
+          <ListRow
+            title={t('lots.more')}
+            meta={t('lots.moreMeta')}
+            leading={<ListRowIcon icon={CalendarClock} />}
+            onPress={() => navigation.navigate(INVENTORY_ROUTES.Expiring)}
           />
         </ListGroup>
       </Section>
@@ -54,12 +79,6 @@ export function MoreScreen({ navigation }: InventoryScreenProps<typeof INVENTORY
       <Section title={t('more.history')}>
         <ListGroup>
           <ListRow
-            title={t('more.activity')}
-            meta={t('more.activityMeta')}
-            leading={<ListRowIcon icon={History} />}
-            onPress={() => navigation.navigate(INVENTORY_ROUTES.Movements)}
-          />
-          <ListRow
             title={t('more.sync')}
             meta={t('more.syncMeta')}
             leading={<ListRowIcon icon={RefreshCw} />}
@@ -73,6 +92,13 @@ export function MoreScreen({ navigation }: InventoryScreenProps<typeof INVENTORY
           />
         </ListGroup>
       </Section>
+      {/* Each language named in itself, so a dealer finds their own whichever the app is in (D21). */}
+      {ENV.urduPreview ? (
+        <View style={styles.row}>
+          <Chip label="English" selected={chosen === 'en'} onPress={() => setLanguage('en')} />
+          <Chip label="اردو" selected={chosen === 'ur'} onPress={() => setLanguage('ur')} />
+        </View>
+      ) : null}
       <Button label={t('shared.backToZaraiLink')} variant="secondary" icon={LogOut} onPress={exit} />
     </ScrollView>
   );

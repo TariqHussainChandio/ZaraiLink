@@ -127,8 +127,8 @@ There is **no background scheduler**, so expiry is lazy: `_expire_stale_pending_
 ### Payments (BR-11: no escrow, no wallet)
 
 `common/payments/service.py`. The buyer starts a payment with only `order_id` and `method`; the amount is
-`order.total`, read server-side. Only the **seller** confirms (`mark_payment_received`) or fails it
-(`mark_payment_failed`, which also moves the order to `payment_failed`). Money moves directly between buyer and seller;
+`order.total`, read server-side. Only the **seller** records cash as received (`mark_payment_received`), and only once
+the goods are handed over. Money moves directly between buyer and seller;
 ZaraiLink never holds it. Cash on delivery is decided by the seller. JazzCash, Easypaisa and card run through a
 **simulated gateway** (`gateways/sandbox.py`): say plainly in the viva that no real provider or money is involved. The
 buyer pays and confirms an OTP (`123456`); only the buyer can settle such a payment (database functions granted to
@@ -305,7 +305,7 @@ imports). Project rule: a task is done only when the real path ran on the emulat
 
 - The profile cache (10 s) and the rate limiter are **in-process**: correct for one backend instance; several instances
   would need a shared store. The database policies still apply every decision immediately.
-- No scheduler: order expiry is applied lazily on read; consultation `expired` has no in-edge yet.
+- Order deadlines run as a pg_cron job (`run_order_deadlines`); consultation `expired` has no in-edge yet.
 - Payments are manual (cash on delivery / bank transfer confirmed by the seller); no gateway, by design (BR-11).
 - The disease model does not detect "not a leaf"; knowledge text starts `pending_review` until an agronomist reviews it.
 - Android only; the app is a final-year project, not production-hardened (the README says so).

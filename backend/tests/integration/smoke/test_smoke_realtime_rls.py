@@ -14,6 +14,7 @@ import uuid
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
 from conftest import ANON_KEY, LOCAL_URL, _auth_headers
 from realtime import AsyncRealtimeClient
 
@@ -89,7 +90,7 @@ async def test_a_notification_is_delivered_to_its_owner_only(world, api_client):
             "POST",
             "/api/v1/orders/checkout",
             world.buyer.token,
-            json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+            json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
         )
         assert checkout.status_code == 200, checkout.text
         order_id = checkout.json()[0]["id"]

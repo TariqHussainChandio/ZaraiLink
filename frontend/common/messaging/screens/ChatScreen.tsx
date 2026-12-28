@@ -4,10 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { PhotoViewer, QueryState, ScreenScaffold } from '../../components';
 import { ChatInput } from '../components/ChatInput';
+import { ConversationContextCard } from '../components/ConversationContextCard';
 import { DaySeparator } from '../components/DaySeparator';
 import { MessageBubble } from '../components/MessageBubble';
 import { useAnnounceIncomingMessages } from '../hooks/announceIncoming';
-import { useAttachmentUrls, useConversationMessages } from '../hooks/messaging';
+import { useAttachmentUrls, useConversationMessages, useConversations } from '../hooks/messaging';
 import { useChatOutbox } from '../hooks/outbox';
 import { buildChatRows, type ChatRow } from '../hooks/chatRows';
 import { useMessagingText } from '../i18n/translations';
@@ -44,6 +45,14 @@ export function ChatScreen({ route }: MessagingScreenProps<'Chat'>) {
   const [viewer, setViewer] = useState<OpenPhotos | null>(null);
 
   const speaker = otherUserName || t('chatScreen.otherPerson');
+  // What the conversation was started about (SRDS §30): shown at the top, and it decides the ready-made lines.
+  const conversation = useConversations(!!userId).data?.find(candidate => candidate.id === conversationId);
+  const quickReplies =
+    conversation?.context_type === 'order'
+      ? [t('chatScreen.quick.order.arrive'), t('chatScreen.quick.order.onWay'), t('chatScreen.quick.order.received'), t('chatScreen.quick.order.thanks')]
+      : conversation?.context_type === 'listing'
+        ? [t('chatScreen.quick.listing.available'), t('chatScreen.quick.listing.charge'), t('chatScreen.quick.listing.yes'), t('chatScreen.quick.listing.thanks')]
+        : undefined;
   // The list has no live region, so a message from the other person is announced as it arrives (A8, F6).
   useAnnounceIncomingMessages(messagesQuery.data, userId, speaker);
   // Opens the photo viewer for a message's photos.
@@ -81,10 +90,13 @@ export function ChatScreen({ route }: MessagingScreenProps<'Chat'>) {
       footer={
         // The footer clears the gesture area itself; inside a tab the tab bar already does.
         <View style={[styles.footer, { paddingBottom: composer.bottom }]}>
-          <ChatInput onSend={send} />
+          <ChatInput onSend={send} quickReplies={quickReplies} />
         </View>
       }
     >
+      {conversation?.context_id && conversation.context_type ? (
+        <ConversationContextCard type={conversation.context_type} id={conversation.context_id} />
+      ) : null}
       <QueryState
         query={messagesQuery}
         isEmpty={rows.length === 0}

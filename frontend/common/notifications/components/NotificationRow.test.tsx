@@ -126,7 +126,7 @@ describe('NotificationRow in Urdu', () => {
 
   it.each([
     ['order_new', {}, 'نیا آرڈر موصول ہوا'],
-    ['new_message', { sender_name: 'Green Farms' }, 'Green Farms کی طرف سے نیا پیغام'],
+    ['new_message', { sender_name: 'Green Farms' }, '\u200FGreen Farms کی طرف سے نیا پیغام'],
     ['inventory_low_stock', { stock_quantity: 3, min_stock_threshold: 10 }, 'اسٹاک کم ہے: 3 باقی (10 پر الرٹ)'],
     ['account_suspension_changed', { is_suspended: true }, 'آپ کا اکاؤنٹ معطل کر دیا گیا'],
     ['something_new', {}, 'اطلاع'],

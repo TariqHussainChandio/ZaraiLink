@@ -41,7 +41,7 @@ export function QuantityStepper({ label, value, onChange, unit, error, step = 1 
         onPress={() => change(-step)}
         disabled={current <= 0}
         accessibilityRole="button"
-        accessibilityLabel={t('stepper.decrease', { label: label.toLowerCase() })}
+        accessibilityLabel={t('stepper.decrease', { label })}
         accessibilityState={{ disabled: current <= 0 }}
         style={[styles.button, current <= 0 && styles.disabled]}
       >
@@ -61,7 +61,7 @@ export function QuantityStepper({ label, value, onChange, unit, error, step = 1 
       <Pressable
         onPress={() => change(step)}
         accessibilityRole="button"
-        accessibilityLabel={t('stepper.increase', { label: label.toLowerCase() })}
+        accessibilityLabel={t('stepper.increase', { label })}
         style={styles.button}
       >
         <Plus color={accent.ink} size={theme.size.iconMd} />

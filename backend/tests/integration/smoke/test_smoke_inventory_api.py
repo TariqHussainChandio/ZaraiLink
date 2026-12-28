@@ -67,6 +67,18 @@ def _stock(api_client, d: Dealer, product_id: str) -> dict[str, float]:
     return {r["location_id"]: r["quantity"] for r in rows}
 
 
+def _send_body(product_id: str, from_id: str, to_id: str, quantity: float) -> dict:
+    lines = [{"product_id": product_id, "quantity": quantity}]
+    return {"from_location_id": from_id, "to_location_id": to_id, "lines": lines}
+
+
+def _move(api_client, d: Dealer, product_id: str, from_id: str, to_id: str, quantity: float) -> dict:
+    """Sends goods and receives all of them."""
+    sent = _post(api_client, d, "/transfers", _send_body(product_id, from_id, to_id, quantity))
+    lines = [{"product_id": product_id, "quantity": quantity}]
+    return _post(api_client, d, f"/transfers/{sent['id']}/receive", {"lines": lines}, 200)
+
+
 def assert_ledger_explains_stock(api_client, d: Dealer, product_id: str) -> None:
     """SRDS §24-§25 per location: on hand = signed sum of the ledger, and the movements chain without a gap."""
     movements = sorted(_movements(api_client, d, f"product_id={product_id}"), key=lambda m: (m["created_at"], m["id"]))
@@ -218,6 +230,11 @@ def test_locations_and_the_default(api_client, fresh_dealer):
     _post(
         api_client, d, "/movements/stock-in", {"product_id": product["id"], "location_id": first["id"], "quantity": 1}
     )
+    # a place that still holds stock is not closed; emptied, it is deactivated and keeps its history
+    held = api_client("DELETE", f"{INV}/locations/{first['id']}", d.token)
+    assert held.status_code == 422, held.text
+    out = {"product_id": product["id"], "location_id": first["id"], "source": "LOCAL_SALE", "quantity": 1}
+    _post(api_client, d, "/movements/stock-out", out)
     assert api_client("DELETE", f"{INV}/locations/{first['id']}", d.token).status_code == 204
     assert ok(api_client("GET", f"{INV}/locations/{first['id']}", d.token))["is_active"] is False
     active = ok(api_client("GET", f"{INV}/locations?include_inactive=false", d.token))
@@ -225,7 +242,7 @@ def test_locations_and_the_default(api_client, fresh_dealer):
 
     # stock reads by product and by location
     by_location = ok(api_client("GET", f"{INV}/stock?location_id={first['id']}", d.token))
-    assert [(r["product_id"], r["quantity"]) for r in by_location] == [(product["id"], 1)]
+    assert [(r["product_id"], r["quantity"]) for r in by_location] == [(product["id"], 0)]
     assert ok(api_client("GET", f"{INV}/stock?location_id={second['id']}", d.token)) == []
 
 
@@ -252,15 +269,11 @@ def test_stock_moves_only_through_movements_and_the_ledger_explains_it(api_clien
         api_client, d, "/movements/adjustment", {**base, "direction": "out", "quantity": 3, "reason": "Count"}
     )
     assert (adjusted["source"], adjusted["quantity_after"]) == ("MANUAL_ADJUSTMENT", 17)
-    halves = _post(
-        api_client,
-        d,
-        "/stock/transfer",
-        {"product_id": pid, "from_location_id": s, "to_location_id": g, "quantity": 5, "reason": "To godown"},
-    )
+    moved = _move(api_client, d, pid, s, g, 5)
+    assert moved["status"] == "received"
+    halves = [m for m in _movements(api_client, d, f"product_id={pid}") if m["transfer_id"] == moved["id"]]
     assert sorted((m["location_id"], m["direction"]) for m in halves) == sorted([(s, "out"), (g, "in")])
     assert {m["source"] for m in halves} == {"TRANSFER"}
-    assert len({m["transfer_id"] for m in halves}) == 1
     damaged = _post(api_client, d, "/movements/stock-out", {**base, "source": "DAMAGE", "quantity": 2, "reason": "Wet"})
     assert (damaged["source"], damaged["direction"], damaged["quantity_after"]) == ("DAMAGE", "out", 10)
     sold = _post(api_client, d, "/movements/stock-out", {**base, "source": "LOCAL_SALE", "quantity": 1.5})
@@ -287,21 +300,13 @@ def test_stock_moves_only_through_movements_and_the_ledger_explains_it(api_clien
     # refused changes write nothing and move nothing
     refusals = [
         ("/movements/stock-out", {**base, "source": "LOCAL_SALE", "quantity": 100}, "insufficient_stock"),
-        (
-            "/stock/transfer",
-            {"product_id": pid, "from_location_id": g, "to_location_id": s, "quantity": 5},
-            "insufficient_stock",
-        ),
+        ("/transfers", _send_body(pid, g, s, 5), "insufficient_stock"),
         (
             "/movements/adjustment",
             {**base, "direction": "out", "quantity": 10, "reason": "Count"},
             "insufficient_stock",
         ),
-        (
-            "/stock/transfer",
-            {"product_id": pid, "from_location_id": s, "to_location_id": s, "quantity": 1},
-            "validation_failed",
-        ),
+        ("/transfers", _send_body(pid, s, s, 1), "validation_failed"),
         ("/movements/stock-out", {**base, "source": "DAMAGE", "quantity": 1}, None),
         ("/movements/stock-out", {**base, "source": "OTHER", "quantity": 1, "reason": "   "}, None),
         ("/movements/stock-out", {**base, "source": "RESTOCK", "quantity": 1}, None),
@@ -311,7 +316,7 @@ def test_stock_moves_only_through_movements_and_the_ledger_explains_it(api_clien
         ("/movements/stock-in", {**base, "quantity": 0}, None),
         ("/movements/stock-in", {**base, "quantity": -4}, None),
         ("/movements/stock-in", {**base, "quantity": 10_000_000_000}, None),
-        ("/stock/transfer", {"product_id": pid, "from_location_id": s, "to_location_id": g, "quantity": 0.001}, None),
+        ("/transfers", _send_body(pid, s, g, 0.001), None),
     ]
     for path, body, code in refusals:
         response = api_client("POST", f"{INV}{path}", d.token, json=body)
@@ -556,7 +561,13 @@ def test_alerts_and_settings(api_client, fresh_dealer):
 def test_the_dashboard_figures_match_the_movements(api_client, fresh_dealer):
     d = fresh_dealer()
     empty = ok(api_client("GET", f"{INV}/dashboard", d.token))
-    assert empty["totals"] == {"products": 0, "stock_units": 0, "low_stock": 0, "out_of_stock": 0, "inventory_value": 0}
+    assert empty["totals"] == {
+        "products": 0,
+        "stock_by_unit": [],
+        "low_stock": 0,
+        "out_of_stock": 0,
+        "inventory_value": 0,
+    }
     assert len(empty["trend"]) == 30
     assert all(p["in"] == 0 and p["out"] == 0 for p in empty["trend"])
 
@@ -569,12 +580,7 @@ def test_the_dashboard_figures_match_the_movements(api_client, fresh_dealer):
     base = {"product_id": urea["id"], "location_id": shop["id"]}
     _post(api_client, d, "/movements/stock-in", {**base, "quantity": 12})
     _post(api_client, d, "/movements/adjustment", {**base, "direction": "out", "quantity": 1, "reason": "Count"})
-    _post(
-        api_client,
-        d,
-        "/stock/transfer",
-        {"product_id": urea["id"], "from_location_id": shop["id"], "to_location_id": godown["id"], "quantity": 7},
-    )
+    _move(api_client, d, urea["id"], shop["id"], godown["id"], 7)
     _post(api_client, d, "/movements/stock-out", {**base, "source": "DAMAGE", "quantity": 0.5, "reason": "Torn"})
     _post(api_client, d, "/movements/stock-in", {"product_id": seed["id"], "location_id": shop["id"], "quantity": 4})
     purchase = _post(
@@ -593,11 +599,11 @@ def test_the_dashboard_figures_match_the_movements(api_client, fresh_dealer):
     units = sum(p["total_quantity"] for p in stock.values())
     assert units == 12 - 1 - 0.5 + 4 + 2  # the transfer moved units, it did not add any
     value = round(sum(p["total_quantity"] * p["cost_price"] for p in stock.values() if p["cost_price"] is not None), 2)
-    assert value == round(10.5 * 3500 + 2 * 9800.5, 2)
+    assert value == round(10.5 * 3500 + 2 * 9700, 2)  # dap costs what was paid: none was on hand before
     # urea: 3.5 at the default shop (threshold 5) is low; dap: 2 at the shop (threshold 2) is low; D-NONE is out
     assert dash["totals"] == {
         "products": 4,
-        "stock_units": units,
+        "stock_by_unit": [{"unit": stock[urea["id"]]["unit"], "quantity": units}],
         "low_stock": 2,
         "out_of_stock": 1,
         "inventory_value": value,
@@ -857,15 +863,11 @@ def test_a_retried_stock_write_with_an_idempotency_key_is_recorded_once(api_clie
     ):
         once = ok(post(path, body, f"key-{path}"), 201)
         assert ok(post(path, body, f"key-{path}"), 201)["id"] == once["id"]
-    transfer = {
-        "product_id": product["id"],
-        "from_location_id": shop["id"],
-        "to_location_id": godown["id"],
-        "quantity": 2,
-    }
-    halves = ok(post("/stock/transfer", transfer, "transfer-key-1"), 201)
-    replayed = ok(post("/stock/transfer", transfer, "transfer-key-1"), 201)
-    assert [m["id"] for m in replayed] == [m["id"] for m in halves]
+    transfer = _send_body(product["id"], shop["id"], godown["id"], 2)
+    sent = ok(post("/transfers", transfer, "transfer-key-1"), 201)
+    assert ok(post("/transfers", transfer, "transfer-key-1"), 201)["id"] == sent["id"]
+    lines = [{"product_id": product["id"], "quantity": 2}]
+    ok(post(f"/transfers/{sent['id']}/receive", {"lines": lines}, None), 200)
     # stock in, stock out, adjustment, and the two halves of one transfer
     assert count_rows("inventory_movements", d.id) == 5
     assert _stock(api_client, d, product["id"]) == {shop["id"]: 6, godown["id"]: 2}

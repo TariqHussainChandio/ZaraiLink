@@ -174,23 +174,11 @@ describe('PurchaseDetailScreen', () => {
     expect(screen.getByText('10 bag')).toBeTruthy();
   });
 
-  it('receives a draft once, after the sheet confirms', async () => {
-    api.receivePurchase.mockResolvedValue(purchase({ status: 'received' }));
+  it('asks what arrived before anything is received', async () => {
     await renderDetail();
     await fireEvent.press(await screen.findByText('Receive into stock'));
-    expect(screen.getByText('Receive this purchase?')).toBeTruthy();
-    await fireEvent.press(lastByText('Receive into stock'));
-    await waitFor(() => expect(api.receivePurchase).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('Purchase received into stock')).toBeTruthy();
-  });
-
-  it('shows a second receive refused (409) in plain words and reloads the purchase', async () => {
-    api.receivePurchase.mockRejectedValue(apiError(409, 'invalid_transition', 'This purchase is already received'));
-    await renderDetail();
-    await fireEvent.press(await screen.findByText('Receive into stock'));
-    await fireEvent.press(lastByText('Receive into stock'));
-    expect(await screen.findByText('This purchase is already received')).toBeTruthy();
-    await waitFor(() => expect(api.fetchPurchase).toHaveBeenCalledTimes(2));
+    expect(navigation.navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.ReceivePurchase, { purchaseId: 'pur-1' });
+    expect(api.receivePurchaseLines).not.toHaveBeenCalled();
   });
 
   it('cancels a draft after the sheet confirms', async () => {

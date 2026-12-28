@@ -51,6 +51,10 @@
     "unitsSold_other": "{{n}} units sold · {{revenue}}",
     "waitingBody": "Your figures load by themselves as soon as you are back online.",
     "waitingTitle": "Waiting for connection",
-    "yourShop": "Your shop"
+    "yourShop": "Your shop",
+    "needsYou": "Waiting for you",
+    "aBuyer": "Buyer",
+    "seeAllOrders": "See all orders",
+    "salesTrend": "Sales by month"
   }
 }

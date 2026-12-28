@@ -48,7 +48,7 @@ beforeEach(async () => {
   mockFetchListings.mockReset();
   useAuthStore.setState({ role: 'buyer' } as never);
   useMarketplaceStore.setState({
-    filters: { categoryId: null, search: '', minPrice: null, maxPrice: null, city: null, cropName: null },
+    filters: { categoryId: null, search: '', minPrice: null, maxPrice: null, city: null, cropName: null, sort: 'newest' },
   });
 });
 
@@ -66,13 +66,13 @@ describe('BrowseScreen in Urdu (D21)', () => {
     expect(screen.getByLabelText('منڈی میں تلاش کریں')).toBeTruthy();
   });
 
-  it('keeps the price in Western digits with Rs, the unit and the title as data, and the condition in Urdu', async () => {
-    mockFetchListings.mockResolvedValue([listing()]);
+  it('keeps the price in Western digits with Rs, the unit and the title as data, and the rating in Urdu', async () => {
+    mockFetchListings.mockResolvedValue([listing({ rating_avg: 4.5, rating_count: 2 })]);
     await renderWithQuery(<BrowseScreen navigation={navigation} route={{} as never} />);
 
     expect(await screen.findByText('Wheat seeds')).toBeTruthy();
-    // The card's spoken label: the title as typed, the price with Western digits, "per" in Urdu, and the condition key read in Urdu.
+    // The card's spoken label: the title as typed, the price with Western digits, "per" in Urdu, and the stars read in Urdu.
     expect(screen.getByLabelText(/Rs 1,500 فی kg/)).toBeTruthy();
-    expect(screen.getByLabelText(/نئے جیسا/)).toBeTruthy();
+    expect(screen.getByLabelText(/2 تبصروں سے 5 میں سے 4\.5/)).toBeTruthy();
   });
 });

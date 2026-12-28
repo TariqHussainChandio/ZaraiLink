@@ -1,4 +1,5 @@
-// Zustand store for each account's wishlist, saved on the device.
+// The wishlist an older version kept on this phone. The list now lives on the account (common/marketplace/hooks/wishlist);
+// this store is read once to move it there.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -19,6 +20,8 @@ interface WishlistState {
   byUser: Record<string, WishlistItem[]>;
   toggle: (userId: string, item: WishlistItem) => void;
   remove: (userId: string, listingId: string) => void;
+  /** Drops an account's phone list once it has moved to the account (U2). */
+  clear: (userId: string) => void;
 }
 
 // The wishlist store: saved listings per user, with toggle and remove.
@@ -35,6 +38,8 @@ export const useWishlistStore = create<WishlistState>()(
         const next = saved ? items.filter(i => i.listingId !== item.listingId) : [item, ...items];
         set({ byUser: { ...get().byUser, [userId]: next } });
       },
+
+      clear: userId => set({ byUser: { ...get().byUser, [userId]: [] } }),
 
       // Removes one listing from a user's wishlist.
       remove: (userId, listingId) => {

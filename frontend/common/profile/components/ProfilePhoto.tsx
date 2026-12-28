@@ -55,7 +55,7 @@ export function ProfilePhoto({ compact = false }: { compact?: boolean }) {
       await refreshProfile();
       snackbar.show(t('photo.updated'));
     } catch (error) {
-      snackbar.show(t('photo.changeFailed', { reason: errorMessage(error) }));
+      snackbar.show(t('photo.changeFailed', { reason: errorMessage(error) }), undefined, 'error');
     } finally {
       setSaving(false);
     }

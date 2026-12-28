@@ -12,6 +12,7 @@ IMS tables:
 Every stock change still goes through record_movement, one ledger row with an SRDS §24 source per change.
 """
 
+import asyncio
 import uuid
 
 from fastapi import HTTPException
@@ -380,21 +381,32 @@ async def legacy_delete_supplier(user: AuthenticatedUser, supplier_id: str) -> N
 async def fetch_dealer_inventory_summary(user: AuthenticatedUser) -> dict:
     """For the dealer analytics (common/analytics): the low-stock count (at or under the threshold at the default
     location, out of stock included, as the old count was), units in and out per day for 30 days, and the marketplace
-    sales (ZARAILINK_ORDER movements). Read with the dealer's own token, so the admin never reaches it (B0)."""
-    rows = await repo.fetch_products(user.access_token, include_inactive=False, paged=False)
-    default_id = await _default_location_id(user)
-    alerts = alerts_for([product_view(row, default_id) for row in rows], default_id)
-    trend = daily_trend(await trend_movements(user))
+    sales (ZARAILINK_ORDER movements, less returns). Read with the dealer's token, so the admin never reaches it."""
     # Every product and every sale, page by page: one read stops at PostgREST's max_rows (1000), and a count or chart
-    # built from a capped read is wrong, not short (B2 verification F3).
-    sales = await repo.fetch_all_movements(
-        user.access_token, sources=["ZARAILINK_ORDER"], columns="created_at,quantity,product_id"
+    # built from a capped read is wrong, not short (B2 verification F3). The reads are independent: they run together.
+    rows, locations, movements, sales = await asyncio.gather(
+        repo.fetch_products(user.access_token, include_inactive=False, paged=False),
+        repo.fetch_all_locations(user.access_token),
+        trend_movements(user),
+        repo.fetch_all_movements(
+            user.access_token,
+            sources=["ZARAILINK_ORDER", "ZARAILINK_RETURN"],
+            columns="created_at,quantity,product_id,direction",
+        ),
     )
+    default_id = next((place["id"] for place in locations if place["is_default"]), None)
+    alerts = alerts_for([product_view(row, default_id) for row in rows], locations, default_id)
+    trend = daily_trend(movements)
     return {
         "low_stock_count": len(alerts),
         "inventory_movement": trend,
         "sales": [
-            {"created_at": s["created_at"], "quantity": float(s["quantity"]), "product_id": s["product_id"]}
+            {
+                "created_at": s["created_at"],
+                # Units sold; a returned order takes them off again.
+                "quantity": abs(float(s["quantity"])) * (-1 if s.get("direction") == "in" else 1),
+                "product_id": s["product_id"],
+            }
             for s in sales
         ],
     }

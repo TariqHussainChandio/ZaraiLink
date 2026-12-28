@@ -21,6 +21,7 @@ from conftest import (
     PDF_BYTES,
     SERVICE_KEY,
     fill_application,
+    sign_in,
     upload_document,
 )
 
@@ -265,6 +266,46 @@ def test_a_registered_file_stays_and_a_missing_one_is_a_clean_404(world, api_cli
         "GET", f"/api/v1/admin/dealer-applications/{dealer_id}/documents/{licence['id']}/url", world.admin.token
     )
     assert link.status_code == 404, link.text
+
+
+def test_an_approved_dealer_and_expert_add_a_newer_document_and_remove_none(world, api_client, make_applicant):
+    # Settings, My documents (20261229120000): the new file is added beside the old; the account stays approved.
+    for role in ("dealer", "expert"):
+        user_id, email, token = make_applicant(role)
+        # Each role is decided on its own route.
+        approved = (
+            api_client(
+                "PATCH", f"/api/v1/admin/users/{user_id}/account-status", world.admin.token, json={"status": "approved"}
+            )
+            if role == "dealer"
+            else api_client(
+                "PATCH",
+                f"/api/v1/expert/admin/{user_id}/verification",
+                world.admin.token,
+                json={"decision": "approved"},
+            )
+        )
+        assert approved.status_code == 200, approved.text
+        token = sign_in(email)  # a session from before the decision is told to sign in again
+        document = next(iter(required(api_client, token).values()))
+        before = api_client("GET", f"/api/v1/{role}/application/documents", token).json()
+
+        added = attach(api_client, role, user_id, token, document, "renewed.pdf")
+        assert added.status_code == 201, added.text
+        base = f"/api/v1/{role}/application/documents"
+        assert len(api_client("GET", base, token).json()) == len(before) + 1
+
+        link = api_client("GET", f"{base}/{added.json()['id']}/url", token)
+        assert link.status_code == 200, link.text
+        assert httpx.get(link.json()["url"], timeout=30).content == PDF_BYTES
+
+        removed = api_client("DELETE", f"{base}/{added.json()['id']}", token)
+        assert removed.status_code == 403, removed.text
+        assert removed.json()["code"] == "application_locked"
+
+        # Another account of the same role opens nothing of theirs.
+        _, _, other = make_applicant(role)
+        assert api_client("GET", f"{base}/{added.json()['id']}/url", other).status_code == 404
 
 
 def test_an_expert_under_review_is_told_the_application_is_locked(make_applicant, api_client):

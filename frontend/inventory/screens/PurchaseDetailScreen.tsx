@@ -1,26 +1,26 @@
 // Inventory: purchase detail with its lines and receive or cancel actions.
-import { CircleX, PackageCheck, Pencil } from 'lucide-react-native';
+import { CircleX, PackageCheck, PackageX, Pencil, Undo2 } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Banner, Button, Card, ListGroup, ScreenState, StatusBadge, useToast } from '../../common/components';
-import { hapticSuccess } from '../../utils/haptics';
 import { useTheme } from '../../theme';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { formatDate, formatMoney, formatQuantity } from '../components/format';
 import { makeScreenStyles } from '../components/screenStyles';
 import { SpokenRow } from '../components/SpokenRow';
 import { Section } from '../components/Section';
+import { useClosePurchase } from '../hooks/buying';
 import { inventoryErrorMessage } from '../hooks/errors';
-import { useCancelPurchase, usePurchase, useReceivePurchase, useSuppliers } from '../hooks/inventory';
+import { useCancelPurchase, usePurchase, useSuppliers } from '../hooks/inventory';
 import { useLookups } from '../hooks/lookups';
 import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
 // Which confirm sheet is open, if any.
-type Confirming = 'receive' | 'cancel' | null;
+type Confirming = 'close' | 'cancel' | null;
 
-/** One purchase: its lines, and for a draft, editing it, receiving it into stock (once) or cancelling it. A received or
- * cancelled purchase is final: the server refuses a second receive or an edit (409), and the screen says so. */
+/** One purchase: its lines; a draft can be edited, received or cancelled; goods can arrive in parts and go back to the
+ * supplier. A received purchase cannot be received or edited again: the server refuses it (409). */
 export function PurchaseDetailScreen({ route, navigation }: InventoryScreenProps<typeof INVENTORY_ROUTES.PurchaseDetail>) {
   const t = useInventoryText();
   const theme = useTheme();
@@ -30,7 +30,7 @@ export function PurchaseDetailScreen({ route, navigation }: InventoryScreenProps
   const { data: purchase, refetch, isRefetching } = result;
   const suppliers = useSuppliers();
   const { productById, locationById } = useLookups();
-  const receive = useReceivePurchase();
+  const close = useClosePurchase();
   const cancel = useCancelPurchase();
   const toast = useToast();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -49,16 +49,14 @@ export function PurchaseDetailScreen({ route, navigation }: InventoryScreenProps
   const total = items.reduce((sum, item) => sum + (item.unit_cost ?? 0) * item.quantity, 0);
   const costed = items.some(item => item.unit_cost != null);
 
-  // Receives the purchase, adding its lines to stock.
-  const onReceive = async () => {
+  // Ends a part-received purchase with what arrived.
+  const onCloseRest = async () => {
     setActionError(null);
     try {
-      await receive.mutateAsync(purchaseId);
-      hapticSuccess();
-      toast.success(t('purchaseDetail.receivedToast'));
+      await close.mutateAsync(purchaseId);
+      toast.success(t('buying.closed'));
     } catch (err) {
       setActionError(inventoryErrorMessage(err));
-      // A refusal means the copy on screen is old (received or cancelled elsewhere): show what it is now.
       refetch();
     }
     setConfirming(null);
@@ -105,20 +103,31 @@ export function PurchaseDetailScreen({ route, navigation }: InventoryScreenProps
         <ListGroup>
           {items.map(item => {
             const product = productById.get(item.product_id);
+            const arrived =
+              purchase.status === 'part_received'
+                ? t('buying.arrived', {
+                    received: formatQuantity(item.quantity_received ?? 0, product?.unit),
+                    ordered: formatQuantity(item.quantity, product?.unit),
+                  })
+                : null;
+            // Where it was ordered to; a receipt may put the goods elsewhere, so it is named only before one.
+            const place = purchase.status === 'draft' ? locationById.get(item.location_id)?.name : null;
             return (
               <SpokenRow
                 key={item.id}
                 label={[
+                  arrived,
                   product?.name ?? t('shared.product'),
                   formatQuantity(item.quantity, product?.unit),
-                  locationById.get(item.location_id)?.name,
+                  place,
                   item.unit_cost != null ? t('purchaseDetail.each', { price: formatMoney(item.unit_cost) }) : null,
                 ]
                   .filter(Boolean)
                   .join(', ')}
                 title={product?.name ?? t('shared.product')}
                 meta={[
-                  locationById.get(item.location_id)?.name,
+                  arrived,
+                  place,
                   item.unit_cost != null ? t('purchaseDetail.each', { price: formatMoney(item.unit_cost) }) : null,
                 ]
                   .filter(Boolean)
@@ -128,6 +137,13 @@ export function PurchaseDetailScreen({ route, navigation }: InventoryScreenProps
             );
           })}
         </ListGroup>
+        {(purchase.returned ?? []).map(gone => (
+          <Text key={gone.product_id} style={styles.caption}>
+            {t('buying.returned', {
+              quantity: `${formatQuantity(gone.quantity, productById.get(gone.product_id)?.unit)} ${productById.get(gone.product_id)?.name ?? ''}`.trim(),
+            })}
+          </Text>
+        ))}
       </Section>
 
       {actionError ? (
@@ -138,7 +154,11 @@ export function PurchaseDetailScreen({ route, navigation }: InventoryScreenProps
 
       {purchase.status === 'draft' ? (
         <View style={styles.actions}>
-          <Button label={t('purchaseDetail.receive')} icon={PackageCheck} onPress={() => setConfirming('receive')} />
+          <Button
+            label={t('purchaseDetail.receive')}
+            icon={PackageCheck}
+            onPress={() => navigation.navigate(INVENTORY_ROUTES.ReceivePurchase, { purchaseId })}
+          />
           <Button
             label={t('purchaseDetail.edit')}
             icon={Pencil}
@@ -147,22 +167,40 @@ export function PurchaseDetailScreen({ route, navigation }: InventoryScreenProps
           />
           <Button label={t('purchaseDetail.cancel')} icon={CircleX} variant="danger" onPress={() => setConfirming('cancel')} />
         </View>
+      ) : purchase.status === 'cancelled' ? (
+        <Text style={styles.caption}>{t('purchaseDetail.cancelledNote')}</Text>
       ) : (
-        <Text style={styles.caption}>
-          {purchase.status === 'received'
-            ? t('purchaseDetail.receivedNote')
-            : t('purchaseDetail.cancelledNote')}
-        </Text>
+        <View style={styles.actions}>
+          <Text style={styles.caption}>
+            {t(purchase.status === 'received' ? 'purchaseDetail.receivedNote' : 'buying.partNote')}
+          </Text>
+          {purchase.status === 'part_received' ? (
+            <>
+              <Button
+                label={t('buying.receiveRest')}
+                icon={PackageCheck}
+                onPress={() => navigation.navigate(INVENTORY_ROUTES.ReceivePurchase, { purchaseId })}
+              />
+              <Button label={t('buying.close')} icon={PackageX} variant="secondary" onPress={() => setConfirming('close')} />
+            </>
+          ) : null}
+          <Button
+            label={t('buying.sendBack')}
+            icon={Undo2}
+            variant="secondary"
+            onPress={() => navigation.navigate(INVENTORY_ROUTES.ReturnGoods, { purchaseId })}
+          />
+        </View>
       )}
 
       <ConfirmSheet
-        visible={confirming === 'receive'}
-        title={t('purchaseDetail.receiveTitle')}
-        message={t('purchaseDetail.receiveMessage')}
-        confirmLabel={t('purchaseDetail.receive')}
-        confirmIcon={PackageCheck}
-        loading={receive.isPending}
-        onConfirm={onReceive}
+        visible={confirming === 'close'}
+        title={t('buying.closeTitle')}
+        message={t('buying.closeBody')}
+        confirmLabel={t('buying.close')}
+        confirmIcon={PackageX}
+        loading={close.isPending}
+        onConfirm={onCloseRest}
         onClose={() => setConfirming(null)}
       />
       <ConfirmSheet

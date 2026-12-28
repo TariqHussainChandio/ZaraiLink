@@ -14,6 +14,7 @@ import os
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
 
 REST = os.environ.get("LOCAL_SUPABASE_URL", "") + "/rest/v1"
 ANON_KEY = os.environ.get("LOCAL_SUPABASE_ANON_KEY", "")
@@ -69,7 +70,7 @@ def place_order(api_client, world, buyer_token: str) -> str:
         "POST",
         "/api/v1/orders/checkout",
         buyer_token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}], "delivery_charge_by_seller": {}},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code in (200, 201), checkout.text
     orders = checkout.json()

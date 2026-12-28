@@ -177,6 +177,11 @@ async def add_my_document(
     )
 
 
+# A short-lived link to one of the caller's own documents, to read it again from Settings.
+async def document_url(user: AuthenticatedUser, document_id: str) -> str:
+    return await documents.signed_url(user.access_token, documents.DEALER, user.id, document_id)
+
+
 # Removes one document from the caller's application.
 async def remove_my_document(user: AuthenticatedUser, document_id: str) -> None:
     await documents.remove(user.access_token, documents.DEALER, user.id, document_id)

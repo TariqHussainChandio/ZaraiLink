@@ -85,7 +85,7 @@ const listing: ListingWithRelations = {
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
   category: null,
-  owner: { id: 'seller-1', full_name: 'Green Farms', avatar_url: null },
+  owner: { id: 'seller-1', full_name: 'Green Farms', avatar_url: null, delivery_charge: 0 },
 };
 
 // The toast and the snackbar sit on the safe area, as App.tsx provides it on a device.
@@ -121,7 +121,12 @@ beforeEach(() => {
   mockFetchListingById.mockResolvedValue(listing);
   mockFetchReviews.mockResolvedValue([]);
   // A farmer buying: the cart button sits in the market's app bar (a buyer's cart is a tab of its own since D20).
-  useAuthStore.setState({ user: { id: 'buyer-1' } as never, role: 'farmer' });
+  useAuthStore.setState({
+    user: { id: 'buyer-1' } as never,
+    role: 'farmer',
+    // The delivery form at checkout starts from these.
+    profile: { village: 'Chak 12', city: 'Sargodha', phone: '+923001234567' } as never,
+  });
   useCartStore.setState({ items: [] });
 });
 
@@ -163,27 +168,27 @@ describe('Marketplace flow: browse -> listing -> cart -> checkout', () => {
     expect(await screen.findByText('Green Farms')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Go to checkout' }));
 
-    // Checkout: the way to pay is chosen here, cash chosen (the wallets and card are offered only with the gateway).
-    expect(await screen.findByText('2 kg × Premium Wheat Seeds')).toBeTruthy();
+    // Checkout: delivery, then the way to pay (cash chosen; the wallets and card are offered only with the gateway),
+    // then the review.
+    await screen.findByLabelText('Rs 500, Total with delivery');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('radio', { name: /^Cash on delivery/ }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.queryByRole('radio', { name: /^JazzCash/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('2 kg × Premium Wheat Seeds')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Place order' }));
 
     expect(await screen.findByText('Order placed')).toBeTruthy();
-    expect(mockCheckout).toHaveBeenCalledWith(
-      [
-        {
-          listingId: 'listing-1',
-          sellerId: 'seller-1',
-          title: 'Premium Wheat Seeds',
-          price: 250,
-          unit: 'kg',
-          image: null,
-          quantity: 2,
-        },
-      ],
-      { 'seller-1': 0 },
-    );
+    expect(mockCheckout).toHaveBeenCalledWith({
+      cart_items: [{ listing_id: 'listing-1', quantity: 2 }],
+      fulfilment: 'delivery',
+      delivery_address: 'Chak 12',
+      delivery_city: 'Sargodha',
+      contact_phone: '+923001234567',
+      buyer_note: null,
+      payment_methods: { 'seller-1': 'cod' },
+      expected_totals: { 'seller-1': 500 },
+    });
     expect(mockInitiatePayment).toHaveBeenCalledWith('order-1', 'cod');
     expect(useCartStore.getState().items).toEqual([]);
 

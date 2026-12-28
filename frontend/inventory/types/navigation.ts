@@ -5,9 +5,8 @@ import type { StockOperation } from './inventory';
 /** The inventory system's tabs (SRDS §16): its own navigation, apart from the marketplace's. */
 export const INVENTORY_TABS = {
   Dashboard: 'InventoryDashboardTab',
-  Products: 'InventoryProductsTab',
   Stock: 'InventoryStockTab',
-  Reports: 'InventoryReportsTab',
+  History: 'InventoryHistoryTab',
   More: 'InventoryMoreTab',
 } as const;
 
@@ -15,7 +14,7 @@ export const INVENTORY_TABS = {
  * param list (as the admin's stacks do). */
 export const INVENTORY_ROUTES = {
   Dashboard: 'InventoryDashboard',
-  Products: 'InventoryProducts',
+  Overview: 'InventoryOverview',
   Stock: 'InventoryStock',
   Reports: 'InventoryReports',
   More: 'InventoryMore',
@@ -31,6 +30,15 @@ export const INVENTORY_ROUTES = {
   PurchaseDetail: 'InventoryPurchaseDetail',
   Locations: 'InventoryLocations',
   LocationForm: 'InventoryLocationForm',
+  LocationDetail: 'InventoryLocationDetail',
+  StockGrid: 'InventoryStockGrid',
+  Send: 'InventorySend',
+  OnTheWay: 'InventoryOnTheWay',
+  Receive: 'InventoryReceive',
+  Count: 'InventoryCount',
+  Expiring: 'InventoryExpiring',
+  ReceivePurchase: 'InventoryReceivePurchase',
+  ReturnGoods: 'InventoryReturnGoods',
   AlertSettings: 'InventoryAlertSettings',
   SyncLog: 'InventorySyncLog',
   Reconciliation: 'InventoryReconciliation',
@@ -39,15 +47,29 @@ export const INVENTORY_ROUTES = {
 // The params each inventory screen takes.
 export type InventoryStackParamList = {
   [INVENTORY_ROUTES.Dashboard]: undefined;
-  [INVENTORY_ROUTES.Products]: undefined;
+  [INVENTORY_ROUTES.Overview]: undefined;
   [INVENTORY_ROUTES.Stock]: undefined;
   [INVENTORY_ROUTES.Reports]: undefined;
   [INVENTORY_ROUTES.More]: undefined;
   [INVENTORY_ROUTES.ProductDetail]: { productId: string };
   [INVENTORY_ROUTES.ProductForm]: { productId?: string };
-  [INVENTORY_ROUTES.Operation]: { operation: StockOperation; productId?: string };
+  [INVENTORY_ROUTES.Operation]: {
+    operation: StockOperation;
+    productId?: string;
+    fromLocationId?: string;
+    toLocationId?: string;
+  };
   [INVENTORY_ROUTES.Alerts]: undefined;
-  [INVENTORY_ROUTES.Movements]: { productId?: string } | undefined;
+  [INVENTORY_ROUTES.Movements]: { productId?: string; locationId?: string } | undefined;
+  [INVENTORY_ROUTES.LocationDetail]: { locationId: string };
+  [INVENTORY_ROUTES.StockGrid]: undefined;
+  [INVENTORY_ROUTES.Send]: { productId?: string; fromLocationId?: string; toLocationId?: string } | undefined;
+  [INVENTORY_ROUTES.OnTheWay]: undefined;
+  [INVENTORY_ROUTES.Receive]: { transferId: string };
+  [INVENTORY_ROUTES.Count]: { locationId?: string } | undefined;
+  [INVENTORY_ROUTES.Expiring]: undefined;
+  [INVENTORY_ROUTES.ReceivePurchase]: { purchaseId: string };
+  [INVENTORY_ROUTES.ReturnGoods]: { purchaseId: string };
   [INVENTORY_ROUTES.Suppliers]: undefined;
   [INVENTORY_ROUTES.SupplierForm]: { supplierId?: string };
   [INVENTORY_ROUTES.Purchases]: undefined;
@@ -63,9 +85,8 @@ export type InventoryStackParamList = {
 // The params of each tab.
 export type InventoryTabParamList = {
   [INVENTORY_TABS.Dashboard]: undefined;
-  [INVENTORY_TABS.Products]: undefined;
   [INVENTORY_TABS.Stock]: undefined;
-  [INVENTORY_TABS.Reports]: undefined;
+  [INVENTORY_TABS.History]: undefined;
   [INVENTORY_TABS.More]: undefined;
 };
 

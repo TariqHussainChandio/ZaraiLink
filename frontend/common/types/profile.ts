@@ -19,6 +19,8 @@ export interface Profile {
   city: string | null;
   village: string | null;
   street: string | null;
+  /** What a seller charges to deliver one order, in rupees (BR-09). 0, the default, is free delivery. */
+  delivery_charge?: number;
   is_suspended: boolean;
   account_status: AccountStatus;
   /** The admin's reason, shown to a rejected applicant on the Application Status screen. */

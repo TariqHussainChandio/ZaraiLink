@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card, StatusBadge } from '../../components';
 import { useTheme, type Theme } from '../../../theme';
+import { formatDay } from '../../../utils/dates';
 import { useConsultationsText } from '../i18n/translations';
 import type { ConsultationAssessment } from '../types/consultations';
 
@@ -39,7 +40,7 @@ export function ExpertAssessmentPanel({ assessments, expertName, action }: Exper
           <View key={assessment.id} style={[styles.entry, index > 0 && styles.divided]}>
             <View style={styles.entryHeader}>
               <StatusBadge kind="assessment" status={assessment.verdict} size="sm" />
-              <Text style={styles.date}>{new Date(assessment.created_at).toLocaleDateString()}</Text>
+              <Text style={styles.date}>{formatDay(assessment.created_at)}</Text>
             </View>
             {assessment.diagnosis ? (
               <>

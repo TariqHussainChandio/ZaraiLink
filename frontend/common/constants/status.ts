@@ -1,7 +1,7 @@
 // Status vocabulary: the tone, icon and label shown for every status in the app.
 import {
-  BadgeCheck,
   ArrowLeftRight,
+  BadgeCheck,
   Ban,
   Check,
   CircleAlert,
@@ -18,8 +18,10 @@ import {
   Hourglass,
   LoaderCircle,
   Lock,
+  type LucideIcon,
   MessageCircle,
   PackageCheck,
+  PackageOpen,
   PackagePlus,
   PackageX,
   Receipt,
@@ -29,7 +31,8 @@ import {
   Tag,
   TriangleAlert,
   Truck,
-  type LucideIcon,
+  Undo2,
+  Wallet,
 } from 'lucide-react-native';
 import type { ReportStatus } from '../../admin';
 import type { ConsultationStatus, VerificationStatus } from '../../expert';
@@ -63,6 +66,8 @@ function meta(tone: ToneKey, icon: LucideIcon, key: string): StatusMeta {
 }
 
 const order: Record<OrderStatus, StatusMeta> = {
+  // O3: an online order, not yet the seller's.
+  awaiting_payment: meta('warning', Wallet, 'order.awaiting_payment'),
   pending: meta('warning', Clock, 'order.pending'),
   confirmed: meta('info', Check, 'order.confirmed'),
   processing: meta('info', LoaderCircle, 'order.processing'),
@@ -70,6 +75,8 @@ const order: Record<OrderStatus, StatusMeta> = {
   // D5 (A4): the goods have left the seller, and so has the stock. The buyer collects or receives them by whatever
   // arrangement the two made; ZaraiLink tracks no delivery (BR-10).
   dispatched: meta('info', Truck, 'order.dispatched'),
+  // D24: with the buyer, waiting for the cash, the buyer's word or the few days in which to report a problem.
+  delivered: meta('info', PackageOpen, 'order.delivered'),
   completed: meta('success', CircleCheck, 'order.completed'),
   cancelled: meta('neutral', CircleX, 'order.cancelled'),
   rejected: meta('danger', Ban, 'order.rejected'),
@@ -80,6 +87,8 @@ const order: Record<OrderStatus, StatusMeta> = {
   // directly, off the platform.
   refunded: meta('neutral', Receipt, 'order.refunded'),
   expired: meta('neutral', Hourglass, 'order.expired'),
+  delivery_failed: meta('warning', PackageX, 'order.delivery_failed'),
+  returned: meta('neutral', Undo2, 'order.returned'),
 };
 
 // BR-11: payments go straight from buyer to seller; there is no held, escrow or release state.
@@ -165,6 +174,7 @@ const assessment = {
 // danger: a recorded expiry is the ledger working, not a failure.
 const movement = {
   ZARAILINK_ORDER: meta('info', ShoppingBag, 'movement.ZARAILINK_ORDER'),
+  ZARAILINK_RETURN: meta('info', Undo2, 'movement.ZARAILINK_RETURN'),
   LOCAL_SALE: meta('info', Receipt, 'movement.LOCAL_SALE'),
   PURCHASE: meta('success', PackageCheck, 'movement.PURCHASE'),
   RESTOCK: meta('success', PackagePlus, 'movement.RESTOCK'),
@@ -172,12 +182,14 @@ const movement = {
   DAMAGE: meta('neutral', PackageX, 'movement.DAMAGE'),
   EXPIRY: meta('neutral', Hourglass, 'movement.EXPIRY'),
   TRANSFER: meta('info', ArrowLeftRight, 'movement.TRANSFER'),
+  SUPPLIER_RETURN: meta('neutral', ArrowLeftRight, 'movement.SUPPLIER_RETURN'),
   OTHER: meta('neutral', CircleDashed, 'movement.OTHER'),
 };
 
 // B4: a purchase from a supplier; only a received one has added stock.
 const purchase = {
   draft: meta('warning', Clock, 'purchase.draft'),
+  part_received: meta('info', PackageCheck, 'purchase.part_received'),
   received: meta('success', PackageCheck, 'purchase.received'),
   cancelled: meta('neutral', CircleX, 'purchase.cancelled'),
 };

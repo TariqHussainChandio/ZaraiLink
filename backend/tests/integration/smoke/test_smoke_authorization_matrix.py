@@ -68,6 +68,12 @@ EXPECTED_PUBLIC = {
     ("GET", "/api/v1/marketplace/listings"),
     ("GET", "/api/v1/marketplace/listings/filter-options"),  # D20: the market filters, public like browsing
     ("GET", "/api/v1/marketplace/listings/{listing_id}"),
+    # Guest browsing (D18) of the home screen, result count, related listings and a seller's public facts (Plan U).
+    ("GET", "/api/v1/marketplace/listings/count"),
+    ("GET", "/api/v1/marketplace/listings/{listing_id}/related"),
+    ("GET", "/api/v1/marketplace/sellers/{seller_id}"),
+    ("GET", "/api/v1/marketplace/home"),
+    ("GET", "/api/v1/marketplace/banners"),
     ("GET", "/api/v1/marketplace/categories"),
     ("GET", "/api/v1/marketplace/crops"),
     ("GET", "/api/v1/reference-data/currencies"),

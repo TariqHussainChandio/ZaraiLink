@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from app.auth.dependencies import AuthenticatedUser, require_dealer, require_dealer_any_status
 from app.common.language import Language, get_language
 from app.common.pagination import Page, paginate
-from app.common.schemas import ApplicationDocument, RegisterDocumentRequest
+from app.common.schemas import ApplicationDocument, RegisterDocumentRequest, SignedUrl
 from app.dealer import service
 from app.dealer.schemas import (
     AdjustStockRequest,
@@ -65,6 +65,12 @@ async def add_my_document(
     return await service.add_my_document(
         user, request.storage_path, request.file_name, request.required_document_id, language
     )
+
+
+@router.get("/application/documents/{document_id}/url", response_model=SignedUrl)
+async def get_my_document_url(document_id: str, user: AuthenticatedUser = Depends(require_dealer_any_status)) -> dict:
+    """A short-lived link to one of the caller's own documents (Settings, My documents)."""
+    return {"url": await service.document_url(user, document_id)}
 
 
 # Removes one document from the caller's dealer application.

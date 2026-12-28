@@ -166,7 +166,7 @@ describe('describeAudit for the Urdu edits (D21)', () => {
     await i18n.changeLanguage('ur');
     try {
       const d = describeAudit(entry({ previous_state: { is_suspended: false }, new_state: { is_suspended: true } }));
-      expect(d.sentence).toBe('Sana نے ایک اکاؤنٹ معطل کیا');
+      expect(d.sentence).toBe('\u200FSana نے ایک اکاؤنٹ معطل کیا');
       expect(d.changes).toEqual([{ label: 'اکاؤنٹ', from: 'فعال', to: 'معطل' }]);
       expect(d.item).toBe('اکاؤنٹ');
     } finally {

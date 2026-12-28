@@ -1,5 +1,5 @@
 // Account tab: the user's profile details plus the account settings.
-import { Building2, Home, Mail, MapPin, Phone, UserX } from 'lucide-react-native';
+import { Building2, FileText, Home, Mail, MapPin, Phone, UserX } from 'lucide-react-native';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -90,6 +90,13 @@ export function ViewProfileScreen({ navigation }: ProfileScreenProps<'ViewProfil
             title={t('viewProfile.businessDetails')}
             leading={icon(Building2)}
             onPress={() => navigation.navigate(PROFILE_ROUTES.BusinessDetails)}
+          />
+        ) : null}
+        {profile.role === 'dealer' || profile.role === 'expert' ? (
+          <ListRow
+            title={t('viewProfile.myDocuments')}
+            leading={icon(FileText)}
+            onPress={() => navigation.navigate(PROFILE_ROUTES.MyDocuments)}
           />
         ) : null}
       </ListGroup>

@@ -27,6 +27,8 @@ class Review(BaseModel):
     # receive a hidden row (the select policy and the repository filter); the author and the admin see these fields.
     hidden_at: str | None = None
     hidden_reason: str | None = None
+    # Short-lived links to the review's photos, signed by the API for readers who may see the review.
+    photo_urls: list[str] = []
 
 
 # A review with its reviewer attached.
@@ -40,6 +42,8 @@ class CreateReviewRequest(BaseModel):
     listing_id: str | None = None
     rating: int = Field(ge=1, le=5)
     comment: str | None = None
+    # Paths the author already uploaded to the private review-photos bucket, inside their own folder.
+    photos: Annotated[list[str], Field(max_length=3)] = []
 
 
 # Body for reviewing a consultation.

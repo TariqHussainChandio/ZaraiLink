@@ -35,7 +35,8 @@ const order = (overrides: Partial<OrderWithItems> = {}): OrderWithItems =>
     status: 'pending',
     product_subtotal: 500,
     delivery_charge: 0,
-    total: 500,
+    order_number: 1,
+  total: 500,
     created_at: '2026-01-01T12:00:00.000Z',
     updated_at: '2026-01-01T12:00:00.000Z',
     order_items: [
@@ -62,7 +63,7 @@ describe('OrderHistoryScreen', () => {
     await renderWithProviders(<OrderHistoryScreen {...props().props} />);
 
     expect(await screen.findByText('Green Farms')).toBeTruthy();
-    expect(screen.getByText(/^2 × Wheat seeds/)).toBeTruthy();
+    expect(screen.getByText(/^ZL-000001 · 2 × Wheat seeds/)).toBeTruthy();
     expect(mockFetchOrdersForUser).toHaveBeenCalledWith('buyer');
     expect(screen.queryByText('Sales')).toBeNull();
     expect(screen.queryByText('Purchases')).toBeNull();

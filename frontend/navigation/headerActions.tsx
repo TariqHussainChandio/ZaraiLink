@@ -77,7 +77,7 @@ function ProfileAction() {
       onPress={open}
       accessibilityRole="button"
       accessibilityLabel={t('actions.yourProfile')}
-      android_ripple={{ color: theme.colors.rippleOnFill, borderless: true, radius: theme.size.touchMin / 2 }}
+      android_ripple={{ color: theme.colors.ripple, borderless: true, radius: theme.size.touchMin / 2 }}
       style={styles.profileButton}
     >
       <Avatar uri={profile.avatar_url} name={profile.full_name} role={profile.role} size={theme.size.avatarSm} />
@@ -121,6 +121,7 @@ function ConsultationsActions() {
         <IconButton icon={ScanLine} label={t('actions.checkSickPlant')} onPress={() => navigateInTab(tabs, APP_TABS.Home, HOME_ROUTES.DiseaseAdvisory)} />
       ) : null}
       <IconButton icon={Search} label={t('actions.findExpert')} onPress={() => navigation.navigate(CONSULTATIONS_ROUTES.ExpertList)} />
+      <NotificationsAction />
     </>
   );
 }
@@ -146,7 +147,7 @@ function CartAction() {
 }
 
 /** Browse: a seller (farmer or dealer) starts a listing from the app bar beside the cart; a guest sees the cart; a buyer
- * has Messages and the bell, as on every tab of theirs (D20). */
+ * has Messages and the bell, as on every tab of theirs (D20). The bell is last wherever it shows (D29). */
 function BrowseActions() {
   const role = useAuthStore(state => state.role);
   const navigation = useNavigation<StackNavigation>();
@@ -158,6 +159,7 @@ function BrowseActions() {
         <IconButton icon={Plus} label={t('actions.newListing')} onPress={() => navigation.navigate(MARKETPLACE_ROUTES.CreateListing)} />
       ) : null}
       <CartAction />
+      {role === 'farmer' || role === 'dealer' ? <NotificationsAction /> : null}
     </>
   );
 }

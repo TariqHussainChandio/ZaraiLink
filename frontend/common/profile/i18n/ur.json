@@ -79,7 +79,10 @@
     "agriculturalInfo": "کاشتکاری کی معلومات",
     "agriculturalInfoPlaceholder": "طریقے، خاص فصلیں، سرٹیفکیٹ وغیرہ",
     "saveFailed": "آپ کا پروفائل محفوظ نہیں ہو سکا",
-    "submit": "پروفائل محفوظ کریں"
+    "submit": "پروفائل محفوظ کریں",
+    "deliveryCharge": "ڈیلیوری چارج",
+    "deliveryChargeHelper": "ایک آرڈر پہنچانے کے آپ کتنے لیتے ہیں۔ مفت ڈیلیوری کے لیے خالی چھوڑیں۔",
+    "deliveryChargeMax": "⁦Rs 100,000⁩ یا اس سے کم درج کریں"
   },
   "mfa": {
     "loadFailed": "دو مرحلوں والی تصدیق دیکھی نہیں جا سکی۔ دوبارہ کوشش کریں۔",
@@ -120,6 +123,7 @@
     "addPlace": "اپنا مقام شامل کریں",
     "address": "پتہ",
     "addAddress": "اپنا پتہ شامل کریں",
-    "businessDetails": "کاروبار کی تفصیلات"
+    "businessDetails": "کاروبار کی تفصیلات",
+    "myDocuments": "میری دستاویزات"
   }
 }

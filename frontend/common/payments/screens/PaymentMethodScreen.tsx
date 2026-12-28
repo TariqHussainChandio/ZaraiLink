@@ -13,7 +13,7 @@ import {
 import { ORDERS_ROUTES } from '../../constants/routes';
 import { useOrderPaymentContext } from '../../orders';
 import { PaymentMethodOptions } from '../components/PaymentMethodOptions';
-import { useInitiatePayment } from '../hooks/payments';
+import { useChangePaymentMethod, useInitiatePayment } from '../hooks/payments';
 import { usePaymentsText } from '../i18n/translations';
 import { useAuthStore } from '../../../state/authStore';
 import { useTheme, type Theme } from '../../../theme';
@@ -38,19 +38,22 @@ export function PaymentMethodScreen({
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const t = usePaymentsText();
-  const { orderId } = route.params;
+  const { orderId, change = false } = route.params;
   const userId = useAuthStore(state => state.user?.id);
   const [method, setMethod] = useState<PaymentMethod>('cod');
   const [failure, setFailure] = useState<string | null>(null);
   const query = useOrderPaymentContext(orderId);
   const initiate = useInitiatePayment();
+  const switchMethod = useChangePaymentMethod();
   const context = query.data;
   const existingPayment = context?.existingPayment;
+  // Only an open payment can be swapped; anything already paid keeps its method.
+  const changing = change && (existingPayment?.status === 'pending' || existingPayment?.status === 'processing');
 
   useEffect(() => {
     // Already has a payment on record: do not let the buyer create a second one, show the existing one's status instead.
     // A payment that failed or was cancelled is over, so the buyer may start a new one (the database allows exactly that).
-    if (existingPayment && !RETRYABLE.includes(existingPayment.status)) {
+    if (existingPayment && !changing && !RETRYABLE.includes(existingPayment.status)) {
       const unfinishedGateway =
         isGatewayPayment(existingPayment) &&
         existingPayment.status === 'pending';
@@ -61,14 +64,14 @@ export function PaymentMethodScreen({
         { paymentId: existingPayment.id },
       );
     }
-  }, [existingPayment, navigation]);
+  }, [existingPayment, changing, navigation]);
 
   // Starts the payment with the chosen method.
   const onSubmit = async () => {
     if (!userId || !context) return;
     setFailure(null);
     try {
-      const payment = await initiate.mutateAsync({ orderId, method });
+      const payment = await (changing ? switchMethod : initiate).mutateAsync({ orderId, method });
       // The gateway methods go on to the number or card; cash on delivery waits for the seller.
       navigation.replace(
         GATEWAY_METHODS.includes(method)
@@ -83,7 +86,7 @@ export function PaymentMethodScreen({
 
   const seller = context?.sellerName ?? t('method.theSeller');
   const showOptions =
-    context && (!existingPayment || RETRYABLE.includes(existingPayment.status));
+    context && (changing || !existingPayment || RETRYABLE.includes(existingPayment.status));
   return (
     <ScreenScaffold
       footer={
@@ -91,10 +94,10 @@ export function PaymentMethodScreen({
           <StickyActionBar>
             <Button
               label={t(
-                method === 'cod' ? 'method.confirmCod' : 'method.continuePay',
+                method === 'cod' ? (changing ? 'method.changeConfirm' : 'method.confirmCod') : 'method.continuePay',
               )}
               size="lg"
-              loading={initiate.isPending}
+              loading={initiate.isPending || switchMethod.isPending}
               onPress={onSubmit}
             />
           </StickyActionBar>
@@ -125,6 +128,7 @@ export function PaymentMethodScreen({
                 value={method}
                 onChange={setMethod}
                 sellerName={context.sellerName ?? undefined}
+                cashOnly={context.cashOnly}
               />
             </View>
           </>

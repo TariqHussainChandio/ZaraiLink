@@ -49,7 +49,8 @@
     "fillFrame": "ایک پتا پوری تصویر میں ہو",
     "fillFrameMeta": "دھبوں کے قریب جائیں",
     "holdStill": "ہاتھ ساکن رکھیں",
-    "holdStillMeta": "تصویر صاف ہونے تک رکیں"
+    "holdStillMeta": "تصویر صاف ہونے تک رکیں",
+    "frameGuide": "ایک پتا فریم کے اندر رکھیں"
   },
   "processing": {
     "signInTitle": "براہِ کرم دوبارہ سائن اِن کریں",

@@ -42,3 +42,13 @@ export function sellerLabel(group: SellerGroup, listings: CartListings, fallback
   }
   return { name: fallbackName, city: null };
 }
+
+/** What the seller charges to deliver one order, from whichever of their listings loaded; 0 is free delivery. Null when
+ * none loaded, so the charge is not known and no total is claimed for it. */
+export function sellerDeliveryCharge(group: SellerGroup, listings: CartListings): number | null {
+  for (const item of group.items) {
+    const charge = listings.get(item.listingId)?.owner?.delivery_charge;
+    if (charge != null) return charge;
+  }
+  return null;
+}

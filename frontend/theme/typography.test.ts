@@ -32,7 +32,7 @@ describe('urduTypography (D21)', () => {
     }
   });
 
-  it('keeps the figure styles in Barlow, because digits stay Western', () => {
+  it('keeps the figure styles in the board face, because digits stay Western', () => {
     for (const name of ['figureXl', 'figureLg', 'price', 'figure', 'code'] as const) {
       expect(urduTypography[name]).toBe(typography[name]);
     }

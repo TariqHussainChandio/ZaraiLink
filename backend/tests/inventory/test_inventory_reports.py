@@ -15,7 +15,7 @@ from postgrest.exceptions import APIError
 
 from app.auth.dependencies import AuthenticatedUser, get_current_user
 from app.common.errors import AppHTTPException
-from app.inventory import reports
+from app.inventory import days, reports
 from app.inventory import repository as repo
 from app.main import app
 
@@ -31,7 +31,7 @@ ROUTES = [
     "sales-split",
     "analytics",
 ]
-TODAY = datetime.now(UTC).date()
+TODAY = days.today()
 
 
 def _product(pid: str, name: str, stock: list[tuple[str, float]], cost: float | None = None, **extra) -> dict:
@@ -63,7 +63,12 @@ def _world(products: list[dict], movements: list[dict] | None = None, **more):
     """Patches every repository read a report makes; returns the patches so a test can see what was asked."""
     patches = {
         "fetch_all_products": AsyncMock(return_value=products),
-        "fetch_default_location": AsyncMock(return_value={"id": "shop"}),
+        "fetch_all_locations": AsyncMock(
+            return_value=[
+                {"id": "shop", "name": "Shop", "is_default": True, "is_active": True},
+                {"id": "godown", "name": "Godown", "is_default": False, "is_active": True},
+            ]
+        ),
         "fetch_all_names": AsyncMock(side_effect=lambda _t, table: more.get(table, [])),
         "fetch_all_movements": AsyncMock(return_value=movements or []),
         "fetch_received_purchases": AsyncMock(return_value=more.get("purchases", [])),
@@ -160,12 +165,12 @@ def test_every_report_route_answers_its_period(client, route):
     assert response.status_code == 200, response.text
     body = response.json()
     assert (body["from"], body["to"]) == ("2026-09-01", "2026-09-30")
-    # whole UTC days: `to` is read up to the start of the next day
+    # whole Pakistan days: `to` is read up to the start of the next day
     reads = mocks["fetch_all_movements"].await_args_list or mocks["fetch_received_purchases"].await_args_list
     assert reads, "every report but reconciliation reads its period"
     since, before = reads[0].args[1], reads[0].args[2]
-    assert since == "2026-09-01T00:00:00+00:00"
-    assert before == "2026-10-01T00:00:00+00:00"
+    assert since == "2026-09-01T00:00:00+05:00"
+    assert before == "2026-10-01T00:00:00+05:00"
 
 
 def test_the_reconciliation_route_takes_no_period_and_covers_the_whole_ledger(client):
@@ -207,7 +212,13 @@ async def test_figures_are_two_decimal_numbers_without_float_noise():
         _move("p1", "out", "ZARAILINK_ORDER", 0.1),
     ]
     purchases = [
-        {"supplier_id": "s1", "items": [{"quantity": 0.1, "unit_cost": 0.1}, {"quantity": 0.2, "unit_cost": 3}]}
+        {
+            "supplier_id": "s1",
+            "items": [
+                {"product_id": "p1", "quantity": 0.1, "unit_cost": 0.1},
+                {"product_id": "p1", "quantity": 0.2, "unit_cost": 3},
+            ],
+        }
     ]
     names = {
         "inventory_suppliers": [{"id": "s1", "name": "S"}],
@@ -221,7 +232,7 @@ async def test_figures_are_two_decimal_numbers_without_float_noise():
         bought = await reports.supplier_purchases(DEALER, TODAY, TODAY)
         split = await reports.sales_split(DEALER, TODAY, TODAY)
         trend = await reports.analytics(DEALER, TODAY, TODAY)
-    assert summary["total_quantity"] == 0.3
+    assert summary["totals"] == [{"unit": "bag", "quantity": 0.3}]
     assert summary["rows"][1]["period_in"] == 0.3  # shop sorts after godown
     assert value["rows"][0]["quantity"] == 0.3
     assert value["rows"][0]["value"] == 0.03
@@ -231,9 +242,9 @@ async def test_figures_are_two_decimal_numbers_without_float_noise():
     sale = next(r for r in sources["rows"] if r["source"] == "LOCAL_SALE")
     assert (restock["in"], restock["net"], sale["out"], sale["net"]) == (0.3, 0.3, 0.3, -0.3)
     assert (low["rows"][0]["quantity"], low["rows"][0]["period_out"]) == (0.1, 1.1)
-    assert bought["rows"][0]["quantity"] == 0.3
+    assert bought["rows"][0]["quantities"] == [{"unit": "bag", "quantity": 0.3}]
     assert bought["rows"][0]["cost"] == 0.61
-    assert bought["total_quantity"] == 0.3
+    assert bought["totals"] == [{"unit": "bag", "quantity": 0.3}]
     assert split["local_total"] == 0.3
     assert split["marketplace_total"] == 0.8
     assert split["by_product"][0]["total"] == 1.1
@@ -271,7 +282,7 @@ async def test_stock_summary_is_per_location_with_transfers_counted():
         ("Godown", 4, 4, 0),
         ("Shop", 6, 10, 4),
     ]
-    assert summary["total_quantity"] == 10
+    assert summary["totals"] == [{"unit": "bag", "quantity": 10}]
 
 
 @pytest.mark.asyncio
@@ -297,10 +308,11 @@ async def test_valuation_leaves_transfers_out_and_an_unknown_cost_unknown():
 @pytest.mark.asyncio
 async def test_movements_by_source_lists_every_source_in_srds_order():
     movements = [_move("p1", "in", "RESTOCK", 5), _move("p1", "in", "RESTOCK", 1), _move("p1", "out", "DAMAGE", 2)]
-    with _patched(_world([], movements)):
+    with _patched(_world([_product("p1", "Urea", [])], movements)):
         sources = await reports.movements_by_source(DEALER, TODAY, TODAY)
     assert [r["source"] for r in sources["rows"]] == [
         "ZARAILINK_ORDER",
+        "ZARAILINK_RETURN",
         "LOCAL_SALE",
         "PURCHASE",
         "RESTOCK",
@@ -309,6 +321,7 @@ async def test_movements_by_source_lists_every_source_in_srds_order():
         "EXPIRY",
         "TRANSFER",
         "OTHER",
+        "SUPPLIER_RETURN",
     ]
     rows = {r["source"]: r for r in sources["rows"]}
     assert (rows["RESTOCK"]["in"], rows["RESTOCK"]["movements"]) == (6, 2)
@@ -317,22 +330,27 @@ async def test_movements_by_source_lists_every_source_in_srds_order():
 
 @pytest.mark.asyncio
 async def test_supplier_purchases_group_by_supplier_and_name_the_missing_ones():
+    def line(product: str, quantity: float, cost: float | None) -> dict:
+        return {"product_id": product, "quantity": quantity, "unit_cost": cost}
+
     purchases = [
-        {"supplier_id": "s1", "items": [{"quantity": 2, "unit_cost": 100}, {"quantity": 1, "unit_cost": None}]},
-        {"supplier_id": "s1", "items": [{"quantity": 3, "unit_cost": 50}]},
-        {"supplier_id": None, "items": [{"quantity": 1, "unit_cost": 999}]},
+        {"supplier_id": "s1", "items": [line("p1", 2, 100), line("p2", 1, None)]},
+        {"supplier_id": "s1", "items": [line("p1", 3, 50)]},
+        {"supplier_id": None, "items": [line("p1", 1, 999)]},
         {"supplier_id": "gone", "items": []},
     ]
-    with _patched(_world([], purchases=purchases, inventory_suppliers=[{"id": "s1", "name": "Depot"}])):
+    products = [_product("p1", "Urea", []), {**_product("p2", "Sprayer", []), "unit": "unit"}]
+    with _patched(_world(products, purchases=purchases, inventory_suppliers=[{"id": "s1", "name": "Depot"}])):
         bought = await reports.supplier_purchases(DEALER, TODAY, TODAY)
-    assert [
-        (r["supplier_name"], r["purchases"], r["quantity"], r["cost"], r["lines_without_cost"]) for r in bought["rows"]
-    ] == [
-        ("No supplier", 1, 1, 999, 0),
-        ("Depot", 2, 6, 350, 1),
-        ("", 1, 0, 0, 0),
+    keys = ("supplier_name", "purchases", "quantities", "cost", "lines_without_cost")
+    assert [tuple(r[key] for key in keys) for r in bought["rows"]] == [
+        ("No supplier", 1, [{"unit": "bag", "quantity": 1}], 999, 0),
+        # bags and sprayers stay apart
+        ("Depot", 2, [{"unit": "bag", "quantity": 5}, {"unit": "unit", "quantity": 1}], 350, 1),
     ]
-    assert (bought["total_purchases"], bought["total_quantity"], bought["total_cost"]) == (4, 7, 1349)
+    assert bought["totals"] == [{"unit": "bag", "quantity": 6}, {"unit": "unit", "quantity": 1}]
+    # a purchase with no line counts nowhere
+    assert (bought["total_purchases"], bought["total_cost"]) == (3, 1349)
 
 
 @pytest.mark.asyncio
@@ -441,11 +459,6 @@ def _rows(n: int, start: int = 0) -> list[dict]:
         (repo.fetch_all_products, ("tok",), "inventory_products"),
         (repo.fetch_all_names, ("tok", "inventory_locations"), "inventory_locations"),
         (repo.fetch_all_names, ("tok", "inventory_suppliers"), "inventory_suppliers"),
-        (
-            repo.fetch_received_purchases,
-            ("tok", "2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00"),
-            "inventory_purchases",
-        ),
     ],
 )
 async def test_every_report_read_walks_past_the_1000_row_cap(read, args, table):
@@ -459,6 +472,27 @@ async def test_every_report_read_walks_past_the_1000_row_cap(read, args, table):
     # the order is total (it ends in `id`), so no row falls between two pages
     orders = [a for name, a in client.steps if name == "order"]
     assert orders[-1] == ("id",)
+
+
+@pytest.mark.asyncio
+async def test_receipts_are_read_past_the_row_cap_and_grouped_by_purchase():
+    def receipt(n: int) -> dict:
+        return {
+            "purchase_id": "po1" if n < 1000 else "po2",
+            "location_id": "shop",
+            "quantity": 2,
+            "item": {"product_id": "p1", "unit_cost": 5},
+            "purchase": {"supplier_id": "s1"},
+        }
+
+    client = _Client([[receipt(n) for n in range(1000)], [receipt(1000)]])
+    with patch(f"{REPO}.get_user_scoped_client", AsyncMock(return_value=client)):
+        purchases = await repo.fetch_received_purchases("tok", "S", "B")
+    assert [(p["id"], p["supplier_id"], len(p["items"])) for p in purchases] == [("po1", "s1", 1000), ("po2", "s1", 1)]
+    assert purchases[1]["items"] == [{"product_id": "p1", "unit_cost": 5, "location_id": "shop", "quantity": 2}]
+    assert ("table", ("inventory_purchase_receipts",)) in client.steps
+    assert ("gte", ("received_at", "S")) in client.steps
+    assert ("lt", ("received_at", "B")) in client.steps
 
 
 @pytest.mark.asyncio
@@ -608,3 +642,28 @@ async def test_an_out_of_stock_product_that_sold_has_no_days_of_cover():
     [row] = low["rows"]
     assert (row["status"], row["period_out"], row["daily_out"]) == ("out_of_stock", 6, 2)
     assert row["days_of_cover"] is None
+
+
+# --- one place, one unit (D30, W2) ------------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_scoped_report_reads_one_place_and_adds_one_unit():
+    products = [
+        _product("p1", "Urea", [("shop", 6), ("godown", 4)], cost=10),
+        {**_product("p2", "Sprayer", [("shop", 2)], cost=100), "unit": "unit"},
+    ]
+    movements = [_move("p1", "out", "LOCAL_SALE", 3), _move("p2", "out", "LOCAL_SALE", 1)]
+    scope = reports.Scope(location_id="godown", unit="unit")
+    with _patched(_world(products, movements)) as mocks:
+        value = await reports.valuation(DEALER, TODAY, TODAY, scope)
+        split = await reports.sales_split(DEALER, TODAY, TODAY, scope)
+    assert mocks["fetch_all_movements"].await_args.kwargs == {"location_id": "godown"}
+    assert {r["product_id"]: r["quantity"] for r in value["rows"]} == {"p1": 4, "p2": 0}
+    assert value["total_value"] == 40
+    assert (split["units"], split["unit"], split["local_total"]) == (["bag", "unit"], "unit", 1)
+
+
+def test_a_sale_at_two_in_the_morning_belongs_to_that_day():
+    # 21:00 UTC on the 1st is 02:00 on the 2nd in Pakistan.
+    assert days.day_of("2026-10-01T21:00:00+00:00") == date(2026, 10, 2)

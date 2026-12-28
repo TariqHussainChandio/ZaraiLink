@@ -16,7 +16,7 @@ describe('orderNextStep', () => {
 
   it('tells a seller what to do next', () => {
     expect(orderNextStep('pending', 'seller', names, false)).toBe('Ali Khan is waiting for you to confirm this order.');
-    expect(orderNextStep('dispatched', 'seller', names, false)).toBe('Mark it completed once Ali Khan has the goods.');
+    expect(orderNextStep('dispatched', 'seller', names, false)).toBe('Mark it delivered once Ali Khan has the goods.');
   });
 
   it('mentions stock at dispatch for a dealer only', () => {

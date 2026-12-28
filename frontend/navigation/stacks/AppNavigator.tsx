@@ -2,7 +2,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { House, LayoutDashboard, MessageCircle, Package, Receipt, ShoppingCart, Sprout, Store, User } from 'lucide-react-native';
+import { House, LayoutDashboard, MessageCircle, Receipt, ShoppingCart, Sprout, Store, User } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { APP_TABS } from '../../common/constants/routes';
 import type { Role } from '../../common/constants/roles';
@@ -55,7 +55,7 @@ function useMarketTabOptions() {
       DASHBOARD_TAB: tabOptions(t('nav.dashboard'), LayoutDashboard),
       CART_TAB: tabOptions(t('nav.cart'), ShoppingCart),
       // D20, the farmer: plain pictures with short words, drawn large (renderLargeTabBar).
-      FARMER_ORDERS_TAB: tabOptions(t('nav.orders'), Package),
+      FARMER_ORDERS_TAB: tabOptions(t('nav.orders'), Receipt),
       PLANT_DOCTOR_TAB: tabOptions(t('nav.ai'), Sprout),
     }),
     [t],

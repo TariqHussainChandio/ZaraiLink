@@ -11,6 +11,7 @@ from app.common.marketplace.router import router as marketplace_router
 from app.common.messaging.router import router as messaging_router
 from app.common.notifications.router import router as notifications_router
 from app.common.orders.router import admin_router as admin_orders_router
+from app.common.orders.router import cart_router
 from app.common.orders.router import router as orders_router
 from app.common.payments.router import router as payments_router
 from app.common.profile.router import router as profile_router
@@ -39,6 +40,7 @@ api_router.include_router(marketplace_router)
 api_router.include_router(messaging_router)
 api_router.include_router(notifications_router)
 api_router.include_router(orders_router)
+api_router.include_router(cart_router)
 api_router.include_router(payments_router)
 api_router.include_router(profile_router)
 api_router.include_router(reference_data_router)

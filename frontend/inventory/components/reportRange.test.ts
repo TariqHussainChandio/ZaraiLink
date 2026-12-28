@@ -1,7 +1,7 @@
 import { formatMoney } from './format';
 import { RANGE_PRESETS, rangeFor } from './reportRange';
 
-// The API's `from` and `to` are inclusive UTC days, "YYYY-MM-DD" (the B4 D3 lesson: a timestamp is refused with 422).
+// The API's `from` and `to` are inclusive Pakistan days, "YYYY-MM-DD" (the B4 D3 lesson: a timestamp is refused with 422).
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 describe('rangeFor', () => {
@@ -30,7 +30,7 @@ describe('rangeFor', () => {
     expect(rangeFor('last-month', new Date('2028-03-10T12:00:00Z'))).toEqual({ from: '2028-02-01', to: '2028-02-29' });
   });
 
-  it('uses the UTC day, as the server does, even after midnight in Pakistan', () => {
+  it('reads the date it is given as noon UTC, so the range never shifts with the phone’s time zone', () => {
     // 02:00 on 1 November in Karachi is still 31 October on the server.
     const earlyKarachi = new Date('2026-10-31T21:00:00Z');
     expect(rangeFor('this-month', earlyKarachi)).toEqual({ from: '2026-10-01', to: '2026-10-31' });

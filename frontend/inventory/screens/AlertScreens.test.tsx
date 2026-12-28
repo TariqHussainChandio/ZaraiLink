@@ -31,7 +31,7 @@ describe('AlertsScreen (SRDS §24)', () => {
   it('lists out-of-stock products first, then low ones, with location and reorder level', async () => {
     api.fetchAlerts.mockResolvedValue([
       alert(),
-      alert({ product_id: 'prod-zinc', name: 'Zinc 10kg', sku: 'ZN-10', quantity: 0, status: 'out_of_stock', location_id: 'loc-godown' }),
+      alert({ product_id: 'prod-zinc', name: 'Zinc 10kg', sku: 'ZN-10', quantity: 0, status: 'out_of_stock', location_id: 'loc-godown', location_name: 'Back godown' }),
     ]);
     await renderAlerts();
     expect(await screen.findByText('ZN-10 · Back godown · 0 bag left · reorder at 5')).toBeTruthy();

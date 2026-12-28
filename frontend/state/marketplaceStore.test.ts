@@ -8,7 +8,7 @@ const defaultFilters = {
   minPrice: null,
   maxPrice: null,
   city: null,
-  cropName: null,
+  cropName: null, sort: 'newest' as const,
 };
 
 beforeEach(() => {

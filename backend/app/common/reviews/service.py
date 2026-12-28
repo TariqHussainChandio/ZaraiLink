@@ -8,7 +8,12 @@ from app.common.reviews import repository as repo
 
 
 async def create_review(
-    user: AuthenticatedUser, order_id: str, listing_id: str | None, rating: int, comment: str | None
+    user: AuthenticatedUser,
+    order_id: str,
+    listing_id: str | None,
+    rating: int,
+    comment: str | None,
+    photos: list[str] | None = None,
 ) -> dict:
     """
     The existing RLS policy (`reviews_insert_buyer_completed_order_or_consultation`) only checks
@@ -28,9 +33,14 @@ async def create_review(
         if listing_id not in valid_listing_ids:
             raise HTTPException(status_code=422, detail="listing_id does not belong to this order")
 
-    return await repo.create_review(
-        user.access_token, order_id, listing_id, order["seller_id"], user.id, rating, comment
+    # guard_review_photos refuses this too; said here so the caller gets a clear answer.
+    if any(not path.startswith(f"{user.id}/") or ".." in path for path in photos or []):
+        raise HTTPException(status_code=422, detail="A review can carry only your own photos")
+
+    review = await repo.create_review(
+        user.access_token, order_id, listing_id, order["seller_id"], user.id, rating, comment, photos or []
     )
+    return (await repo.with_photo_urls([review]))[0]
 
 
 async def create_consultation_review(
@@ -56,7 +66,7 @@ async def fetch_review_by_id(review_id: str) -> dict:
     review = await repo.fetch_review_by_id(review_id)
     if review is None:
         raise HTTPException(status_code=404, detail="Review not found")
-    return review
+    return (await repo.with_photo_urls([review]))[0]
 
 
 # Turns the signed-in user into a (token, id) pair, or None for a guest.
@@ -66,7 +76,8 @@ def _viewer(user: AuthenticatedUser | None) -> tuple[str, str] | None:
 
 async def fetch_review_by_order_id(order_id: str, user: AuthenticatedUser | None = None) -> dict | None:
     """Public; a signed-in author also gets their own hidden review, with the reason (SRDS §14, see the repository)."""
-    return await repo.fetch_review_by_order_id(order_id, _viewer(user))
+    review = await repo.fetch_review_by_order_id(order_id, _viewer(user))
+    return (await repo.with_photo_urls([review]))[0] if review else None
 
 
 # Returns the review of a consultation, or None.
@@ -76,22 +87,22 @@ async def fetch_review_by_consultation_id(consultation_id: str, user: Authentica
 
 # Lists the reviews of a listing.
 async def fetch_reviews_for_listing(listing_id: str) -> list[dict]:
-    return await repo.fetch_reviews_for_listing(listing_id)
+    return await repo.with_photo_urls(await repo.fetch_reviews_for_listing(listing_id))
 
 
 # Lists the reviews of a seller.
 async def fetch_reviews_for_seller(seller_id: str) -> list[dict]:
-    return await repo.fetch_reviews_for_seller(seller_id)
+    return await repo.with_photo_urls(await repo.fetch_reviews_for_seller(seller_id))
 
 
 # Lists the reviews of an expert.
 async def fetch_reviews_for_expert(expert_id: str) -> list[dict]:
-    return await repo.fetch_reviews_for_expert(expert_id)
+    return await repo.with_photo_urls(await repo.fetch_reviews_for_expert(expert_id))
 
 
 # Lists reviews for admin moderation.
 async def fetch_reviews_for_moderation(user: AuthenticatedUser, include_hidden: bool) -> list[dict]:
-    return await repo.fetch_reviews_for_moderation(user.access_token, include_hidden)
+    return await repo.with_photo_urls(await repo.fetch_reviews_for_moderation(user.access_token, include_hidden))
 
 
 # Turns a database refusal into a clear HTTP error.

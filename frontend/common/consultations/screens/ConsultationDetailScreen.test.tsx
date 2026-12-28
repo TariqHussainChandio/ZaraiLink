@@ -238,8 +238,8 @@ describe('ConsultationDetailScreen', () => {
     expect(await screen.findByText('Cancel this request?')).toBeTruthy();
     expect(mockUpdateConsultationStatus).not.toHaveBeenCalled();
 
-    // The pinned button and the sheet's confirm share a name; the sheet sits in the screen body, ahead of the footer.
-    await fireEvent.press(screen.getAllByText('Cancel request')[0]!);
+    // The pinned button and the sheet's confirm share a name; the open sheet is drawn over the screen, after the footer.
+    await fireEvent.press(screen.getAllByText('Cancel request').at(-1)!);
     await waitFor(() => expect(mockUpdateConsultationStatus).toHaveBeenCalledWith('c1', 'cancelled'));
   });
 

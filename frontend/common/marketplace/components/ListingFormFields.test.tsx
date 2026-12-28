@@ -86,8 +86,8 @@ describe('ListingFormFields', () => {
     expect(screen.getByText('Price')).toBeTruthy();
     expect(screen.getByText('Quantity available')).toBeTruthy();
     expect(screen.queryByText(/\(optional\)/)).toBeNull();
-    // Description, brand and condition each carry the field's own "Optional" mark.
-    expect(screen.getAllByText('Optional')).toHaveLength(3);
+    // Description, brand, condition and delivery days each carry the field's own "Optional" mark.
+    expect(screen.getAllByText('Optional')).toHaveLength(4);
   });
 
   it('starts price and quantity empty, not as a visible 0 (MK-09)', async () => {

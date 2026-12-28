@@ -8,16 +8,17 @@ import { statusMeta } from '../../common/constants/status';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
 import { LoadMore } from '../components/LoadMore';
 import { useOrderPages } from '../hooks/admin';
+import { orderNumberLabel } from '../../common/orders';
 import { useAdminText } from '../i18n/translations';
 
-type Filter = OrderStatus | 'all';
+type Filter = OrderStatus | 'all' | 'overdue';
 
-const FILTER_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'dispatched', 'completed', 'disputed', 'cancelled'];
+const FILTER_STATUSES: OrderStatus[] = ['awaiting_payment', 'pending', 'confirmed', 'dispatched', 'delivered', 'delivery_failed', 'completed', 'disputed', 'returned', 'cancelled'];
 
 /**
  * Platform-wide order overview: every order, not scoped to a buyer or seller. The Overview's "Disputes" tile opens it
  * filtered to disputed orders, and that filter runs in the database (/admin/orders?status=disputed), so no disputed order
- * is missed past the first page. The API filters on nothing else, so the search and the other status chips look through
+ * is missed past the first page. Overdue (open and unmoved for 3 days) is filtered there too. The API filters on nothing else, so the search and the other status chips look through
  * the pages already loaded.
  */
 export function PlatformOrdersScreen({ route }: Partial<AdminScreenProps<typeof ADMIN_HOME_ROUTES.Orders>>) {
@@ -26,6 +27,7 @@ export function PlatformOrdersScreen({ route }: Partial<AdminScreenProps<typeof 
   // Built at render so the shared status words follow the language.
   const filterOptions: ChipOption<Filter>[] = [
     { value: 'all', label: t('orders.all') },
+    { value: 'overdue', label: t('orders.overdue') },
     ...FILTER_STATUSES.map(status => ({ value: status, label: statusMeta('order', status).label })),
   ];
   const requested = route?.params?.status;
@@ -42,7 +44,8 @@ export function PlatformOrdersScreen({ route }: Partial<AdminScreenProps<typeof 
 
   const needle = search.trim().toLowerCase();
   const serverStatus = filter === 'disputed' ? 'disputed' : undefined;
-  const query = useOrderPages(serverStatus, needle.length > 0 || (filter !== 'all' && serverStatus === undefined));
+  const overdue = filter === 'overdue';
+  const query = useOrderPages(serverStatus, needle.length > 0 || (filter !== 'all' && !overdue && serverStatus === undefined), overdue);
   const { rows, refetch } = query;
 
   useFocusEffect(
@@ -52,9 +55,9 @@ export function PlatformOrdersScreen({ route }: Partial<AdminScreenProps<typeof 
   );
 
   const shown = rows.filter(order => {
-    if (filter !== 'all' && order.status !== filter) return false;
+    if (filter !== 'all' && filter !== 'overdue' && order.status !== filter) return false;
     if (!needle) return true;
-    const haystack = [order.buyer?.full_name, order.seller?.full_name, ...order.order_items.map(item => item.listing?.title)].join(' ').toLowerCase();
+    const haystack = [order.buyer?.full_name, order.seller?.full_name, orderNumberLabel(order.order_number), ...order.order_items.map(item => item.title ?? item.listing?.title)].join(' ').toLowerCase();
     return haystack.includes(needle);
   });
 

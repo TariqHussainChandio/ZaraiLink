@@ -3,14 +3,13 @@ import { FlashList } from '@shopify/flash-list';
 import { CircleCheck, Settings } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { RefreshControl, View } from 'react-native';
-import { Button, EmptyState, ScreenState, StatusBadge } from '../../common/components';
-import { statusMeta } from '../../common/constants/status';
+import { Button, EmptyState, ScreenState } from '../../common/components';
 import { type Theme, useTheme } from '../../theme';
-import { formatQuantity } from '../components/format';
+import { AlertRow } from '../components/AlertRow';
+import { ScopeBar } from '../components/ScopeBar';
 import { makeScreenStyles } from '../components/screenStyles';
-import { SpokenRow } from '../components/SpokenRow';
 import { useStockAlerts } from '../hooks/inventory';
-import { useLookups } from '../hooks/lookups';
+import { useSelectedLocation } from '../hooks/location';
 import { useInventoryText } from '../i18n/translations';
 import { INVENTORY_ROUTES, type InventoryScreenProps } from '../types/navigation';
 
@@ -19,9 +18,9 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
   const t = useInventoryText();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const result = useStockAlerts();
+  const { scopeId } = useSelectedLocation();
+  const result = useStockAlerts(true, scopeId);
   const { data, refetch, isRefetching } = result;
-  const { locationById } = useLookups();
 
   // Out of stock first: it is the one that loses a sale today.
   const alerts = useMemo(
@@ -46,6 +45,7 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />}
         ListHeaderComponent={
           <View style={styles.header}>
+            <ScopeBar />
             <Button
               label={t('alerts.settings')}
               icon={Settings}
@@ -56,28 +56,17 @@ export function AlertsScreen({ navigation }: InventoryScreenProps<typeof INVENTO
           </View>
         }
         renderItem={({ item: alert }) => (
-          <SpokenRow
-            // "Out of stock" or "Low stock" leads the name, as the badge says it (A8).
-            label={[
-              alert.name,
-              statusMeta('stock', alert.status).label,
-              t('alerts.left', { quantity: formatQuantity(alert.quantity, alert.unit) }),
-              t('alerts.reorderAt', { quantity: formatQuantity(alert.reorder_threshold) }),
-              alert.location_id ? locationById.get(alert.location_id)?.name : null,
-            ]
-              .filter(Boolean)
-              .join(', ')}
-            title={alert.name}
-            meta={[
-              alert.sku,
-              alert.location_id ? locationById.get(alert.location_id)?.name : null,
-              t('alerts.left', { quantity: formatQuantity(alert.quantity, alert.unit) }),
-              t('alerts.reorderAt', { quantity: formatQuantity(alert.reorder_threshold) }),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            trailing={<StatusBadge kind="stock" status={alert.status} size="sm" />}
-            onPress={() => navigation.navigate(INVENTORY_ROUTES.ProductDetail, { productId: alert.product_id })}
+          <AlertRow
+            detailed
+            alert={alert}
+            onOpen={() => navigation.navigate(INVENTORY_ROUTES.ProductDetail, { productId: alert.product_id })}
+            onMove={(fromLocationId, toLocationId) =>
+              navigation.navigate(INVENTORY_ROUTES.Send, {
+                productId: alert.product_id,
+                fromLocationId,
+                toLocationId,
+              })
+            }
           />
         )}
         ListEmptyComponent={
@@ -93,6 +82,6 @@ function makeStyles(theme: Theme) {
   return {
     ...makeScreenStyles(theme),
     list: { padding: theme.space[4], paddingBottom: theme.space[12] },
-    header: { alignItems: 'flex-end' as const, marginBottom: theme.space[2] },
+    header: { gap: theme.space[2], marginBottom: theme.space[2] },
   };
 }

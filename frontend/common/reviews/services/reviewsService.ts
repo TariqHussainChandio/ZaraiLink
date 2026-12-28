@@ -1,5 +1,8 @@
 // Review API calls: read and write reviews.
 import { apiFetch } from '../../../services/api/client';
+import { supabase } from '../../../services/supabase/client';
+import { extensionFromMimeType } from '../../../utils/mimeExtension';
+import type { PickedPhoto } from '../../../utils/photoPicker';
 import type { Review, ReviewWithBuyer } from '../types/reviews';
 
 /**
@@ -14,11 +17,25 @@ export async function createReview(
   listingId: string | null,
   rating: number,
   comment: string | null,
+  photos: string[] = [],
 ): Promise<Review> {
   return apiFetch('/api/v1/reviews', {
     method: 'POST',
-    body: { order_id: orderId, listing_id: listingId, rating, comment },
+    body: { order_id: orderId, listing_id: listingId, rating, comment, photos },
   });
+}
+
+/** Uploads review photos into the author's own folder of the private bucket and returns their paths. */
+export async function uploadReviewPhotos(userId: string, photos: PickedPhoto[]): Promise<string[]> {
+  const paths: string[] = [];
+  for (const photo of photos) {
+    const path = `${userId}/${Date.now()}-${Math.round(Math.random() * 1e6)}.${extensionFromMimeType(photo.mimeType)}`;
+    const body = await (await fetch(photo.uri)).arrayBuffer();
+    const { error } = await supabase.storage.from('review-photos').upload(path, body, { contentType: photo.mimeType ?? 'image/jpeg' });
+    if (error) throw error;
+    paths.push(path);
+  }
+  return paths;
 }
 
 /** Used by `ReportsScreen` to preview a reported review before deleting it. Public read. */

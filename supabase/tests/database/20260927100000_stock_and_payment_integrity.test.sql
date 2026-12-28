@@ -73,7 +73,7 @@ select tests.expect(tests.fx('F'), $$update public.payments set status = 'succes
 
 -- ── orders: server-owned created_at ──────────────────────────────────────
 
-select tests.expect(tests.fx('B'), 'insert into public.orders (buyer_id, seller_id, created_at) values (' || tests.l('B') || ',' || tests.l('F') || $$, '2020-01-01')$$, 'n:1', 'order insert: a back-dated created_at is accepted...');
+select tests.expect(tests.fx('B'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id, created_at) values (''pickup'', ''+923001234567'', ' || tests.l('B') || ',' || tests.l('F') || $$, '2020-01-01')$$, 'n:1', 'order insert: a back-dated created_at is accepted...');
 select is(
   (select count(*) from public.orders where buyer_id = tests.fx('B') and created_at < now() - interval '1 day'),
   0::bigint, 'order insert: ...but the order is placed now (the 48 hour rule cannot be skipped)');

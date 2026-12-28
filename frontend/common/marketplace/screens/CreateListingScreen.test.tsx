@@ -64,6 +64,16 @@ async function fillRequiredFields() {
   await fireEvent.changeText(screen.getByLabelText('Quantity available'), '50');
 }
 
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+/** From the first step, with its fields and a photo in, to the preview where Publish is (U6). */
+async function toPreview() {
+  await press('Continue');
+  await screen.findByLabelText('Step 2 of 3, Details, current step');
+  await press('Continue');
+  await screen.findByRole('button', { name: 'Publish listing' });
+}
+
 beforeEach(() => {
   mockCreateListing.mockReset();
   mockUploadImages.mockReset();
@@ -82,7 +92,7 @@ describe('CreateListingScreen', () => {
     const { navigation } = makeNavigation();
     await renderWithQuery(<CreateListingScreen navigation={navigation} route={{} as never} />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Publish listing' }));
+    await press('Continue');
 
     expect(await screen.findByText('Enter a name of at least 2 letters')).toBeTruthy();
     expect(screen.getByText('Enter the price in rupees, above Rs 0')).toBeTruthy();
@@ -93,12 +103,22 @@ describe('CreateListingScreen', () => {
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
+  it('clears a field\'s error as soon as it is put right, without pressing Continue again', async () => {
+    const { navigation } = makeNavigation();
+    await renderWithQuery(<CreateListingScreen navigation={navigation} route={{} as never} />);
+    await press('Continue');
+    expect(await screen.findByText('Enter a name of at least 2 letters')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Name of the product'), 'Wheat seeds');
+    await waitFor(() => expect(screen.queryByText('Enter a name of at least 2 letters')).toBeNull());
+  });
+
   it('names a missing photo under the photos, not in an alert, once everything else is valid (MK-07)', async () => {
     const { navigation } = makeNavigation();
     await renderWithQuery(<CreateListingScreen navigation={navigation} route={{} as never} />);
     await fillRequiredFields();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Publish listing' }));
+    await press('Continue');
 
     expect(await screen.findByText('Add at least one photo so buyers can see what you sell')).toBeTruthy();
     expect(Alert.alert).not.toHaveBeenCalled();
@@ -132,7 +152,8 @@ describe('CreateListingScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Price'), 'Rs 1,500');
     await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
     await screen.findByLabelText('1 of 5 photos');
-    await fireEvent.press(screen.getByRole('button', { name: 'Publish listing' }));
+    await toPreview();
+    await press('Publish listing');
 
     expect(await screen.findByText('Listing published')).toBeTruthy();
     expect(mockUploadImages).toHaveBeenCalledWith('user-1', [{ uri: 'file://photo1.jpg' }]);
@@ -158,7 +179,8 @@ describe('CreateListingScreen', () => {
     await fillRequiredFields();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
     await screen.findByLabelText('1 of 5 photos');
-    await fireEvent.press(screen.getByRole('button', { name: 'Publish listing' }));
+    await toPreview();
+    await press('Publish listing');
 
     // A Banner, not an alert: it stays until the next try, so it cannot be dismissed unread (A8).
     expect(await screen.findByText("Couldn't publish the listing")).toBeTruthy();
@@ -170,8 +192,13 @@ describe('CreateListingScreen', () => {
   it('starts the place from the seller profile', async () => {
     useAuthStore.setState({ profile: { country: 'Pakistan', province: 'Punjab', city: 'Okara' } as never });
     const { navigation } = makeNavigation();
+    mockPickPhotos.mockResolvedValue([{ uri: 'file://photo1.jpg' }]);
     await renderWithQuery(<CreateListingScreen navigation={navigation} route={{} as never} />);
-    expect(screen.getByDisplayValue('Okara')).toBeTruthy();
+    await fillRequiredFields();
+    await press('Add a photo');
+    await screen.findByLabelText('1 of 5 photos');
+    await press('Continue');
+    expect(await screen.findByDisplayValue('Okara')).toBeTruthy();
     expect(screen.getByText('Punjab')).toBeTruthy();
   });
 
@@ -204,6 +231,21 @@ describe('CreateListingScreen', () => {
     expect(raw.dispatch).not.toHaveBeenCalled();
     expect(screen.getByDisplayValue('Wheat')).toBeTruthy();
   });
+  it('goes a step back on Back, keeping what was typed, without asking to discard', async () => {
+    mockPickPhotos.mockResolvedValue([{ uri: 'file://photo1.jpg' }]);
+    const { navigation, leave } = makeNavigation();
+    await renderWithQuery(<CreateListingScreen navigation={navigation} route={{} as never} />);
+    await fillRequiredFields();
+    await press('Add a photo');
+    await screen.findByLabelText('1 of 5 photos');
+    await press('Continue');
+    await screen.findByLabelText('Step 2 of 3, Details, current step');
+
+    expect(await leave()).toHaveBeenCalled();
+    expect(await screen.findByDisplayValue('Wheat seeds')).toBeTruthy();
+    expect(screen.queryByText('Discard this listing?')).toBeNull();
+  });
+
   it("publishes an approved dealer's listing linked to the product they picked (D8)", async () => {
     useAuthStore.setState({ user: { id: 'user-1' } as never, profile: { role: 'dealer', account_status: 'approved' } as never });
     mockFetchProducts.mockResolvedValue([{ id: 'product-1', sku: 'UREA-1', name: 'Urea', unit: 'bag', is_active: true }]);
@@ -214,11 +256,15 @@ describe('CreateListingScreen', () => {
     await renderWithQuery(<CreateListingScreen navigation={navigation} route={{} as never} />);
 
     await fillRequiredFields();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Linked inventory product, None' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Urea · UREA-1', includeHiddenElements: true }));
     await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
     await screen.findByLabelText('1 of 5 photos');
-    await fireEvent.press(screen.getByRole('button', { name: 'Publish listing' }));
+    // The product is linked on the second step, with the other details.
+    await press('Continue');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Linked inventory product, None' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Urea · UREA-1', includeHiddenElements: true }));
+    await press('Continue');
+    await screen.findByRole('button', { name: 'Publish listing' });
+    await press('Publish listing');
 
     await waitFor(() => expect(mockCreateListing).toHaveBeenCalledWith(expect.objectContaining({ inventoryProductId: 'product-1' })));
   });
@@ -234,7 +280,8 @@ describe('CreateListingScreen', () => {
     await fillRequiredFields();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
     await screen.findByLabelText('1 of 5 photos');
-    await fireEvent.press(screen.getByRole('button', { name: 'Publish listing' }));
+    await toPreview();
+    await press('Publish listing');
 
     await waitFor(() => expect(mockCreateListing).toHaveBeenCalledWith(expect.objectContaining({ inventoryProductId: null })));
     expect(mockFetchProducts).not.toHaveBeenCalled();

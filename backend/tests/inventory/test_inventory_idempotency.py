@@ -36,6 +36,14 @@ PURCHASE = {
     "updated_at": "2026-10-11T08:00:00+00:00",
     "items": [],
 }
+TRANSFER = {
+    "id": "t1",
+    "from_location_id": "a",
+    "to_location_id": "b",
+    "status": "sent",
+    "sent_at": "2026-10-11T08:00:00+00:00",
+    "lines": [{"product_id": "p", "quantity_sent": 1}],
+}
 
 # (path, body, the endpoint name the key is scoped to, the response a replay returns)
 WRITES = [
@@ -53,14 +61,14 @@ WRITES = [
         MOVEMENT,
     ),
     (
-        "/stock/transfer",
-        {"product_id": "p", "from_location_id": "a", "to_location_id": "b", "quantity": 1},
+        "/transfers",
+        {"from_location_id": "a", "to_location_id": "b", "lines": [{"product_id": "p", "quantity": 1}]},
         "inventory.transfer",
-        [MOVEMENT, MOVEMENT],
+        TRANSFER,
     ),
     ("/purchases", {"reference": "PO-1"}, "inventory.purchase_create", PURCHASE),
 ]
-WRITERS = ["record_movement", "transfer_stock", "create_purchase"]
+WRITERS = ["record_movement", "call_stock_function", "create_purchase"]
 
 
 @pytest.fixture
@@ -84,10 +92,8 @@ def test_a_replayed_key_returns_the_first_response_and_writes_nothing(client, pa
     assert response.status_code == 201, response.text
     body = response.json()
     # the stored response comes back through the response model, which fills the optional fields
-    if isinstance(first, list):
-        assert [m["id"] for m in body] == [m["id"] for m in first]
-    else:
-        assert {k: body[k] for k in first if k != "items"} == {k: v for k, v in first.items() if k != "items"}
+    nested = ("items", "lines")
+    assert {k: body[k] for k in first if k not in nested} == {k: v for k, v in first.items() if k not in nested}
     assert begin.call_args.args[1:3] == ("key-12345", endpoint)
     for mock in mocks:
         mock.assert_not_called()

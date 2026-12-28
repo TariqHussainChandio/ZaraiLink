@@ -36,6 +36,7 @@ const analytics: DealerAnalytics = {
   bestSellers: [{ listingId: 'l1', title: 'DAP Fertilizer', unitsSold: 20, revenue: 8000 }],
   storeCount: 2,
   supplierCount: 4,
+  salesByMonth: [],
 };
 
 beforeEach(() => {

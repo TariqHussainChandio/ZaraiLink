@@ -252,7 +252,13 @@
     "removeTitle": "Remove this file?",
     "removeMessage": "\"{{name}}\" is taken off your application. Add it again if you change your mind.",
     "removeConfirm": "Remove file",
-    "keep": "Keep file"
+    "keep": "Keep file",
+    "keptHint": "Send a newer document here, such as a renewed licence. Earlier files stay on record and cannot be removed. Only you and administrators can see them.",
+    "sendTitle": "Add this file?",
+    "sendMessage": "\"{{name}}\" is kept on record with your account. It cannot be removed later.",
+    "sendConfirm": "Add file",
+    "sendCancel": "Choose again",
+    "openFailed": "Couldn't open the file"
   },
   "review": {
     "loadFailed": "Couldn't load your application",

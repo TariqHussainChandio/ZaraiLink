@@ -43,6 +43,7 @@ describeReal('order, payment, messaging and notification hooks against the real 
   let sharedOrderId = '';
   let market: typeof import('../../marketplace/hooks/marketplace');
   let orders: typeof import('./orders');
+  let profile: typeof import('../../profile/services/profileService');
   let payments: typeof import('../../payments/hooks/payments');
   let messaging: typeof import('../../messaging/hooks/messaging');
   let notifications: typeof import('../../notifications/hooks/notifications');
@@ -59,6 +60,7 @@ describeReal('order, payment, messaging and notification hooks against the real 
     strangerToken = await signUp('buyer');
     market = require('../../marketplace/hooks/marketplace');
     orders = require('./orders');
+    profile = require('../../profile/services/profileService');
     payments = require('../../payments/hooks/payments');
     messaging = require('../../messaging/hooks/messaging');
     notifications = require('../../notifications/hooks/notifications');
@@ -103,14 +105,25 @@ describeReal('order, payment, messaging and notification hooks against the real 
       });
     });
 
+    // --- the seller sets what a delivery costs (D23); the buyer cannot choose it
+    await act(async () => {
+      await profile.updateProfile({ delivery_charge: 20 });
+    });
+
     // --- the buyer checks out; the seller is told
     signInAs(buyerToken);
     const buyer = await renderHook(() => ({ checkout: orders.useCheckout(), list: orders.useOrders('buyer') }), { wrapper });
     let placed!: { id: string; status: string }[];
     await act(async () => {
       placed = await buyer.result.current.checkout.mutateAsync({
-        items: [{ listingId: listing.id, sellerId: idOf(sellerToken), title: 't', price: 100, unit: 'kg', image: null, quantity: 2 }],
-        deliveryChargeBySeller: { [idOf(sellerToken)]: 20 },
+        cart_items: [{ listing_id: listing.id, quantity: 2 }],
+        fulfilment: 'delivery',
+        delivery_address: 'Chak 12, Canal Road',
+        delivery_city: 'Sargodha',
+        contact_phone: '+923001234567',
+        buyer_note: null,
+        // What the buyer was shown: 2 x 100 plus the seller's 20.
+        expected_totals: { [idOf(sellerToken)]: 220 },
       });
     });
     const orderId = placed[0]?.id ?? '';
@@ -126,13 +139,13 @@ describeReal('order, payment, messaging and notification hooks against the real 
       wrapper,
     });
     await waitFor(() => expect(stranger.result.current.detail.error).toMatchObject({ kind: expect.stringMatching(/forbidden|notFound/) }));
-    const refused = await act(async () => stranger.result.current.update.mutateAsync('cancelled').catch((e: unknown) => e));
+    const refused = await act(async () => stranger.result.current.update.mutateAsync({ to: 'cancelled' }).catch((e: unknown) => e));
     expect(refused).toMatchObject({ kind: expect.stringMatching(/forbidden|notFound/) });
 
     // --- the buyer cannot confirm their own order (seller-only transition)
     signInAs(buyerToken);
     const buyerUpdate = await renderHook(() => orders.useUpdateOrderStatus(orderId), { wrapper });
-    const buyerConfirm = await act(async () => buyerUpdate.result.current.mutateAsync('confirmed').catch((e: unknown) => e));
+    const buyerConfirm = await act(async () => buyerUpdate.result.current.mutateAsync({ to: 'confirmed' }).catch((e: unknown) => e));
     expect(buyerConfirm).toMatchObject({ status: 403, kind: 'forbidden' });
 
     // --- the seller sees the order in their list and in their notifications, and confirms it
@@ -145,11 +158,11 @@ describeReal('order, payment, messaging and notification hooks against the real 
     await waitFor(() => expect(sellerView.result.current.inbox.data?.some(n => n.type === 'order_new')).toBe(true));
     await waitFor(() => expect(sellerView.result.current.unread.count).toBeGreaterThan(0));
     await act(async () => {
-      await sellerView.result.current.update.mutateAsync('confirmed');
+      await sellerView.result.current.update.mutateAsync({ to: 'confirmed' });
     });
     await waitFor(() => expect(sellerView.result.current.list.data?.find(o => o.id === orderId)?.status).toBe('confirmed'));
 
-    // --- the buyer pays; the seller marks it received
+    // --- the buyer chooses cash; only the seller may record it, and only from delivery on
     signInAs(buyerToken);
     const pay = await renderHook(() => ({ start: payments.useInitiatePayment(), context: orders.useOrderPaymentContext(orderId) }), { wrapper });
     await waitFor(() => expect(pay.result.current.context.data?.orderTotal).toBe(220));
@@ -162,16 +175,9 @@ describeReal('order, payment, messaging and notification hooks against the real 
     signInAs(buyerToken);
     const buyerResolve = await renderHook(() => payments.useResolvePayment(), { wrapper });
     const notSeller = await act(async () =>
-      buyerResolve.result.current.mutateAsync({ paymentId: payment.id, action: 'received' }).catch((e: unknown) => e),
+      buyerResolve.result.current.mutateAsync({ paymentId: payment.id }).catch((e: unknown) => e),
     );
     expect(notSeller).toMatchObject({ kind: expect.stringMatching(/forbidden|notFound/) });
-
-    signInAs(sellerToken);
-    const sellerResolve = await renderHook(() => ({ resolve: payments.useResolvePayment(), one: payments.usePayment(payment.id) }), { wrapper });
-    await act(async () => {
-      await sellerResolve.result.current.resolve.mutateAsync({ paymentId: payment.id, action: 'received' });
-    });
-    await waitFor(() => expect(sellerResolve.result.current.one.data?.status).toBe('successful'));
 
     // --- the seller prepares and dispatches it (D5): the listing's own quantity is the stock, and dispatch takes it
     signInAs(sellerToken);
@@ -181,12 +187,12 @@ describeReal('order, payment, messaging and notification hooks against the real 
     );
     for (const step of ['processing', 'ready'] as const) {
       await act(async () => {
-        await fulfil.result.current.update.mutateAsync(step);
+        await fulfil.result.current.update.mutateAsync({ to: step });
       });
     }
     await waitFor(() => expect(fulfil.result.current.listing.data?.quantity).toBe(10)); // nothing taken before dispatch
     await act(async () => {
-      await fulfil.result.current.update.mutateAsync('dispatched');
+      await fulfil.result.current.update.mutateAsync({ to: 'dispatched' });
     });
     await waitFor(() => expect(fulfil.result.current.detail.data?.order.status).toBe('dispatched'));
     await act(async () => {
@@ -195,16 +201,22 @@ describeReal('order, payment, messaging and notification hooks against the real 
     await waitFor(() => expect(fulfil.result.current.listing.data?.quantity).toBe(8));
     expect(fulfil.result.current.listing.data?.availability).toBe('in_stock');
 
-    // --- the buyer cannot cancel what has been dispatched; the seller completes it
+    // --- the buyer cannot cancel what has been dispatched; the seller delivers, records the cash, the buyer confirms
     signInAs(buyerToken);
     const late = await renderHook(() => orders.useUpdateOrderStatus(orderId), { wrapper });
-    const lateCancel = await act(async () => late.result.current.mutateAsync('cancelled').catch((e: unknown) => e));
+    const lateCancel = await act(async () => late.result.current.mutateAsync({ to: 'cancelled' }).catch((e: unknown) => e));
     expect(lateCancel).toMatchObject({ status: 422 });
 
     signInAs(sellerToken);
+    const deliver = await renderHook(() => orders.useUpdateOrderStatus(orderId), { wrapper });
+    await act(async () => {
+      await deliver.result.current.mutateAsync({ to: 'delivered', cash_collected: true });
+    });
+
+    signInAs(buyerToken);
     const close = await renderHook(() => ({ update: orders.useUpdateOrderStatus(orderId), detail: orders.useOrderDetail(orderId) }), { wrapper });
     await act(async () => {
-      await close.result.current.update.mutateAsync('completed');
+      await close.result.current.update.mutateAsync({ to: 'completed' });
     });
     await waitFor(() => expect(close.result.current.detail.data?.order.status).toBe('completed'));
   }, 120_000);

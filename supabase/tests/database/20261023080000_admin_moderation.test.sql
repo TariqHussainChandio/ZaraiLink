@@ -264,7 +264,7 @@ select tests.expect(tests.fx('B'), $$update public.orders set status = 'cancelle
 select is((select admin_action_reason from public.orders where id = tests.fx('OA_PEND2')), null, 'reason: a participant''s cancellation carries none');
 select tests.expect(tests.fx('B2'), $$update public.orders set status = 'cancelled', admin_action_reason = 'x' where id = $$ || tests.l('O1'),
   'n:0', 'orders: another buyer does not reach the order at all');
-select tests.expect(tests.fx('B'), 'insert into public.orders (buyer_id, seller_id, product_subtotal, delivery_charge, admin_action_reason) values ('
+select tests.expect(tests.fx('B'), 'insert into public.orders (fulfilment, contact_phone, buyer_id, seller_id, product_subtotal, delivery_charge, admin_action_reason) values (''pickup'', ''+923001234567'', '
   || tests.l('B') || ',' || tests.l('F') || $$, 0, 0, 'forged')$$, 'n:1', 'reason: a buyer may send one with a new order...');
 select is((select count(*) from public.orders where buyer_id = tests.fx('B') and admin_action_reason = 'forged'), 0::bigint,
   'reason: ...but a new order never carries one (the insert guard clears it)');
@@ -604,14 +604,15 @@ select is(
     where table_schema = 'public' and table_name like 'inventory\_%' and grantee = 'anon'),
   0::bigint, 'inventory: anon holds no grant on any inventory table');
 -- The functions a session can call that touch inventory all start from inventory_caller() (an approved, unsuspended
--- dealer only), except the two that read by row-level security or show a public availability label.
+-- dealer only), except the two that read by row-level security or show a public availability label, and the return of
+-- an order's goods, which is for any seller and gates on the order (own_order, 20261228130000).
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.prosrc ilike '%inventory%'
       and has_function_privilege('authenticated', p.oid, 'execute')
       and p.prosrc not ilike '%inventory_caller()%'),
-  array['inventory_reconciliation', 'listing_availability'],
-  'inventory: every callable inventory function but two gates on inventory_caller()');
+  array['inventory_reconciliation', 'listing_availability', 'receive_returned_goods'],
+  'inventory: every callable inventory function but three gates on inventory_caller()');
 select ok(
   (select not prosecdef from pg_proc where oid = 'public.inventory_reconciliation'::regproc),
   'inventory: inventory_reconciliation runs with the caller''s rights, so row-level security applies to the admin');

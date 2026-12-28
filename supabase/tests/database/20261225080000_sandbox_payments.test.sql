@@ -52,7 +52,7 @@ select extensions.throws_ok('select public.settle_sandbox_payment(' || tests.l('
 select tests.expect(tests.fx('F'), $$update public.orders set status = 'confirmed' where id = $$ || tests.l('SO1'), 'n:1', 'sandbox: once paid, the seller accepts the order');
 
 -- refund record: the buyer cancels a paid, confirmed order -----------------------------------------------------------
-select tests.expect(tests.fx('B'), $$update public.orders set status = 'cancelled' where id = $$ || tests.l('SO1'), 'n:1', 'sandbox: the buyer cancels the confirmed order');
+select tests.expect(tests.fx('B'), $$update public.orders set status = 'cancelled', status_reason = 'Changed my mind' where id = $$ || tests.l('SO1'), 'n:1', 'sandbox: the buyer cancels the confirmed order');
 select tests.expect(tests.fx('B'), 'select id from public.payments where id = ' || tests.l('PSO1') || $$ and status = 'refunded'$$, 'rows:1', 'sandbox: its payment is recorded as refunded (an outcome only, BR-11)');
 select tests.expect(tests.fx('B'), 'select id from public.payment_transactions where payment_id = ' || tests.l('PSO1') || $$ and event_type = 'sandbox_refunded'$$, 'rows:1', 'sandbox: with a refund event');
 
@@ -72,10 +72,11 @@ select tests.expect(tests.fx('B'), 'select id from public.payments where id = ' 
 select tests.expect(tests.fx('B'), 'select id from public.payment_transactions where payment_id = ' || tests.l('PSO3') || $$ and event_type = 'sandbox_pending'$$, 'rows:1', 'sandbox: and says so');
 
 -- an open payment on a rejected order is cancelled ---------------------------------------------------------------
-select tests.expect(tests.fx('F'), $$update public.orders set status = 'rejected' where id = $$ || tests.l('SO3'), 'n:1', 'sandbox: the seller rejects an order whose payment is still open');
+select tests.expect(tests.fx('F'), $$update public.orders set status = 'rejected', status_reason = 'Out of season' where id = $$ || tests.l('SO3'), 'n:1', 'sandbox: the seller rejects an order whose payment is still open');
 select tests.expect(tests.fx('B'), 'select id from public.payments where id = ' || tests.l('PSO3') || $$ and status = 'cancelled'$$, 'rows:1', 'sandbox: its open payment is cancelled');
 
 -- cash on delivery is untouched ------------------------------------------------------------------------------------
+update public.orders set status = 'delivered' where id = tests.fx('O1'); -- cash is recorded from delivery on
 select tests.expect(tests.fx('F'), $$update public.payments set status = 'successful' where id = $$ || tests.l('PAY1'), 'n:1', 'cod: the seller still decides a cash on delivery payment');
 select tests.expect(tests.fx('F'), 'select id from public.payment_transactions where payment_id = ' || tests.l('PAY1') || $$ and event_type = 'manual_confirmation'$$, 'rows:1', 'cod: with its own event');
 

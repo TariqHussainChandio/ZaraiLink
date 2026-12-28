@@ -9,8 +9,21 @@ export type Language = 'en' | 'ur';
 // Initialised synchronously with no resources: each module adds its own text through registerTranslations(), so its
 // strings live in its own `i18n/` folder and shared code never imports a module (the module-boundary rule).
 const i18n = createInstance();
+
+// Android takes a paragraph's direction from its first letter, so an Urdu sentence that opens with a Latin name
+// ("{{name}} نے ...") is laid out left to right and reads out of order. A right-to-left mark in front settles it.
+const OPENS_LATIN = /^[^A-Za-z\u0600-\u06FF]*[A-Za-z]/;
+const HAS_URDU = /[\u0600-\u06FF]/;
+const rtlStart = {
+  type: 'postProcessor' as const,
+  name: 'rtlStart',
+  process: (value: string) =>
+    i18n.language === 'ur' && typeof value === 'string' && OPENS_LATIN.test(value) && HAS_URDU.test(value) ? `\u200F${value}` : value,
+};
+
 i18n
   .use(initReactI18next)
+  .use(rtlStart)
   .init({
     lng: 'en',
     fallbackLng: 'en',
@@ -20,6 +33,7 @@ i18n
     // React already escapes what it renders; escaping again would show &amp; for "&".
     interpolation: { escapeValue: false },
     returnNull: false,
+    postProcess: ['rtlStart'],
   })
   .catch((error: unknown) => logger.warn('i18n: setup failed', error));
 

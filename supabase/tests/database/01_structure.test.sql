@@ -42,8 +42,9 @@ select is(
 select is(
   (select count(*) from information_schema.tables t
     where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
-      -- server-only tables, which no client may reach: the dispatch outbox (20261019080000_order_dispatch.sql)
-      and t.table_name not in ('order_events')
+      -- server-only tables, which no client may reach: the dispatch outbox (20261019080000_order_dispatch.sql) and the
+      -- place a dispatch leaves from (20261229160000_inventory_movement_control.sql)
+      and t.table_name not in ('order_events', 'order_dispatch_sources')
       and not exists (select 1 from information_schema.role_table_grants g
         where g.table_schema = 'public' and g.table_name = t.table_name and g.grantee = 'authenticated')),
   0::bigint, 'every public table but the server-only ones has an explicit grant to authenticated (Data API needs it from 30 Oct 2026)');
@@ -87,8 +88,21 @@ select is(
   (select array_agg(schemaname || '.' || tablename || '.' || policyname order by schemaname, tablename, policyname)
      from pg_policies where schemaname in ('public', 'storage')),
   array[
+  'public.addresses.addresses_delete_own',
+  'public.addresses.addresses_insert_own',
+  'public.addresses.addresses_select_own',
+  'public.addresses.addresses_update_own',
   'public.audit_event_names.audit_event_names_select_admin',
   'public.audit_logs.audit_logs_select_admin',
+  'public.banners.banners_admin_delete',
+  'public.banners.banners_admin_insert',
+  'public.banners.banners_admin_update',
+  'public.banners.banners_select_anon',
+  'public.banners.banners_select_authenticated',
+  'public.cart_items.cart_items_delete_own',
+  'public.cart_items.cart_items_insert_own',
+  'public.cart_items.cart_items_select_own',
+  'public.cart_items.cart_items_update_own',
   'public.categories.categories_admin_delete',
   'public.categories.categories_admin_insert',
   'public.categories.categories_admin_update',
@@ -148,25 +162,37 @@ select is(
   'public.inventory_alert_settings.inventory_alert_settings_insert_owner',
   'public.inventory_alert_settings.inventory_alert_settings_select_owner',
   'public.inventory_alert_settings.inventory_alert_settings_update_owner',
+  'public.inventory_batch_stock.inventory_batch_stock_select_owner',
+  'public.inventory_batches.inventory_batches_select_owner',
+  'public.inventory_count_lines.inventory_count_lines_select_owner',
+  'public.inventory_counts.inventory_counts_select_owner',
   'public.inventory_locations.inventory_locations_delete_owner',
   'public.inventory_locations.inventory_locations_insert_owner',
   'public.inventory_locations.inventory_locations_select_owner',
   'public.inventory_locations.inventory_locations_update_owner',
+  'public.inventory_movement_batches.inventory_movement_batches_select_owner',
   'public.inventory_movements.inventory_movements_select_owner',
   'public.inventory_products.inventory_products_delete_owner',
   'public.inventory_products.inventory_products_insert_owner',
   'public.inventory_products.inventory_products_select_owner',
   'public.inventory_products.inventory_products_update_owner',
   'public.inventory_purchase_items.inventory_purchase_items_select_owner',
+  'public.inventory_purchase_receipts.inventory_purchase_receipts_select_owner',
   'public.inventory_purchases.inventory_purchases_delete_owner',
   'public.inventory_purchases.inventory_purchases_select_owner',
   'public.inventory_purchases.inventory_purchases_update_owner',
+  'public.inventory_reorder_rules.inventory_reorder_rules_delete_owner',
+  'public.inventory_reorder_rules.inventory_reorder_rules_insert_owner',
+  'public.inventory_reorder_rules.inventory_reorder_rules_select_owner',
+  'public.inventory_reorder_rules.inventory_reorder_rules_update_owner',
   'public.inventory_stock.inventory_stock_select_owner',
   'public.inventory_suppliers.inventory_suppliers_delete_owner',
   'public.inventory_suppliers.inventory_suppliers_insert_owner',
   'public.inventory_suppliers.inventory_suppliers_select_owner',
   'public.inventory_suppliers.inventory_suppliers_update_owner',
   'public.inventory_sync_log.inventory_sync_log_select_owner',
+  'public.inventory_transfer_lines.inventory_transfer_lines_select_owner',
+  'public.inventory_transfers.inventory_transfers_select_owner',
   'public.listing_views.listing_views_insert_authenticated',
   'public.listing_views.listing_views_select_owner_or_admin',
   'public.listings.listings_owner_delete',
@@ -180,6 +206,8 @@ select is(
   'public.notifications.notifications_update_own',
   'public.order_items.order_items_insert_buyer',
   'public.order_items.order_items_select_participants',
+  'public.order_refunds.order_refunds_select',
+  'public.order_returns.order_returns_select',
   'public.order_status_history.order_status_history_select_participants',
   'public.orders.orders_insert_buyer',
   'public.orders.orders_select_participants',
@@ -203,10 +231,16 @@ select is(
   'public.units.units_admin_insert',
   'public.units.units_admin_update',
   'public.units.units_select_all',
+  'public.wishlist_items.wishlist_items_delete_own',
+  'public.wishlist_items.wishlist_items_insert_own',
+  'public.wishlist_items.wishlist_items_select_own',
   'storage.objects.avatars_owner_delete',
   'storage.objects.avatars_owner_update',
   'storage.objects.avatars_owner_write',
   'storage.objects.avatars_public_read',
+  'storage.objects.catalog_images_admin_delete',
+  'storage.objects.catalog_images_admin_insert',
+  'storage.objects.catalog_images_admin_select',
   'storage.objects.consultation_attachments_participant_insert',
   'storage.objects.consultation_attachments_select_participants',
   'storage.objects.dealer_documents_owner_delete',
@@ -224,9 +258,11 @@ select is(
   'storage.objects.listing_images_owner_write',
   'storage.objects.listing_images_public_read',
   'storage.objects.message_attachments_participant_insert',
-  'storage.objects.message_attachments_select_participants'
+  'storage.objects.message_attachments_select_participants',
+  'storage.objects.review_photos_insert_own',
+  'storage.objects.review_photos_read'
   ],
-  'policy inventory: 139 policies, each with cases in 02_* to 05_* or its migration''s test file');
+  'policy inventory: 168 policies, each with cases in 02_* to 05_* or its migration''s test file');
 
 select * from finish();
 rollback;

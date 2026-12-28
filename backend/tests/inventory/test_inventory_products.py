@@ -112,3 +112,32 @@ async def test_an_empty_update_writes_nothing():
     ):
         await products.update_product(DEALER, "p1", {})
     update.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_minimum_is_set_and_cleared_for_a_product_and_place_of_the_dealer():
+    with (
+        patch(f"{REPO}.fetch_product", return_value=ROW),
+        patch(f"{REPO}.fetch_default_location", return_value=None),
+        patch(f"{REPO}.fetch_row", return_value={"id": "godown"}),
+        patch(f"{REPO}.upsert_reorder_rule") as upsert,
+        patch(f"{REPO}.delete_reorder_rule") as delete,
+    ):
+        await products.set_minimum(DEALER, "p1", "godown", 50)
+        await products.set_minimum(DEALER, "p1", "godown", None)
+    upsert.assert_called_once_with("tok", DEALER.id, "p1", "godown", 50)
+    delete.assert_called_once_with("tok", "p1", "godown")
+
+
+@pytest.mark.asyncio
+async def test_a_minimum_at_a_place_that_is_not_the_dealers_is_not_found():
+    with (
+        patch(f"{REPO}.fetch_product", return_value=ROW),
+        patch(f"{REPO}.fetch_default_location", return_value=None),
+        patch(f"{REPO}.fetch_row", return_value=None),
+        patch(f"{REPO}.upsert_reorder_rule") as upsert,
+        pytest.raises(HTTPException) as refused,
+    ):
+        await products.set_minimum(DEALER, "p1", "someone-elses", 1)
+    assert refused.value.status_code == 404
+    upsert.assert_not_called()

@@ -1,5 +1,7 @@
 """Payment database access: payments, their transactions and the order they pay."""
 
+from typing import cast
+
 from app.common.pagination import page_range
 from app.common.rows import as_rows, first_row
 from app.database.supabase_client import get_service_role_client, get_user_scoped_client
@@ -128,3 +130,21 @@ async def settle_sandbox_payment(
         )
         .execute()
     )
+
+
+async def change_payment_method(access_token: str, order_id: str, method: str) -> dict:
+    """Closes the open payment and opens one with the new method, as one change (change_payment_method)."""
+    client = await get_user_scoped_client(access_token)
+    response = await client.rpc("change_payment_method", {"p_order_id": order_id, "p_method": method}).execute()
+    # A function returning one row answers with the object itself.
+    return cast(dict, response.data)
+
+
+async def record_sandbox_wrong_code(payment_id: str, buyer_id: str) -> int:
+    """Counts a wrong code and returns the tries left; the database fails the payment at the fifth. Service role."""
+    response = await (
+        get_service_role_client()
+        .rpc("record_sandbox_wrong_code", {"p_payment_id": payment_id, "p_buyer_id": buyer_id})
+        .execute()
+    )
+    return int(cast(int, response.data))

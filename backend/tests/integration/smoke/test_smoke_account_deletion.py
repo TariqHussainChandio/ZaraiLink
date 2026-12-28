@@ -18,6 +18,8 @@ import os
 import uuid
 
 import httpx
+from checkout_bodies import COLLECT, DELIVER
+from order_moves import move_body
 from PIL import Image
 
 LOCAL_URL = os.environ.get("LOCAL_SUPABASE_URL", "")
@@ -92,7 +94,10 @@ def test_account_deletion_anonymizes_profile_and_a_counterpartys_order_still_ren
     listing_id = listing.json()["id"]
 
     checkout = api_client(
-        "POST", "/api/v1/orders/checkout", buyer_token, json={"cart_items": [{"listing_id": listing_id, "quantity": 2}]}
+        "POST",
+        "/api/v1/orders/checkout",
+        buyer_token,
+        json={**COLLECT, "cart_items": [{"listing_id": listing_id, "quantity": 2}]},
     )
     assert checkout.status_code in (200, 201), checkout.text
     orders = checkout.json()
@@ -145,3 +150,42 @@ def test_account_deletion_anonymizes_profile_and_a_counterpartys_order_still_ren
         timeout=30,
     )
     assert len(audit.json()) == 1, audit.text
+
+
+def test_a_deleted_buyers_address_leaves_their_orders_now_or_when_they_finish(api_client):
+    _, _, seller = _make_user("farmer")
+    _, _, buyer = _make_user("buyer")
+    category_id = api_client("GET", "/api/v1/marketplace/categories", seller).json()[0]["id"]
+    listing_id = api_client(
+        "POST",
+        "/api/v1/marketplace/listings",
+        seller,
+        json={"title": "Smoke address wheat", "price": 10.0, "unit": "kg", "quantity": 50, "category_id": category_id},
+    ).json()["id"]
+
+    def order() -> str:
+        placed = api_client(
+            "POST",
+            "/api/v1/orders/checkout",
+            buyer,
+            json={**DELIVER, "cart_items": [{"listing_id": listing_id, "quantity": 1}]},
+        )
+        assert placed.status_code == 200, placed.text
+        return placed.json()[0]["id"]
+
+    def address(order_id: str) -> str | None:
+        return api_client("GET", f"/api/v1/orders/{order_id}", seller).json()["delivery_address"]
+
+    finished, still_open = order(), order()
+    rejected = api_client("PATCH", f"/api/v1/orders/{finished}/status", seller, json=move_body("rejected"))
+    assert rejected.status_code == 204, rejected.text
+    assert address(finished) == DELIVER["delivery_address"]  # finishing alone keeps it
+
+    deleted = api_client("DELETE", "/api/v1/profile/me", buyer, json={"password": PASSWORD})
+    assert deleted.status_code == 204, deleted.text
+    assert address(finished) is None
+    assert address(still_open) == DELIVER["delivery_address"]  # it still has to be delivered
+
+    rejected = api_client("PATCH", f"/api/v1/orders/{still_open}/status", seller, json=move_body("rejected"))
+    assert rejected.status_code == 204, rejected.text
+    assert address(still_open) is None

@@ -2,10 +2,14 @@
 
 from fastapi import APIRouter, Depends
 
-from app.auth.dependencies import AuthenticatedUser, get_current_user_any_status
+from app.auth.dependencies import (
+    AuthenticatedUser,
+    get_current_user_any_status,
+    require_authenticated_user,
+)
 from app.common.language import Language, get_language
 from app.common.profile import service
-from app.common.profile.schemas import DeleteAccountRequest, ProfileUpdateRequest
+from app.common.profile.schemas import Address, AddressInput, DeleteAccountRequest, ProfileUpdateRequest
 from app.common.schemas import RequiredDocument
 
 router = APIRouter(prefix="/api/v1/profile", tags=["profile"])
@@ -47,3 +51,26 @@ async def submit_application(user: AuthenticatedUser = Depends(get_current_user_
     D10). The database checks it is complete first (submit_application()); `application_incomplete` names what is
     missing. Open to a pending or rejected account by design: it is how one becomes approved."""
     await service.submit_application(user)
+
+
+# The caller's saved delivery addresses.
+@router.get("/addresses", response_model=list[Address])
+async def list_addresses(user: AuthenticatedUser = Depends(require_authenticated_user)) -> list[dict]:
+    return await service.fetch_addresses(user)
+
+
+@router.post("/addresses", response_model=Address)
+async def create_address(request: AddressInput, user: AuthenticatedUser = Depends(require_authenticated_user)) -> dict:
+    return await service.create_address(user, request.model_dump())
+
+
+@router.put("/addresses/{address_id}", response_model=Address)
+async def update_address(
+    address_id: str, request: AddressInput, user: AuthenticatedUser = Depends(require_authenticated_user)
+) -> dict:
+    return await service.update_address(user, address_id, request.model_dump())
+
+
+@router.delete("/addresses/{address_id}", status_code=204)
+async def delete_address(address_id: str, user: AuthenticatedUser = Depends(require_authenticated_user)) -> None:
+    await service.delete_address(user, address_id)

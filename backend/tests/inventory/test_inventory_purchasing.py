@@ -17,6 +17,13 @@ DRAFT = {"id": "po1", "status": "draft", "items": []}
 LINE = {"product_id": "p1", "location_id": "shop", "quantity": 2, "unit_cost": None}
 
 
+# Reading one purchase also reads what went back to its supplier: nothing, unless a test says otherwise.
+@pytest.fixture(autouse=True)
+def no_returns():
+    with patch(f"{REPO}.fetch_supplier_returns", return_value=[]) as returns:
+        yield returns
+
+
 def test_purchase_fields_drop_the_lines_and_an_empty_date():
     fields = {"supplier_id": "s", "purchased_on": None, "notes": "n", "items": [LINE]}
     assert purchasing._purchase_fields(fields) == {"supplier_id": "s", "notes": "n"}
@@ -50,7 +57,7 @@ async def test_a_create_sends_the_header_and_lines_in_one_call():
         created = await purchasing.create_purchase(
             DEALER, {"supplier_id": "s", "purchased_on": None, "notes": "n", "items": [LINE]}
         )
-    assert created == DRAFT
+    assert created == {**DRAFT, "returned": []}
     assert create.call_args.args == ("tok", {"supplier_id": "s", "notes": "n"}, [LINE])
 
 

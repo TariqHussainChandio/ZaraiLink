@@ -10,19 +10,30 @@ from app.auth.dependencies import (
 )
 from app.common.language import Language, get_language
 from app.common.marketplace import service
+from app.common.marketplace.repository import ListingFilters
 from app.common.marketplace.schemas import (
+    AdminBanner,
     AdminCategory,
+    Banner,
+    BannerInput,
+    BannerUpdateInput,
     Category,
     CategoryInput,
     CategoryUpdateInput,
     Crop,
+    HomeRows,
     Listing,
+    ListingCount,
     ListingFilterOptions,
     ListingInput,
+    ListingSort,
     ListingUpdateInput,
     ListingWithRelations,
+    RelatedListings,
+    SellerSummary,
     UpdateListingStatusRequest,
     ViewCountsRequest,
+    WishlistMergeRequest,
 )
 from app.common.pagination import Page, paginate, paginate_feed
 
@@ -35,24 +46,22 @@ router = APIRouter(prefix="/api/v1/marketplace", tags=["marketplace"])
 # Lists listings for browsing, with filters and paging.
 @router.get("/listings", response_model=list[ListingWithRelations])
 async def list_listings(
-    category_id: str | None = None,
-    search: str | None = None,
-    min_price: float | None = None,
-    max_price: float | None = None,
-    seller_role: str | None = None,
-    city: str | None = None,
-    crop_name: str | None = None,
+    filters: ListingFilters = Depends(),
+    sort: ListingSort = "newest",
     page: int = 0,
-    owner_id: str | None = None,
     pg: Page = Depends(paginate_feed),
     user: AuthenticatedUser | None = Depends(get_optional_user),
     language: Language = Depends(get_language),
 ) -> list[dict]:
     # `category_id` filters by id; the category name is only translated for display afterwards (D21).
-    listings = await service.fetch_listings(
-        category_id, search, min_price, max_price, seller_role, city, crop_name, page, owner_id, user
-    )
+    listings = await service.fetch_listings(filters, sort, page, user)
     return pg.finish(service.listings_in(listings, language))
+
+
+# How many listings match, for the filter sheet's button. Before /listings/{listing_id}, like filter-options.
+@router.get("/listings/count", response_model=ListingCount)
+async def count_listings(filters: ListingFilters = Depends()) -> dict:
+    return {"count": await service.count_listings(filters)}
 
 
 # Admin: lists all listings for moderation.
@@ -80,6 +89,53 @@ async def get_listing(
     language: Language = Depends(get_language),
 ) -> dict:
     return service.listings_in([await service.fetch_listing_by_id(listing_id, user)], language)[0]
+
+
+# More from this seller and similar listings, under a product page.
+@router.get("/listings/{listing_id}/related", response_model=RelatedListings)
+async def get_related_listings(
+    listing_id: str,
+    user: AuthenticatedUser | None = Depends(get_optional_user),
+    language: Language = Depends(get_language),
+) -> dict:
+    related = await service.fetch_related(listing_id, user)
+    return {name: service.listings_in(listings, language) for name, listings in related.items()}
+
+
+# A seller's public facts.
+@router.get("/sellers/{seller_id}", response_model=SellerSummary)
+async def get_seller_summary(seller_id: str) -> dict:
+    return await service.fetch_seller_summary(seller_id)
+
+
+# The signed-in buyer's saved listings.
+@router.get("/wishlist", response_model=list[ListingWithRelations])
+async def list_wishlist(
+    user: AuthenticatedUser = Depends(require_authenticated_user),
+    page: Page = Depends(paginate),
+    language: Language = Depends(get_language),
+) -> list[dict]:
+    return page.finish(service.listings_in(await service.fetch_wishlist(user), language))
+
+
+# Adds a phone's saved list to the account.
+@router.post("/wishlist/merge", status_code=204)
+async def merge_wishlist(
+    request: WishlistMergeRequest, user: AuthenticatedUser = Depends(require_authenticated_user)
+) -> None:
+    await service.merge_wishlist(user, request.listing_ids)
+
+
+# Saves one listing; saving it twice changes nothing.
+@router.put("/wishlist/{listing_id}", status_code=204)
+async def add_to_wishlist(listing_id: str, user: AuthenticatedUser = Depends(require_authenticated_user)) -> None:
+    await service.add_to_wishlist(user, listing_id)
+
+
+# Removes one saved listing.
+@router.delete("/wishlist/{listing_id}", status_code=204)
+async def remove_from_wishlist(listing_id: str, user: AuthenticatedUser = Depends(require_authenticated_user)) -> None:
+    await service.remove_from_wishlist(user, listing_id)
 
 
 # Creates a listing for the signed-in seller.
@@ -130,7 +186,8 @@ async def list_categories_for_admin(page: Page = Depends(paginate)) -> list[dict
 # audit trigger records the changed columns. The answer is the raw row, like the admin read.
 @router.post("/categories", response_model=AdminCategory)
 async def create_category(request: CategoryInput, user: AuthenticatedUser = Depends(require_admin)) -> dict:
-    return await service.create_category(user, request.model_dump())
+    unset = {"image_url"} if request.image_url is None else None
+    return await service.create_category(user, request.model_dump(exclude=unset))
 
 
 # Admin: updates a category.
@@ -145,6 +202,49 @@ async def update_category(
 @router.delete("/categories/{category_id}", status_code=204)
 async def delete_category(category_id: str, user: AuthenticatedUser = Depends(require_admin)) -> None:
     await service.delete_category(user, category_id)
+
+
+# The home screen's product rows: newest, most viewed, and newest in `city`.
+@router.get("/home", response_model=HomeRows)
+async def get_home_rows(
+    city: str | None = None,
+    user: AuthenticatedUser | None = Depends(get_optional_user),
+    language: Language = Depends(get_language),
+) -> dict:
+    rows = await service.fetch_home_rows(city, user)
+    return {name: service.listings_in(listings, language) for name, listings in rows.items()}
+
+
+# The home banners that are on (public), titles in the request's language.
+@router.get("/banners", response_model=list[Banner])
+async def list_banners(language: Language = Depends(get_language)) -> list[dict]:
+    return await service.fetch_banners(language)
+
+
+# Admin: every banner with both titles. Banner changes are admin writes, audited as reference_data_changed (BR-15).
+@router.get("/admin/banners", response_model=list[AdminBanner])
+async def list_banners_for_admin(user: AuthenticatedUser = Depends(require_admin)) -> list[dict]:
+    return await service.fetch_banners_for_admin(user)
+
+
+# Admin: adds a banner.
+@router.post("/banners", response_model=AdminBanner)
+async def create_banner(request: BannerInput, user: AuthenticatedUser = Depends(require_admin)) -> dict:
+    return await service.create_banner(user, request.model_dump())
+
+
+# Admin: changes a banner.
+@router.patch("/banners/{banner_id}", response_model=AdminBanner)
+async def update_banner(
+    banner_id: str, request: BannerUpdateInput, user: AuthenticatedUser = Depends(require_admin)
+) -> dict:
+    return await service.update_banner(user, banner_id, request.model_dump(exclude_unset=True))
+
+
+# Admin: removes a banner.
+@router.delete("/banners/{banner_id}", status_code=204)
+async def delete_banner(banner_id: str, user: AuthenticatedUser = Depends(require_admin)) -> None:
+    await service.delete_banner(user, banner_id)
 
 
 # Lists all crops (public).

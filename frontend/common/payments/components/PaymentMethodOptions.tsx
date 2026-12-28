@@ -1,5 +1,5 @@
 // Radio list of payment methods (cash on delivery, JazzCash, Easypaisa, card).
-import { Check } from 'lucide-react-native';
+import { Banknote, Check, CreditCard, Smartphone, type LucideIcon } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
@@ -11,7 +11,16 @@ import {
 import { usePaymentMethods } from '../hooks/payments';
 import { usePaymentsText } from '../i18n/translations';
 import { usePaymentMethodName } from '../methods';
-import type { PaymentMethod } from '../types/payments';
+import { GATEWAY_METHODS, type PaymentMethod } from '../types/payments';
+import { Badge } from '../../components';
+
+// A plain picture of each way to pay. The providers' own logos are trademarks and are not in the project (U4 gap).
+const METHOD_ICONS: Record<PaymentMethod, LucideIcon> = {
+  cod: Banknote,
+  jazzcash: Smartphone,
+  easypaisa: Smartphone,
+  card: CreditCard,
+};
 
 // Props for PaymentMethodOptions.
 export interface PaymentMethodOptionsProps {
@@ -21,6 +30,8 @@ export interface PaymentMethodOptionsProps {
   sellerName?: string;
   /** Names the group for a screen reader when several sellers each have one: "How will you pay Chaudhry Seeds?". */
   label?: string;
+  /** Leaves out the gateway methods, for an order the seller has already accepted. */
+  cashOnly?: boolean;
 }
 
 /** How the buyer pays, as a radio group: the chosen method carries a check and the radio state, so it is not marked by its
@@ -30,8 +41,10 @@ export function PaymentMethodOptions({
   onChange,
   sellerName,
   label: labelProp,
+  cashOnly = false,
 }: PaymentMethodOptionsProps) {
-  const offered = usePaymentMethods(); // cash on delivery always; the gateway methods when the server has them (BR-11: the buyer pays the seller directly either way)
+  const available = usePaymentMethods(); // cash on delivery always; the gateway methods when the server has them (BR-11: the buyer pays the seller directly either way)
+  const offered = cashOnly ? available.filter(id => id === 'cod') : available;
   const t = usePaymentsText();
   const methodName = usePaymentMethodName();
   const label = labelProp ?? t('options.heading');
@@ -57,6 +70,9 @@ export function PaymentMethodOptions({
             : id === 'card'
               ? t('options.cardDetail')
               : t('options.walletDetail', { name: title });
+        const Icon = METHOD_ICONS[id];
+        // The gateway is a simulation, so no money moves: the option says so.
+        const test = GATEWAY_METHODS.includes(id) ? t('options.testTag') : null;
         return (
           <Pressable
             key={id}
@@ -64,7 +80,7 @@ export function PaymentMethodOptions({
             onPress={() => onChange(id)}
             android_ripple={{ color: theme.colors.ripple }}
             accessibilityRole="radio"
-            accessibilityLabel={t('options.optionLabel', { title, detail })}
+            accessibilityLabel={t('options.optionLabel', { title, detail: test ? `${detail} ${test}` : detail })}
             accessibilityState={{ checked }}
           >
             <View style={[styles.radio, checked && styles.radioChecked]}>
@@ -79,7 +95,9 @@ export function PaymentMethodOptions({
             <View style={styles.text}>
               <Text style={styles.title}>{title}</Text>
               <Text style={styles.detail}>{detail}</Text>
+              {test ? <Badge label={test} tone="warning" size="sm" /> : null}
             </View>
+            <Icon color={theme.colors.ink2} size={theme.size.iconMd} />
           </Pressable>
         );
       })}

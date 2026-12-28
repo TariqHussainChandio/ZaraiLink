@@ -2,7 +2,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { FileCheck } from 'lucide-react-native';
 import React, { useCallback, useState } from 'react';
-import { Button, ChipRow, ListGroup, ListRow, QueryState, ScreenScaffold, StatusBadge } from '../../common/components';
+import { Avatar, Button, ChipRow, ListGroup, ListRow, QueryState, ScreenScaffold, StatusBadge } from '../../common/components';
 import { ADMIN_HOME_ROUTES } from '../../common/constants/routes';
 import { statusMeta } from '../../common/constants/status';
 import type { AdminScreenProps } from '../../navigation/stacks/AdminNavigator';
@@ -88,6 +88,7 @@ export function ApprovalsScreen({ navigation }: AdminScreenProps<typeof ADMIN_HO
           {rows.map(item => (
             <ListRow
               key={item.id}
+              leading={<Avatar name={item.name} />}
               title={item.name}
               meta={item.meta}
               status={<StatusBadge kind="application" status={item.status} />}

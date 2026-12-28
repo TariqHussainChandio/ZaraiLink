@@ -37,7 +37,7 @@ describe('LocationListScreen', () => {
     expect(screen.getByText('Default')).toBeTruthy();
     expect(screen.getByText('Inactive')).toBeTruthy();
     await fireEvent.press(screen.getByText('Back godown'));
-    expect(navigation.navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.LocationForm, { locationId: 'loc-godown' });
+    expect(navigation.navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.LocationDetail, { locationId: 'loc-godown' });
     await fireEvent.press(screen.getByText('Add location'));
     expect(navigation.navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.LocationForm, {});
   });
@@ -63,7 +63,15 @@ describe('LocationFormScreen', () => {
     await renderForm();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Shelf B');
     await fireEvent.press(screen.getByText('Add location'));
-    await waitFor(() => expect(api.createLocation).toHaveBeenCalledWith({ name: 'Shelf B', kind: 'godown', address: null }));
+    await waitFor(() => expect(api.createLocation).toHaveBeenCalledWith({
+      name: 'Shelf B',
+      kind: 'godown',
+      address: null,
+      city: null,
+      keeper_name: null,
+      keeper_phone: null,
+      capacity: null,
+    }));
     expect(await screen.findByText('Location saved')).toBeTruthy();
     expect(navigation.goBack).toHaveBeenCalled();
   });
@@ -79,6 +87,10 @@ describe('LocationFormScreen', () => {
         name: 'Back godown',
         kind: 'godown',
         address: null,
+        city: null,
+        keeper_name: null,
+        keeper_phone: null,
+        capacity: null,
         is_default: true,
       }),
     );

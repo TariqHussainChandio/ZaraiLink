@@ -1,8 +1,8 @@
 // Admin: every marketplace listing, to hide or show it again.
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import {
+import { View, StyleSheet } from 'react-native';
+import { Photo,
   ChipRow,
   ListGroup,
   ListRow,
@@ -106,9 +106,16 @@ export function ListingModerationScreen() {
             {shown.map(listing => (
               <ListRow
                 key={listing.id}
+                leading={
+                  listing.images[0] ? (
+                    <Photo uri={listing.images[0]} style={styles.thumb} accessible={false} importantForAccessibility="no" />
+                  ) : (
+                    <View style={styles.thumb} />
+                  )
+                }
                 title={listing.title}
-                meta={listing.owner?.full_name || t('listings.unknownSeller')}
-                trailing={<Text style={styles.price}>{t('listings.price', { price: formatRs(listing.price), unit: unitLabel(listing.unit) })}</Text>}
+                // The price sits under the title: beside it, "Rs 100/Kilogram" left the title and badge too narrow to read.
+                meta={`${listing.owner?.full_name || t('listings.unknownSeller')} · ${t('listings.price', { price: formatRs(listing.price), unit: unitLabel(listing.unit) })}`}
                 status={<StatusBadge kind="listing" status={listing.status} />}
                 // A sold listing has nothing to moderate.
                 onPress={listing.status === 'sold' ? undefined : () => setSelected(listing)}
@@ -135,8 +142,8 @@ export function ListingModerationScreen() {
 }
 
 // Builds the screen's styles from the theme.
-function makeStyles({ colors, typography }: Theme) {
+function makeStyles({ colors, size, radius }: Theme) {
   return StyleSheet.create({
-    price: { ...typography.price, color: colors.ink },
+    thumb: { width: size.thumb, height: size.thumb, borderRadius: radius.sm, backgroundColor: colors.surfaceSunken },
   });
 }

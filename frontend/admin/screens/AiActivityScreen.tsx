@@ -6,6 +6,7 @@ import { ScanSearch } from 'lucide-react-native';
 import { Card, EmptyState, ListRow, ScreenState } from '../../common/components';
 import { StatTile } from '../../common/components/dashboards/StatTile';
 import { useTheme, type Theme } from '../../theme';
+import { formatDay } from '../../utils/dates';
 import { useAiActivity } from '../hooks/admin';
 import type { AiActivity } from '../types/ai';
 import { useAdminText } from '../i18n/translations';
@@ -13,8 +14,6 @@ import { useAdminText } from '../i18n/translations';
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
 const count = new Intl.NumberFormat(undefined);
 // The server counts by UTC day, so the date is shown in UTC too; local time could put a day's counts under the next.
-const dayLabel = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const sinceLabel = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * The AI module at a glance (SRDS §37): scans, failures, low-confidence results and expert referrals over the recent
@@ -53,7 +52,7 @@ function AiActivityBody({ data }: { data: AiActivity }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.intro}>
-        {t('aiActivity.window', { days: data.window_days, since: sinceLabel.format(new Date(data.since)) })}
+        {t('aiActivity.window', { days: data.window_days, since: formatDay(data.since) })}
       </Text>
       <View style={styles.tiles}>
         <StatTile label={t('aiActivity.scans')} value={data.scans} accent={theme.colors.module.ai} />
@@ -75,7 +74,7 @@ function AiActivityBody({ data }: { data: AiActivity }) {
           {days.map(day => (
             <ListRow
               key={day.date}
-              title={dayLabel.format(new Date(`${day.date}T00:00:00Z`))}
+              title={formatDay(`${day.date}T00:00:00Z`, { timeZone: 'UTC' })}
               meta={[
                 t('aiActivity.day.scans', { n: count.format(day.scans) }),
                 t('aiActivity.day.failed', { n: count.format(day.failed) }),

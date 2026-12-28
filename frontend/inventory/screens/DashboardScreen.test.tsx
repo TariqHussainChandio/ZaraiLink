@@ -14,7 +14,7 @@ const api = service as MockedInventoryApi;
 const navigate = jest.fn();
 
 async function renderDashboard() {
-  await renderWithProviders(<DashboardScreen {...screenProps<typeof INVENTORY_ROUTES.Dashboard>(undefined, { navigate })} />);
+  await renderWithProviders(<DashboardScreen {...screenProps<typeof INVENTORY_ROUTES.Overview>(undefined, { navigate })} />);
 }
 
 beforeEach(async () => {
@@ -27,7 +27,7 @@ describe('DashboardScreen (SRDS §18)', () => {
   it('shows the totals the API computed, each under its own label', async () => {
     await renderDashboard();
     expect(await screen.findByLabelText('Products: 3')).toBeTruthy();
-    expect(screen.getByLabelText('Stock units: 42.5')).toBeTruthy();
+    expect(screen.getByLabelText('Stock (bag): 42.5')).toBeTruthy();
     expect(screen.getByLabelText('Low stock: 1')).toBeTruthy();
     expect(screen.getByLabelText('Out of stock: 2')).toBeTruthy();
     expect(screen.getByLabelText(/^Stock value at cost: Rs/)).toBeTruthy();
@@ -38,7 +38,7 @@ describe('DashboardScreen (SRDS §18)', () => {
     expect(await screen.findByText('DAP 50kg')).toBeTruthy();
     expect(screen.getByText('2 bag · reorder at 5')).toBeTruthy();
     // The movement row carries only ids; the screen names the product and location from the cached lists.
-    expect(await screen.findByText('Urea 50kg')).toBeTruthy();
+    expect(await screen.findByText('Came: Urea 50kg')).toBeTruthy();
     expect(screen.getByText('+10')).toBeTruthy();
     expect(screen.getByText('Now 20')).toBeTruthy();
     await fireEvent.press(screen.getByText('DAP 50kg'));
@@ -67,16 +67,6 @@ describe('DashboardScreen (SRDS §18)', () => {
     expect(await screen.findByText('−1')).toBeTruthy();
     await fireEvent.press(screen.getByText('INV-778'));
     expect(navigate).toHaveBeenCalledWith(INVENTORY_ROUTES.PurchaseDetail, { purchaseId: 'pur-1' });
-  });
-
-  it('opens each stock operation from the quick actions', async () => {
-    await renderDashboard();
-    // "Stock in" and "Stock out" also title the trend charts; the actions are the buttons.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Stock in' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Stock out' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Adjust' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Transfer' }));
-    expect(navigate.mock.calls.map(call => call[1].operation)).toEqual(['in', 'out', 'adjust', 'transfer']);
   });
 
   it('shows the error with Retry when the first load fails, and recovers', async () => {
@@ -122,14 +112,14 @@ describe('DashboardScreen in Urdu (D21)', () => {
   it('shows the totals, sections and alert rows in Urdu, with Western digits and the product names as typed', async () => {
     await renderDashboard();
     expect(await screen.findByLabelText('اشیا: 3')).toBeTruthy();
-    expect(screen.getByLabelText('اسٹاک کے یونٹ: 42.5')).toBeTruthy();
+    expect(screen.getByLabelText('اسٹاک (bag): 42.5')).toBeTruthy();
     expect(screen.getByLabelText('کم اسٹاک: 1')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'پچھلے 30 دن' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'حالیہ آمد و رفت' })).toBeTruthy();
     expect(await screen.findByText('DAP 50kg')).toBeTruthy();
-    expect(screen.getByText('2 bag · 5 پر دوبارہ منگوائیں')).toBeTruthy();
+    expect(screen.getByText('\u200F2 bag · 5 پر دوبارہ منگوائیں')).toBeTruthy();
     expect(screen.getByText('اب 20')).toBeTruthy();
     // The status word in the alert comes from the shared vocabulary, in Urdu too.
-    expect(screen.getByLabelText(/^DAP 50kg، اسٹاک کم ہے، 2 bag باقی/)).toBeTruthy();
+    expect(screen.getByLabelText(/^\u200F?DAP 50kg، اسٹاک کم ہے، 2 bag باقی/)).toBeTruthy();
   });
 });

@@ -45,12 +45,17 @@
     "under": "Under {{max}}",
     "searchPlaceholder": "Search seeds, fertiliser, produce",
     "searchLabel": "Search the market",
-    "title": "Filters",
+    "title": "Sort and filter",
     "countOn": "{{count}} on",
     "removeFilter": "Remove filter: {{label}}",
     "lowestPrice": "Lowest price",
     "highestPrice": "Highest price",
-    "showResults": "Show results"
+    "showResults": "Show results",
+    "sortBy": "Sort by",
+    "showCount_one": "Show {{count}} result",
+    "showCount_other": "Show {{count}} results",
+    "searchFor": "Search for {{term}}",
+    "clearRecent": "Clear recent"
   },
   "form": {
     "titleMin": "Enter a name of at least 2 letters",
@@ -72,7 +77,14 @@
     "linkedProductPlaceholder": "Linked product",
     "inactiveProduct": "A product no longer active",
     "productsFailed": "Your inventory products could not be loaded.",
-    "linkHelper": "Optional. Stock for this listing then comes from your inventory."
+    "linkHelper": "Optional. Stock for this listing then comes from your inventory.",
+    "deliveryDays": "Delivered within (days)",
+    "deliveryDaysRange": "Enter 1 to 30 days, or leave it empty",
+    "specifications": "Specifications, such as weight or variety",
+    "specLabel": "Name {{number}}",
+    "specValue": "Detail {{number}}",
+    "addSpec": "Add specification",
+    "specIncomplete": "Fill both the name and the detail, or leave both empty"
   },
   "browse": {
     "loadFailed": "Couldn't load the market",
@@ -90,7 +102,14 @@
     "publish": "Publish listing",
     "discardTitle": "Discard this listing?",
     "discardMessage": "What you have entered and the photos you chose will be lost.",
-    "discard": "Discard listing"
+    "discard": "Discard listing",
+    "steps": {
+      "basics": "Basics",
+      "details": "Details",
+      "preview": "Preview"
+    },
+    "next": "Continue",
+    "back": "Back"
   },
   "edit": {
     "noPhoto": "Keep at least one photo so buyers can see what you sell",
@@ -140,6 +159,38 @@
     "suits": "Suits",
     "about": "About this listing",
     "messageSeller": "Message seller",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "buyNow": "Buy now",
+    "share": "Share this listing",
+    "shareFrom": "on ZaraiLink",
+    "deliveryDays_one": "Usually delivered in {{count}} day",
+    "deliveryDays_other": "Usually delivered in {{count}} days",
+    "sellerEstimate": "The seller's estimate",
+    "sellerRating": "★ {{average}} ({{count}})",
+    "sellerListings_one": "{{count}} listing",
+    "sellerListings_other": "{{count}} listings",
+    "moreFromSeller": "More from this seller",
+    "similar": "Similar listings"
+  },
+  "card": {
+    "rating": "{{average}} out of 5 from {{count}} reviews",
+    "add": "Add {{title}} to cart"
+  },
+  "sort": {
+    "newest": "Newest",
+    "price_asc": "Price: low to high",
+    "price_desc": "Price: high to low",
+    "rating": "Top rated"
+  },
+  "home": {
+    "search": "Search seeds, fertiliser, produce",
+    "categories": "Categories",
+    "newest": "New on the market",
+    "popular": "Popular this month",
+    "nearby": "Near you in {{city}}",
+    "recent": "Recently viewed",
+    "buyAgain": "Buy again",
+    "seeAll": "See all",
+    "openCategory": "Browse {{name}}"
   }
 }

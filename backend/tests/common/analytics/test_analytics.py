@@ -73,12 +73,12 @@ async def test_dealer_analytics_takes_absolute_value_of_signed_sale_transactions
     ]
 
     async def movements(_token, **kwargs):
-        return sales if kwargs.get("sources") == ["ZARAILINK_ORDER"] else []
+        return sales if kwargs.get("sources") == ["ZARAILINK_ORDER", "ZARAILINK_RETURN"] else []
 
     with (
         patch("app.common.orders.service.repo.fetch_orders_for_user", return_value=[]),
         patch("app.inventory.repository.fetch_products", return_value=[]),
-        patch("app.inventory.repository.fetch_default_location", return_value=None),
+        patch("app.inventory.repository.fetch_all_locations", return_value=[]),
         patch("app.inventory.repository.fetch_all_movements", side_effect=movements) as fetch,
         patch("app.inventory.repository.list_rows", return_value=[]),
         patch("app.common.analytics.service.repo.fetch_own_listings", return_value=[]),
@@ -86,7 +86,30 @@ async def test_dealer_analytics_takes_absolute_value_of_signed_sale_transactions
         result = await service.fetch_dealer_analytics(DEALER)
 
     assert result["inventoryMovement"] == [{"month": "2026-01", "value": 6}]
-    assert any(c.kwargs.get("sources") == ["ZARAILINK_ORDER"] for c in fetch.call_args_list)
+    assert any(c.kwargs.get("sources") == ["ZARAILINK_ORDER", "ZARAILINK_RETURN"] for c in fetch.call_args_list)
+
+
+@pytest.mark.asyncio
+async def test_dealer_analytics_takes_returned_units_off_the_months_sales():
+    sales = [
+        {"quantity": 5, "direction": "out", "created_at": "2026-01-15T00:00:00Z", "product_id": "p"},
+        {"quantity": 2, "direction": "in", "created_at": "2026-01-20T00:00:00Z", "product_id": "p"},
+    ]
+
+    async def movements(_token, **kwargs):
+        return sales if kwargs.get("sources") == ["ZARAILINK_ORDER", "ZARAILINK_RETURN"] else []
+
+    with (
+        patch("app.common.orders.service.repo.fetch_orders_for_user", return_value=[]),
+        patch("app.inventory.repository.fetch_products", return_value=[]),
+        patch("app.inventory.repository.fetch_all_locations", return_value=[]),
+        patch("app.inventory.repository.fetch_all_movements", side_effect=movements),
+        patch("app.inventory.repository.list_rows", return_value=[]),
+        patch("app.common.analytics.service.repo.fetch_own_listings", return_value=[]),
+    ):
+        result = await service.fetch_dealer_analytics(DEALER)
+
+    assert result["inventoryMovement"] == [{"month": "2026-01", "value": 3}]
 
 
 def test_farmer_analytics_route_rejects_non_farmer_role():

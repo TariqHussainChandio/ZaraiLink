@@ -71,7 +71,7 @@ export function DiseaseKnowledgeScreen({ navigation }: AdminScreenProps<typeof A
                 title={t('knowledge.rowTitle', { crop: item.crop, disease: item.disease })}
                 // D21: the Urdu advice has its own review; the badge is the English one.
                 meta={t('knowledge.rowMeta', { label: item.class_label, status: statusMeta('knowledge', item.review_status_ur ?? 'pending_review').label })}
-                trailing={<StatusBadge kind="knowledge" status={item.review_status} size="sm" />}
+                status={<StatusBadge kind="knowledge" status={item.review_status} size="sm" />}
                 onPress={() => navigation.navigate(ADMIN_HOME_ROUTES.DiseaseKnowledgeEdit, { classLabel: item.class_label })}
               />
             )}

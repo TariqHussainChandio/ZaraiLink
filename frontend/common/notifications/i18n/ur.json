@@ -29,7 +29,14 @@
     "suspended": "آپ کا اکاؤنٹ معطل کر دیا گیا",
     "reactivated": "آپ کا اکاؤنٹ دوبارہ فعال کر دیا گیا",
     "spoken": "{{what}}، {{when}}",
-    "spokenUnread": "{{what}}، {{when}}، نہیں پڑھی گئی"
+    "spokenUnread": "{{what}}، {{when}}، نہیں پڑھی گئی",
+    "orderEvent": {
+      "return_requested": "خریدار نے آرڈر واپس کرنے کی درخواست کی",
+      "return_approved": "آپ کی واپسی منظور ہو گئی",
+      "return_rejected": "آپ کی واپسی مسترد کر دی گئی",
+      "refund_sent": "فروخت کنندہ کے مطابق آپ کی رقم واپس بھیج دی گئی",
+      "refund_confirmed": "خریدار نے رقم کی واپسی کی تصدیق کر دی"
+    }
   },
   "list": {
     "emptyTitle": "ابھی کوئی اطلاع نہیں",

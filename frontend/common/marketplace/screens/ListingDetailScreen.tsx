@@ -1,36 +1,41 @@
 // Listing detail: photos, price, seller, reviews and add to cart.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewToken } from 'react-native';
-import { ImageOff } from 'lucide-react-native';
+import { FlatList, Pressable, Share, StyleSheet, Text, View, useWindowDimensions, type ViewToken } from 'react-native';
+import { Share2, Truck } from 'lucide-react-native';
 import {
   Avatar,
   Button,
   ListGroup,
   ListRow,
+  ListRowIcon,
   PhotoViewer,
   QuantityStepper,
   QueryState,
-  RoleBadge,
   ScreenScaffold,
   StatusBadge,
   StickyActionBar,
+  IconButton,
   Price,
   useSnackbar,
+  Photo,
 } from '../../components';
 import { cropLabel } from '../../constants/crops';
-import { RatingSummary, ReviewCard, useListingReviews } from '../../reviews';
+import { RatingBreakdown, ReviewCard, useListingReviews } from '../../reviews';
 import { APP_TABS, MARKETPLACE_ROUTES, MESSAGING_ROUTES } from '../../constants/routes';
-import { useListing, useRecordListingView } from '../hooks/marketplace';
+import { useListing, useRecordListingView, useRelatedListings, useSellerSummary } from '../hooks/marketplace';
+import { useAddToCart, useCanBuy } from '../hooks/quickAdd';
+import { CategoryPlaceholder } from '../components/CategoryPlaceholder';
+import { ListingRail } from '../components/ListingRail';
+import { useRecentlyViewedStore } from '../../../state/recentlyViewedStore';
+import { RatingLine } from '../components/RatingLine';
 import { useOpenConversation } from '../../messaging';
 import { useAuthStore } from '../../../state/authStore';
-import { useCartStore } from '../../../state/cartStore';
 import { navigateInTab } from '../../../navigation/navigateInTab';
 import { useAppTabNavigation } from '../../../navigation/stacks/useAppTabNavigation';
 import { useSignInPrompt } from '../../../navigation/useSignInPrompt';
 import { useTheme, type Theme } from '../../../theme';
 import { useMarketplaceText } from '../i18n/translations';
 import { errorMessage } from '../../../utils/errorMessage';
-import { hapticTap } from '../../../utils/haptics';
 import { formatRs } from '../../../utils/money';
 import { useUnitLabel } from '../../reference-data';
 import type { MarketplaceScreenProps } from '../../../navigation/stacks/MarketplaceNavigator';
@@ -44,7 +49,8 @@ const REVIEWS_PREVIEW = 3;
 const PAGER_VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
 /** One listing: every photo in a pager ("1 of 4", tap for full screen), the price, who sells it, and a bar
- * that sets the quantity before Add to cart (MK-02, MK-07, MK-08). The seller sees Edit listing there instead. */
+ * that sets the quantity before Add to cart (MK-02, MK-07, MK-08). The seller sees no buying controls, and Edit listing only when the page was
+ * opened from My listings. */
 export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProps<'ListingDetail'>) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -53,13 +59,17 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
   const { listingId } = route.params;
   const userId = useAuthStore(state => state.user?.id);
   const isBuyer = useAuthStore(state => state.role === 'buyer');
-  const addItem = useCartStore(state => state.addItem);
+  const addItem = useAddToCart();
+  const canBuy = useCanBuy();
   const tabs = useAppTabNavigation();
   const snackbar = useSnackbar();
   const query = useListing(listingId);
   const listing = query.data;
   const { data: reviews = [] } = useListingReviews(listingId);
+  const related = useRelatedListings(listingId).data;
+  const seller = useSellerSummary(listing?.owner_id).data;
   const openConversation = useOpenConversation();
+  const remember = useRecentlyViewedStore(state => state.remember);
   const { mutate: recordView } = useRecordListingView();
   const [quantity, setQuantity] = useState(1);
   const [showAllReviews, setShowAllReviews] = useState(false);
@@ -74,6 +84,11 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
     if (userId && ownerId && ownerId !== userId) recordView(listingId);
   }, [listingId, ownerId, userId, recordView]);
 
+  // Kept on the phone for the home screen's "Recently viewed" row; one's own listing is not something one "viewed".
+  useEffect(() => {
+    if (ownerId && ownerId !== userId) remember(listingId);
+  }, [listingId, ownerId, userId, remember]);
+
   // The pager reports which photo is mostly in view; the handler must be stable for FlatList.
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const first = viewableItems[0]?.index;
@@ -81,31 +96,31 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
   }, []);
 
   const isOwner = listing?.owner_id === userId;
-  const outOfStock = listing?.availability === 'out_of_stock';
   const photos = listing?.images ?? [];
   // Measured when laid out; the window's width until then (and in tests, which have no layout pass).
   const width = pagerWidth || window.width - theme.components.screen.margin * 2;
 
+  const openCart = () => (isBuyer ? tabs?.navigate(APP_TABS.Cart) : navigation.navigate(MARKETPLACE_ROUTES.Cart));
   // Adds this listing to the cart.
   const addToCart = () => {
     if (!listing) return;
-    addItem(
-      {
-        listingId: listing.id,
-        sellerId: listing.owner_id,
-        title: listing.title,
-        price: listing.price,
-        unit: listing.unit,
-        image: listing.images[0] ?? null,
-      },
-      quantity,
-    );
-    hapticTap();
-    snackbar.show(t('detail.added', { quantity, title: listing.title }), {
-      label: t('detail.viewCart'),
-      // A buyer's cart is a tab of its own (D20); everyone else's opens in the market stack.
-      onPress: () => (isBuyer ? tabs?.navigate(APP_TABS.Cart) : navigation.navigate(MARKETPLACE_ROUTES.Cart)),
-    });
+    addItem(listing, quantity);
+    snackbar.show(t('detail.added', { quantity, title: listing.title }), { label: t('detail.viewCart'), onPress: openCart });
+  };
+  // The same, then straight to the cart, where checkout starts.
+  const buyNow = () => {
+    if (!listing) return;
+    addItem(listing, quantity);
+    openCart();
+  };
+  // Hands the listing's name, price and place to another app.
+  const share = () => {
+    if (!listing) return;
+    const message = [listing.title, t('shared.pricePerUnit', { price: formatRs(listing.price), unit: unitLabel(listing.unit) }), listing.location?.city, t('detail.shareFrom')]
+      .filter(Boolean)
+      .join(' · ');
+    // Closing the share sheet is not an error; a failure to open it leaves nothing to undo.
+    Share.share({ message }).catch(() => undefined);
   };
 
   const promptSignIn = useSignInPrompt();
@@ -129,21 +144,31 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
         otherUserName: listing.owner.full_name,
       });
     } catch (error) {
-      snackbar.show(t('detail.chatFailed', { reason: errorMessage(error) }));
+      snackbar.show(t('detail.chatFailed', { reason: errorMessage(error) }), undefined, 'error');
     }
   };
 
   const footer = listing ? (
     isOwner ? (
-      <StickyActionBar>
-        <Button label={t('detail.editListing')} size="lg" onPress={() => navigation.navigate(MARKETPLACE_ROUTES.EditListing, { listingId: listing.id })} />
-      </StickyActionBar>
-    ) : outOfStock ? undefined : (
-      <StickyActionBar leading={<QuantityStepper value={quantity} onChange={setQuantity} unit={unitLabel(listing.unit)} />}>
+      // Opened from the market, a profile or a chat, your own listing reads as a buyer sees it, with nothing to press.
+      route.params.manage ? (
+        <StickyActionBar>
+          <Button label={t('detail.editListing')} size="lg" onPress={() => navigation.navigate(MARKETPLACE_ROUTES.EditListing, { listingId: listing.id })} />
+        </StickyActionBar>
+      ) : undefined
+    ) : canBuy(listing) ? (
+      // The quantity shares a row with Buy now, so the bar leaves the page room for the price.
+      <StickyActionBar stacked>
+        <View style={styles.buyRow}>
+          <QuantityStepper value={quantity} onChange={setQuantity} unit={unitLabel(listing.unit)} />
+          <Button label={t('detail.buyNow')} size="lg" variant="secondary" fullWidth={false} style={styles.buyNow} onPress={buyNow} />
+        </View>
         <Button label={t('detail.addToCart', { total: formatRs(listing.price * quantity) })} size="lg" onPress={addToCart} />
       </StickyActionBar>
-    )
+    ) : undefined
   ) : undefined;
+
+  const openListing = (id: string) => navigation.push(MARKETPLACE_ROUTES.ListingDetail, { listingId: id });
 
   const city = listing?.location?.city;
   // The stored condition ("like_new") read as people say it ("Like new") (A8).
@@ -178,7 +203,7 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
                         accessibilityLabel={t('detail.photoOf', { number: index + 1, count: photos.length })}
                         accessibilityHint={t('detail.photoHint')}
                       >
-                        <Image source={{ uri: item }} style={styles.photo} resizeMode="cover" accessibilityIgnoresInvertColors />
+                        <Photo uri={item} style={[styles.photo, { height: width }]} accessibilityIgnoresInvertColors />
                       </Pressable>
                     )}
                   />
@@ -189,8 +214,8 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
                   ) : null}
                 </>
               ) : (
-                <View style={[styles.photo, styles.noPhoto]} accessible accessibilityLabel={t('detail.noPhoto')}>
-                  <ImageOff color={theme.colors.ink3} size={theme.size.iconLg} />
+                <View accessible accessibilityLabel={t('detail.noPhoto')}>
+                  <CategoryPlaceholder slug={listing.category?.slug} style={[styles.photo, { height: width }]} />
                 </View>
               )}
             </View>
@@ -200,22 +225,34 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
                 <Text style={styles.title} accessibilityRole="header">
                   {listing.title}
                 </Text>
+                <IconButton icon={Share2} label={t('detail.share')} onPress={share} />
                 <WishlistButton listing={listing} />
               </View>
               <Price amount={listing.price} unit={t('shared.perUnit', { unit: unitLabel(listing.unit) })} size="xl" />
               <View style={styles.badges}>
-                {listing.availability ? <StatusBadge kind="stock" status={listing.availability} /> : null}
-                {listing.seller_role ? <RoleBadge role={listing.seller_role} /> : null}
-                {city ? <Text style={styles.town}>{city}</Text> : null}
+                {listing.availability && listing.availability !== 'in_stock' ? <StatusBadge kind="stock" status={listing.availability} /> : null}
+                <RatingLine average={listing.rating_avg ?? 0} count={listing.rating_count ?? 0} extra={city} />
               </View>
             </View>
+
+            {listing.delivery_days ? (
+              <ListGroup>
+                <ListRow title={t('detail.deliveryDays', { count: listing.delivery_days })} meta={t('detail.sellerEstimate')} leading={<ListRowIcon icon={Truck} />} />
+              </ListGroup>
+            ) : null}
 
             {listing.owner ? (
               <ListGroup>
                 {/* D20: the seller's name opens their shop: everything they sell, their rating and shop reviews. */}
                 <ListRow
                   title={listing.owner.full_name || t('shared.seller')}
-                  meta={city ? t('detail.cityShop', { city }) : t('detail.seeShop')}
+                  meta={[
+                    seller && seller.rating_count > 0 ? t('detail.sellerRating', { average: (seller.rating_avg ?? 0).toFixed(1), count: seller.rating_count }) : null,
+                    seller ? t('detail.sellerListings', { count: seller.active_listings }) : null,
+                    city ? t('detail.cityShop', { city }) : t('detail.seeShop'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                   leading={<Avatar name={listing.owner.full_name} uri={listing.owner.avatar_url} size={theme.size.avatarMd} />}
                   onPress={() =>
                     navigation.navigate(MARKETPLACE_ROUTES.SellerProfile, {
@@ -230,8 +267,11 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
               </ListGroup>
             ) : null}
 
-            {listing.brand || condition || listing.crop_compatibility.length > 0 || listing.category ? (
+            {listing.brand || condition || listing.crop_compatibility.length > 0 || listing.category || (listing.specifications ?? []).length > 0 ? (
               <ListGroup>
+                {(listing.specifications ?? []).map(spec => (
+                  <ListRow key={spec.label} title={spec.value} meta={spec.label} />
+                ))}
                 {listing.category ? <ListRow title={listing.category.name} meta={t('shared.category')} /> : null}
                 {listing.brand ? <ListRow title={listing.brand} meta={t('shared.brand')} /> : null}
                 {condition ? <ListRow title={condition} meta={t('shared.condition')} /> : null}
@@ -261,7 +301,7 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
               <Text style={styles.sectionTitle} accessibilityRole="header">
                 {t('detail.reviews')}
               </Text>
-              <RatingSummary reviews={reviews} />
+              <RatingBreakdown reviews={reviews} />
               {visibleReviews.map(review => (
                 <ReviewCard key={review.id} review={review} />
               ))}
@@ -269,6 +309,9 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
                 <Button label={t('shared.showAllReviews', { count: reviews.length })} variant="quiet" onPress={() => setShowAllReviews(true)} />
               ) : null}
             </View>
+
+            <ListingRail title={t('detail.moreFromSeller')} items={related?.same_seller ?? []} onOpen={openListing} />
+            <ListingRail title={t('detail.similar')} items={related?.similar ?? []} onOpen={openListing} />
 
             {photos.length > 0 ? (
               <PhotoViewer visible={viewing} onClose={() => setViewing(false)} photos={photos.map(uri => ({ uri }))} initialIndex={photoIndex} />
@@ -283,8 +326,9 @@ export function ListingDetailScreen({ route, navigation }: MarketplaceScreenProp
 // Builds the styles from the theme.
 function makeStyles({ colors, space, radius, size, typography }: Theme) {
   return StyleSheet.create({
-    photo: { width: '100%', height: size.photoHero, borderRadius: radius.md, backgroundColor: colors.surfaceSunken },
-    noPhoto: { alignItems: 'center', justifyContent: 'center' },
+    buyRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+    buyNow: { flex: 1 },
+    photo: { width: '100%', borderRadius: radius.lg, backgroundColor: colors.surfaceSunken },
     counter: {
       position: 'absolute',
       right: space[2],
@@ -299,7 +343,6 @@ function makeStyles({ colors, space, radius, size, typography }: Theme) {
     titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
     title: { ...typography.titleLg, flex: 1, color: colors.ink },
     badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
-    town: { ...typography.caption, color: colors.ink2 },
     section: { gap: space[2] },
     sectionTitle: { ...typography.title, color: colors.ink },
     description: { ...typography.body, color: colors.ink },

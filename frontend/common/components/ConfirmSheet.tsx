@@ -38,6 +38,8 @@ export interface ConfirmSheetProps {
   destructive?: boolean;
   /** Ask for a reason whenever the other person is told, or the audit log records it (BR-15). */
   reason?: ConfirmReason;
+  /** A further choice the act needs, shown under the message. */
+  children?: React.ReactNode;
   /** Runs the act with the reason (or ""). The sheet stays open, with the typed reason, until this resolves; if it
    * rejects, the failure is shown inside the sheet. */
   onConfirm: (reason: string) => Promise<unknown> | void;
@@ -55,6 +57,7 @@ export function ConfirmSheet({
   keepLabel,
   destructive = false,
   reason,
+  children,
   onConfirm,
 }: ConfirmSheetProps) {
   const theme = useTheme();
@@ -124,6 +127,7 @@ export function ConfirmSheet({
     >
       <View style={styles.body}>
         <Text style={styles.message}>{message}</Text>
+        {children}
         {reason ? (
           <View>
             {reason.chips?.length ? (

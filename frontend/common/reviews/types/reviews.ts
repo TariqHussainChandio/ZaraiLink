@@ -18,6 +18,8 @@ export interface Review {
    */
   hidden_at?: string | null;
   hidden_reason?: string | null;
+  /** Short-lived links to the photos the buyer attached (U2). */
+  photo_urls?: string[];
 }
 
 // A review with its reviewer attached.

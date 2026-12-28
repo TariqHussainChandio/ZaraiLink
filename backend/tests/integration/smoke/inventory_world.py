@@ -183,11 +183,19 @@ def endpoints(victim: Dealer) -> list[tuple[str, str, dict | None]]:
         ("DELETE", f"{INV}/products/{i['product']}/listings/{i['listing']}", None),
         # stock and locations
         ("GET", f"{INV}/stock?product_id={i['product']}", None),
+        ("GET", f"{INV}/transfers", None),
         (
             "POST",
-            f"{INV}/stock/transfer",
-            {"product_id": i["product"], "from_location_id": i["shop"], "to_location_id": i["godown"], "quantity": 1},
+            f"{INV}/transfers",
+            {
+                "from_location_id": i["shop"],
+                "to_location_id": i["godown"],
+                "lines": [{"product_id": i["product"], "quantity": 1}],
+            },
         ),
+        ("GET", f"{INV}/counts", None),
+        ("POST", f"{INV}/counts", {"location_id": i["godown"]}),
+        ("GET", f"{INV}/reservations", None),
         ("GET", f"{INV}/locations", None),
         ("POST", f"{INV}/locations", {"name": "Intruder place"}),
         ("GET", f"{INV}/locations/{i['godown']}", None),

@@ -72,12 +72,12 @@ beforeEach(() => {
   useAuthStore.setState({ role: 'buyer' } as never);
   useCartStore.setState({ items: [] });
   useMarketplaceStore.setState({
-    filters: { categoryId: null, search: '', minPrice: null, maxPrice: null, city: null, cropName: null },
+    filters: { categoryId: null, search: '', minPrice: null, maxPrice: null, city: null, cropName: null, sort: 'newest' },
   });
 });
 
 describe('BrowseScreen', () => {
-  it('loads and renders listings on mount, with the price and who sells it', async () => {
+  it('loads and renders listings on mount, with the price and the town', async () => {
     mockFetchListings.mockResolvedValue([
       listing({ owner: { id: 'owner-1', full_name: 'Chaudhry Seeds', avatar_url: null }, location: { country: 'Pakistan', province: 'Punjab', city: 'Sargodha' } }),
     ]);
@@ -85,7 +85,8 @@ describe('BrowseScreen', () => {
 
     expect(await screen.findByText('Wheat seeds')).toBeTruthy();
     expect(screen.getByLabelText('Rs 100, per kg')).toBeTruthy();
-    expect(screen.getByText('Chaudhry Seeds · Sargodha')).toBeTruthy();
+    // The card names the town; the seller is on the listing page (U2).
+    expect(screen.getByText('Sargodha')).toBeTruthy();
     expect(mockFetchListings).toHaveBeenCalledWith(expect.objectContaining({ page: 0 }));
   });
 
@@ -99,7 +100,7 @@ describe('BrowseScreen', () => {
 
   it('says "No listings match" with Clear filters when a filter is on, and Clear filters resets them', async () => {
     useMarketplaceStore.setState({
-      filters: { categoryId: null, search: '', minPrice: null, maxPrice: 500, city: 'Okara', cropName: null },
+      filters: { categoryId: null, search: '', minPrice: null, maxPrice: 500, city: 'Okara', cropName: null, sort: 'newest' },
     });
     await renderWithQuery(<BrowseScreen navigation={makeNavigation()} route={{} as never} />);
 
@@ -109,14 +110,14 @@ describe('BrowseScreen', () => {
     expect(useMarketplaceStore.getState().filters.maxPrice).toBeNull();
   });
 
-  it('offers a seller a "New listing" button that opens the form', async () => {
+  it('offers a seller with an empty market a "New listing" button that opens the form', async () => {
     useAuthStore.setState({ role: 'farmer' } as never);
     const navigation = makeNavigation();
     await renderWithQuery(<BrowseScreen navigation={navigation} route={{} as never} />);
     await screen.findByText('Nothing is listed yet');
 
-    // The empty state and the screen's own button both offer it; the first is enough to prove the route.
-    await fireEvent.press(screen.getAllByRole('button', { name: 'New listing' })[0]!);
+    // With listings on screen the app bar's "+" is the way in (headerActions); the screen itself offers it only here.
+    await fireEvent.press(screen.getByRole('button', { name: 'New listing' }));
     expect(navigation.navigate).toHaveBeenCalledWith(MARKETPLACE_ROUTES.CreateListing);
   });
 

@@ -75,8 +75,8 @@ describe('ApplicationDetailScreen (SRDS §12, D4)', () => {
     await renderFor('dealer');
     expect(await screen.findByText('Business licence')).toBeTruthy();
     expect(screen.getByText('Business registration certificate')).toBeTruthy();
-    expect(screen.getByText('PDF · 4 KB')).toBeTruthy();
-    expect(screen.getByText('Photo · 2 KB')).toBeTruthy();
+    expect(screen.getByText(/^PDF · 4 KB · /)).toBeTruthy();
+    expect(screen.getByText(/^Photo · 2 KB · /)).toBeTruthy();
     expect(screen.queryByText('licence.pdf')).toBeNull();
     expect(screen.queryByText('certificate.jpg')).toBeNull();
     expect(screen.getByText('Business details')).toBeTruthy();

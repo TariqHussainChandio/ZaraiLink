@@ -8,19 +8,15 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
+from pydantic import ValidationError
 
 from app.auth.dependencies import AuthenticatedUser, get_current_user
+from app.common.errors import AppHTTPException
 from app.common.orders import service
+from app.common.orders.schemas import CheckoutRequest
 from app.main import app
 
 client = TestClient(app)
-
-
-def _mock_no_expiry_sweep():
-    # `_expire_stale_pending_orders` runs at the top of every status-mutating/order-reading
-    # service function; tests that aren't specifically exercising expiry stub it out to an empty
-    # result so they don't need to care about it.
-    return patch("app.common.orders.service.repo.fetch_stale_pending_order_ids", return_value=[])
 
 
 BUYER = AuthenticatedUser(id="buyer-1", email="b@x.com", role="buyer", access_token="tok")
@@ -36,72 +32,113 @@ LISTINGS = [
 AVAILABILITY = [{"listing_id": listing["id"], "available": listing["quantity"]} for listing in LISTINGS]
 
 
-def _mock_checkout_reads():
-    # AsyncMock, not a plain lambda — _assert_available awaits both of these concurrently via
-    # asyncio.gather, which requires each to actually be awaitable.
-    return patch.multiple(
-        "app.common.orders.service.repo",
-        fetch_listings_for_checkout=AsyncMock(return_value=LISTINGS),
-        get_available_stock=AsyncMock(return_value=AVAILABILITY),
-        # The order is read again after its items exist, because the database prices them (subtotal 100 here).
-        fetch_order_by_id=AsyncMock(side_effect=lambda _token, order_id: {"id": order_id, "product_subtotal": 100.0}),
+def _request(*lines: tuple[str, int], **extra) -> CheckoutRequest:
+    cart = [{"listing_id": listing_id, "quantity": quantity} for listing_id, quantity in lines]
+    return CheckoutRequest(cart_items=cart, fulfilment="pickup", contact_phone="0300 1234567", **extra)
+
+
+PLACED = [{"id": "order-1"}]
+
+
+@contextmanager
+def _checkout_with(listings, stock, placed=None, earlier=None):
+    """Checkout with these listing rows; `stock` is what the IMS read returns, or the exception it raises. `placed` is
+    what place_orders returns (or raises), `earlier` the orders already placed with the same key."""
+    read = AsyncMock(side_effect=stock) if isinstance(stock, BaseException) else AsyncMock(return_value=stock)
+    write = (
+        AsyncMock(side_effect=placed) if isinstance(placed, BaseException) else AsyncMock(return_value=placed or PLACED)
     )
+    with (
+        patch("app.common.orders.service.repo.fetch_listings_for_checkout", AsyncMock(return_value=listings)),
+        patch("app.common.orders.service.repo.get_available_stock", read),
+        patch("app.common.orders.service.repo.fetch_orders_by_checkout_key", AsyncMock(return_value=earlier or [])),
+        patch("app.common.orders.service.repo.place_orders", write),
+    ):
+        yield read, write
 
 
-# --- checkout: server-authoritative pricing & grouping -----------------------------------
+# --- checkout: one database call, priced by the database (BR-09, D23) ------------------------
 
 
 @pytest.mark.asyncio
-async def test_checkout_prices_from_the_listing_not_the_client():
-    # Cart items carry ONLY listing_id/quantity — there is no price field the client could
-    # supply at all, closing the gap where the original frontend priced orders from a
-    # client-cached cart value.
-    cart_items = [{"listing_id": "l-1", "quantity": 2}]
+async def test_checkout_sends_no_price_or_charge_only_lines_details_and_what_the_buyer_saw():
+    with _checkout_with(LISTINGS, []) as (_, place):
+        request = _request(("l-1", 2), ("l-3", 1), expected_totals={SELLER_A: 100.0000001})
+        assert await service.checkout(BUYER, request, "key-1234") == PLACED
 
-    with (
-        _mock_checkout_reads(),
-        patch("app.common.orders.service.repo.insert_order", return_value={"id": "order-1"}) as mock_insert,
-        patch("app.common.orders.service.repo.insert_order_items") as mock_items,
-    ):
-        created = await service.checkout(BUYER, cart_items, {})
-
-    # the response carries the priced order, not the empty row the insert returned
-    assert created == [{"id": "order-1", "product_subtotal": 100.0}]
-    # subtotal = listing price (50.0) * quantity (2) = 100.0 — computed server-side.
-    mock_insert.assert_called_once_with(BUYER.access_token, BUYER.id, SELLER_A, 100.0, 0)
-    items_arg = mock_items.call_args[0][2]
-    assert items_arg[0]["unit_price"] == 50.0
+    token, items, details, key, expected = place.await_args.args
+    assert (token, key) == (BUYER.access_token, "key-1234")
+    assert items == [{"listing_id": "l-1", "quantity": 2}, {"listing_id": "l-3", "quantity": 1}]
+    assert details == {
+        "fulfilment": "pickup",
+        "delivery_address": None,
+        "delivery_city": None,
+        "contact_phone": "+923001234567",
+        "buyer_note": None,
+        "payment_methods": {},
+    }
+    assert expected == {SELLER_A: 100.0}
 
 
 @pytest.mark.asyncio
-async def test_checkout_splits_multi_seller_cart_into_separate_orders():
-    cart_items = [
-        {"listing_id": "l-1", "quantity": 1},  # seller A
-        {"listing_id": "l-3", "quantity": 1},  # seller B
-    ]
+async def test_a_repeated_checkout_returns_the_orders_already_placed_without_checking_stock_again():
+    with _checkout_with([], [], earlier=[{"id": "order-old"}]) as (_, place):
+        assert await service.checkout(BUYER, _request(("l-1", 1)), "key-1234") == [{"id": "order-old"}]
+    place.assert_not_awaited()
 
-    with (
-        _mock_checkout_reads(),
-        patch(
-            "app.common.orders.service.repo.insert_order", side_effect=[{"id": "order-a"}, {"id": "order-b"}]
-        ) as mock_insert,
-        patch("app.common.orders.service.repo.insert_order_items"),
-    ):
-        orders = await service.checkout(BUYER, cart_items, {})
 
-    assert len(orders) == 2
-    seller_ids = {call.args[2] for call in mock_insert.call_args_list}
-    assert seller_ids == {SELLER_A, SELLER_B}
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("sqlstate", "status", "code"),
+    [("ZL001", 422, "listing_unavailable"), ("ZL002", 409, "checkout_changed")],
+)
+async def test_the_database_refusals_reach_the_client_as_their_own_codes(sqlstate, status, code):
+    refusal = APIError({"message": "no", "code": sqlstate})
+    with _checkout_with(LISTINGS, [], placed=refusal), pytest.raises(HTTPException) as exc_info:
+        await service.checkout(BUYER, _request(("l-1", 1)))
+    assert (exc_info.value.status_code, exc_info.value.code) == (status, code)
+
+
+@pytest.mark.asyncio
+async def test_the_same_listing_on_two_lines_is_checked_against_the_stock_as_one():
+    with _checkout_with(LISTINGS, []) as (_, place), pytest.raises(HTTPException) as exc_info:
+        await service.checkout(BUYER, _request(("l-1", 60), ("l-1", 60)))
+    assert exc_info.value.code == "insufficient_stock"
+    place.assert_not_awaited()
+
+
+@pytest.mark.parametrize("total", ["NaN", "Infinity", -1])
+def test_an_expected_total_must_be_a_real_amount(total):
+    with pytest.raises(ValidationError):
+        _request(("l-1", 1), expected_totals={SELLER_A: total})
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"cart_items": []},
+        {"cart_items": [{"listing_id": "l-1", "quantity": 0}]},
+        {"fulfilment": "delivery"},
+        {"contact_phone": "12345"},
+    ],
+    ids=["empty-cart", "quantity-0", "delivery-without-address", "not-a-phone"],
+)
+def test_a_checkout_request_that_cannot_be_delivered_is_refused(body):
+    valid = {
+        "cart_items": [{"listing_id": "l-1", "quantity": 1}],
+        "fulfilment": "pickup",
+        "contact_phone": "0300 1234567",
+    }
+    CheckoutRequest(**valid)
+    with pytest.raises(ValidationError):
+        CheckoutRequest(**{**valid, **body})
 
 
 @pytest.mark.asyncio
 async def test_checkout_rejects_inactive_listing():
     inactive_listings = [{**LISTINGS[0], "status": "inactive"}]
-    with (
-        patch("app.common.orders.service.repo.fetch_listings_for_checkout", return_value=inactive_listings),
-        pytest.raises(HTTPException) as exc_info,
-    ):
-        await service.checkout(BUYER, [{"listing_id": "l-1", "quantity": 1}], {})
+    with _checkout_with(inactive_listings, []), pytest.raises(HTTPException) as exc_info:
+        await service.checkout(BUYER, _request(("l-1", 1)))
     assert exc_info.value.status_code == 422
 
 
@@ -118,43 +155,36 @@ LINKED = {
 }
 
 
-@contextmanager
-def _checkout_with(listings, stock):
-    """Checkout with these listing rows; `stock` is what the IMS read returns, or the exception it raises."""
-    read = AsyncMock(side_effect=stock) if isinstance(stock, BaseException) else AsyncMock(return_value=stock)
-    with (
-        patch("app.common.orders.service.repo.fetch_listings_for_checkout", AsyncMock(return_value=listings)),
-        patch("app.common.orders.service.repo.get_available_stock", read),
-        patch("app.common.orders.service.repo.insert_order", AsyncMock(return_value={"id": "order-1"})),
-        patch("app.common.orders.service.repo.insert_order_items", AsyncMock()),
-        patch(
-            "app.common.orders.service.repo.fetch_order_by_id",
-            AsyncMock(side_effect=lambda _token, order_id: {"id": order_id}),
-        ),
-    ):
-        yield read
-
-
 @pytest.mark.asyncio
-async def test_an_unlinked_listing_is_checked_against_its_own_quantity_and_never_asks_the_ims():
-    # A farmer's listing has no IMS product: even with the IMS down, its checkout neither waits on nor fails with it.
-    with _checkout_with(LISTINGS, APIError({"message": "lock timeout", "code": "55P03"})) as ims:
-        orders = await service.checkout(BUYER, [{"listing_id": "l-1", "quantity": 100}], {})
-        assert orders == [{"id": "order-1"}]
+async def test_an_unlinked_listing_is_checked_against_its_own_quantity_when_the_read_fails():
+    # A farmer's listing has no IMS product: even with the read down, its checkout goes on with the listing's quantity.
+    with _checkout_with(LISTINGS, APIError({"message": "lock timeout", "code": "55P03"})):
+        orders = await service.checkout(BUYER, _request(("l-1", 100)))
+        assert orders == PLACED
         with pytest.raises(HTTPException) as exc_info:
-            await service.checkout(BUYER, [{"listing_id": "l-1", "quantity": 101}], {})
-    ims.assert_not_awaited()
+            await service.checkout(BUYER, _request(("l-1", 101)))
     assert exc_info.value.status_code == 422
     assert exc_info.value.detail == "Not enough stock for Wheat seeds."
 
 
 @pytest.mark.asyncio
-async def test_a_linked_listing_is_checked_against_the_ims_and_the_refusal_names_no_figure():
+async def test_stock_held_by_accepted_orders_is_not_offered_again():
+    # D26: the listing says 100, of which accepted orders hold 99.
     with (
-        _checkout_with([LINKED], [{"listing_id": "l-9", "available": 3}]) as ims,
+        _checkout_with(LISTINGS, [{"listing_id": "l-1", "available": 1}]),
         pytest.raises(HTTPException) as exc_info,
     ):
-        await service.checkout(BUYER, [{"listing_id": "l-9", "quantity": 5}], {})
+        await service.checkout(BUYER, _request(("l-1", 2)))
+    assert exc_info.value.code == "insufficient_stock"
+
+
+@pytest.mark.asyncio
+async def test_a_linked_listing_is_checked_against_the_ims_and_the_refusal_names_no_figure():
+    with (
+        _checkout_with([LINKED], [{"listing_id": "l-9", "available": 3}]) as (ims, _),
+        pytest.raises(HTTPException) as exc_info,
+    ):
+        await service.checkout(BUYER, _request(("l-9", 5)))
     ims.assert_awaited_once_with(["l-9"])  # only the linked listings of the caller's own cart
     assert exc_info.value.status_code == 422
     assert exc_info.value.code == "insufficient_stock"
@@ -166,7 +196,7 @@ async def test_a_linked_listing_is_checked_against_the_ims_and_the_refusal_names
 @pytest.mark.asyncio
 async def test_a_linked_listing_within_its_ims_stock_checks_out():
     with _checkout_with([LINKED], [{"listing_id": "l-9", "available": 5}]):
-        assert await service.checkout(BUYER, [{"listing_id": "l-9", "quantity": 5}], {}) == [{"id": "order-1"}]
+        assert await service.checkout(BUYER, _request(("l-9", 5))) == [{"id": "order-1"}]
 
 
 @pytest.mark.asyncio
@@ -185,10 +215,8 @@ async def test_a_linked_listing_within_its_ims_stock_checks_out():
 async def test_an_ims_fault_never_breaks_checkout_the_database_decides_at_confirm(fault):
     # D7, SRDS §53.39: the pre-check is skipped, not failed; check_stock_on_confirm and the dispatch stay the D6 gate.
     with _checkout_with([LINKED, LISTINGS[0]], fault):
-        orders = await service.checkout(
-            BUYER, [{"listing_id": "l-9", "quantity": 5000}, {"listing_id": "l-1", "quantity": 1}], {}
-        )
-    assert len(orders) == 2
+        orders = await service.checkout(BUYER, _request(("l-9", 5000), ("l-1", 1)))
+    assert orders == PLACED
 
 
 @pytest.mark.asyncio
@@ -197,12 +225,12 @@ async def test_a_slow_ims_read_is_abandoned_after_the_deadline():
         await asyncio.sleep(30)
 
     with (
-        _checkout_with([LINKED], []) as ims,
+        _checkout_with([LINKED], []) as (ims, _),
         patch("app.common.orders.service.STOCK_READ_TIMEOUT_SECONDS", 0.05),
     ):
         ims.side_effect = never_answers
         started = time.monotonic()
-        orders = await service.checkout(BUYER, [{"listing_id": "l-9", "quantity": 1}], {})
+        orders = await service.checkout(BUYER, _request(("l-9", 1)))
     assert orders == [{"id": "order-1"}]
     assert time.monotonic() - started < 5
 
@@ -210,7 +238,7 @@ async def test_a_slow_ims_read_is_abandoned_after_the_deadline():
 @pytest.mark.asyncio
 async def test_a_programming_error_in_the_ims_read_is_not_swallowed():
     with _checkout_with([LINKED], RuntimeError("bug")), pytest.raises(RuntimeError):
-        await service.checkout(BUYER, [{"listing_id": "l-9", "quantity": 1}], {})
+        await service.checkout(BUYER, _request(("l-9", 1)))
 
 
 # --- status transitions: server-authoritative current state ------------------------------
@@ -222,12 +250,11 @@ async def test_update_status_ignores_any_client_notion_of_current_state():
     # for the client to assert at all; the service always re-reads the real status itself.
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "pending"}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         patch("app.common.orders.service.repo.update_order_status") as mock_update,
     ):
         await service.update_order_status(BUYER, "o-1", "cancelled")
-    mock_update.assert_called_once_with(BUYER.access_token, "o-1", "cancelled")
+    mock_update.assert_called_once_with(BUYER.access_token, "o-1", "cancelled", status_reason=None)
 
 
 SELLER_USER = AuthenticatedUser(id=SELLER_A, email="s@x.com", role="farmer", access_token="seller-tok")
@@ -237,7 +264,6 @@ SELLER_USER = AuthenticatedUser(id=SELLER_A, email="s@x.com", role="farmer", acc
 def _order_in_status_for(order: dict, update_error: Exception | None = None):
     """A given order whose status update is captured (or raises `update_error`)."""
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         patch("app.common.orders.service.repo.update_order_status", side_effect=update_error) as mock_update,
     ):
@@ -249,7 +275,6 @@ def _order_in_status(status: str):
     """An order in `status` whose writes are captured; yields the mock that records the status update."""
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": status}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         patch("app.common.orders.service.repo.update_order_status") as mock_update,
     ):
@@ -265,8 +290,7 @@ def _order_in_status(status: str):
         ("confirmed", "processing"),
         ("processing", "ready"),
         ("ready", "dispatched"),
-        ("dispatched", "completed"),
-        ("pending", "payment_failed"),
+        ("dispatched", "delivered"),
     ],
 )
 async def test_a_buyer_cannot_make_the_sellers_moves(status, to):
@@ -279,7 +303,7 @@ async def test_a_buyer_cannot_make_the_sellers_moves(status, to):
 @pytest.mark.asyncio
 async def test_the_seller_cannot_dispute_their_own_sale():
     with _order_in_status("completed") as mock_update, pytest.raises(HTTPException) as exc_info:
-        await service.update_order_status(SELLER_USER, "o-1", "disputed")
+        await service.update_order_status(SELLER_USER, "o-1", "disputed", "x")
     assert exc_info.value.status_code == 403
     mock_update.assert_not_called()
 
@@ -296,18 +320,97 @@ async def test_a_participant_cannot_resolve_a_dispute(actor):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("actor", "status"),
-    [(BUYER, "pending"), (SELLER_USER, "confirmed")],
+    [(BUYER, "confirmed"), (SELLER_USER, "confirmed"), (SELLER_USER, "processing"), (SELLER_USER, "ready")],
 )
-async def test_either_side_may_cancel(actor, status):
+async def test_either_side_may_cancel_and_says_why(actor, status):
     with _order_in_status(status) as mock_update:
-        await service.update_order_status(actor, "o-1", "cancelled")
-    mock_update.assert_called_once()
+        await service.update_order_status(actor, "o-1", "cancelled", "Plans changed")
+    mock_update.assert_called_once_with(actor.access_token, "o-1", "cancelled", status_reason="Plans changed")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["processing", "ready"])
+async def test_the_buyer_cannot_cancel_an_order_that_is_being_prepared(status):
+    with _order_in_status(status) as mock_update, pytest.raises(HTTPException) as exc_info:
+        await service.update_order_status(BUYER, "o-1", "cancelled", "Too slow")
+    assert exc_info.value.status_code == 403
+    mock_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("actor", "status", "to"),
+    [
+        (SELLER_USER, "pending", "rejected"),
+        (SELLER_USER, "confirmed", "cancelled"),
+        (BUYER, "confirmed", "cancelled"),
+        (BUYER, "dispatched", "disputed"),
+    ],
+)
+async def test_the_other_side_is_owed_a_reason(actor, status, to):
+    with _order_in_status(status) as mock_update, pytest.raises(HTTPException) as exc_info:
+        await service.update_order_status(actor, "o-1", to)
+    assert exc_info.value.code == "validation_failed"
+    mock_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cash", [True, False])
+async def test_the_seller_delivers_saying_whether_the_cash_came(cash):
+    with (
+        _order_in_status("dispatched") as mock_update,
+        patch("app.common.orders.service.repo.mark_delivered") as delivered,
+    ):
+        await service.update_order_status(SELLER_USER, "o-1", "delivered", cash_collected=cash)
+    delivered.assert_called_once_with(SELLER_USER.access_token, "o-1", cash)
+    mock_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("actor", "status", "to", "cash"),
+    [(SELLER_USER, "dispatched", "delivered", None), (SELLER_USER, "ready", "dispatched", True)],
+)
+async def test_the_cash_answer_goes_with_a_delivery_and_nothing_else(actor, status, to, cash):
+    with _order_in_status(status) as mock_update, pytest.raises(HTTPException) as exc_info:
+        await service.update_order_status(actor, "o-1", to, cash_collected=cash)
+    assert exc_info.value.code == "validation_failed"
+    mock_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["dispatched", "delivered"])
+async def test_the_buyer_completes_an_order_by_confirming_receipt(status):
+    with (
+        _order_in_status(status) as mock_update,
+        patch("app.common.orders.service.repo.confirm_receipt") as confirm,
+    ):
+        await service.update_order_status(BUYER, "o-1", "completed")
+    confirm.assert_called_once_with(BUYER.access_token, "o-1")
+    mock_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_the_seller_cannot_complete_an_order():
+    with _order_in_status("delivered"), pytest.raises(HTTPException) as exc_info:
+        await service.update_order_status(SELLER_USER, "o-1", "completed")
+    assert exc_info.value.status_code == 403
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("sqlstate", "status"), [("23514", 422), ("42501", 403)])
+async def test_a_rule_only_the_database_can_judge_is_a_clear_answer(sqlstate, status):
+    order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "completed"}
+    error = APIError({"message": "The time to report a problem has passed", "code": sqlstate})
+    with _order_in_status_for(order, update_error=error), pytest.raises(HTTPException) as exc_info:
+        await service.update_order_status(BUYER, "o-1", "disputed", "Wrong seed")
+    assert exc_info.value.status_code == status
 
 
 @pytest.mark.asyncio
 async def test_the_buyer_may_dispute_a_completed_order():
     with _order_in_status("completed") as mock_update:
-        await service.update_order_status(BUYER, "o-1", "disputed")
+        await service.update_order_status(BUYER, "o-1", "disputed", "Wrong seed")
     mock_update.assert_called_once()
 
 
@@ -316,7 +419,6 @@ async def test_update_status_rejects_non_participant():
     stranger = AuthenticatedUser(id="stranger-1", email="s@x.com", role="buyer", access_token="tok2")
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "pending"}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         pytest.raises(HTTPException) as exc_info,
     ):
@@ -332,7 +434,6 @@ async def test_update_status_rejects_non_participant_admin_on_pending_order():
     # silently write another dealer's stock if this were allowed.
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "pending"}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         pytest.raises(HTTPException) as exc_info,
     ):
@@ -348,7 +449,6 @@ async def test_update_status_allows_non_participant_admin_to_resolve_dispute():
     # pending -> confirmed).
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "disputed"}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         patch("app.common.orders.service.repo.update_order_status") as mock_update,
         patch("app.common.orders.service.log_admin_action", new_callable=AsyncMock, create=True) as mock_audit,
@@ -381,7 +481,11 @@ async def test_settling_a_dispute_without_a_reason_is_422_and_writes_nothing():
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("actor", "status", "to"),
-    [(BUYER, "pending", "cancelled"), (BUYER, "completed", "disputed"), (SELLER_USER, "pending", "confirmed")],
+    [
+        (SELLER_USER, "ready", "dispatched"),
+        (SELLER_USER, "confirmed", "processing"),
+        (SELLER_USER, "pending", "confirmed"),
+    ],
 )
 async def test_a_reason_from_anyone_but_the_settling_admin_is_refused_and_changes_nothing(actor, status, to):
     # Refused rather than dropped: the participant learns no reason was recorded, and nothing moves.
@@ -393,7 +497,7 @@ async def test_a_reason_from_anyone_but_the_settling_admin_is_refused_and_change
         await service.update_order_status(actor, "o-1", to, "I say so")
     assert exc_info.value.status_code == 422
     assert exc_info.value.code == "validation_failed"
-    assert "Only an admin settling a dispute" in exc_info.value.detail
+    assert "takes no reason" in exc_info.value.detail
     mock_update.assert_not_called()
     mock_audit.assert_not_awaited()
 
@@ -402,7 +506,7 @@ async def test_a_reason_from_anyone_but_the_settling_admin_is_refused_and_change
 async def test_a_participants_move_without_a_reason_sends_no_reason_column():
     with _order_in_status("pending") as mock_update:
         await service.update_order_status(BUYER, "o-1", "cancelled")
-    mock_update.assert_called_once_with(BUYER.access_token, "o-1", "cancelled")
+    mock_update.assert_called_once_with(BUYER.access_token, "o-1", "cancelled", status_reason=None)
 
 
 @pytest.mark.parametrize("reason", ["", "   ", "x" * 501])
@@ -420,7 +524,7 @@ def test_the_status_route_passes_the_trimmed_reason_through():
     ):
         response = client.patch("/api/v1/orders/o-1/status", json={"to": "completed", "reason": "  Delivered late  "})
     assert response.status_code == 204, response.text
-    update.assert_awaited_once_with(ADMIN, "o-1", "completed", "Delivered late")
+    update.assert_awaited_once_with(ADMIN, "o-1", "completed", "Delivered late", None, None)
 
 
 @pytest.mark.asyncio
@@ -429,7 +533,6 @@ async def test_update_status_rejects_non_participant_admin_on_wrong_transition_e
     # still can't move a disputed order anywhere except refunded/completed.
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "disputed"}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         pytest.raises(HTTPException) as exc_info,
     ):
@@ -590,7 +693,6 @@ def test_the_admin_order_actions_say_nothing_about_refunds_or_held_funds():
 async def test_update_status_rejects_illegal_transition():
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "completed"}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         pytest.raises(HTTPException) as exc_info,
     ):
@@ -604,7 +706,6 @@ async def test_update_status_rejects_expired_as_a_manual_target():
     # participant on their own pending order.
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": "pending"}
     with (
-        _mock_no_expiry_sweep(),
         patch("app.common.orders.service.repo.fetch_order_by_id", return_value=order),
         pytest.raises(HTTPException) as exc_info,
     ):
@@ -613,7 +714,7 @@ async def test_update_status_rejects_expired_as_a_manual_target():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("status", "to"), [("ready", "completed"), ("dispatched", "cancelled")])
+@pytest.mark.parametrize(("status", "to"), [("ready", "delivered"), ("dispatched", "cancelled")])
 async def test_dispatch_cannot_be_skipped_or_undone(status, to):
     # D5 (A4): a ready order is dispatched before it is completed, and nothing dispatched can be cancelled.
     order = {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": status}
@@ -632,7 +733,7 @@ async def test_dispatching_is_one_update_and_the_stock_and_events_happen_in_the_
     with _order_in_status_for(order) as mock_update:
         await service.update_order_status(SELLER_USER, "o-1", "dispatched")
 
-    mock_update.assert_called_once_with(SELLER_USER.access_token, "o-1", "dispatched")
+    mock_update.assert_called_once_with(SELLER_USER.access_token, "o-1", "dispatched", status_reason=None)
 
 
 @pytest.mark.asyncio
@@ -644,7 +745,7 @@ async def test_confirming_an_order_is_one_update_and_the_stock_check_happens_in_
     with _order_in_status_for(order) as mock_update:
         await service.update_order_status(SELLER_USER, "o-1", "confirmed")
 
-    mock_update.assert_called_once_with(SELLER_USER.access_token, "o-1", "confirmed")
+    mock_update.assert_called_once_with(SELLER_USER.access_token, "o-1", "confirmed", status_reason=None)
 
 
 @pytest.mark.asyncio
@@ -662,38 +763,6 @@ async def test_confirming_an_order_rejects_when_stock_insufficient():
     assert "99" in exc_info.value.detail
 
 
-# --- lazy stale-order expiry ------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_fetching_orders_expires_stale_pending_orders_first():
-    with (
-        patch("app.common.orders.service.repo.fetch_stale_pending_order_ids", return_value=["o-1", "o-2"]),
-        patch("app.common.orders.service.repo.update_order_status") as mock_update,
-        patch("app.common.orders.service.repo.fetch_orders_for_user", return_value=[]),
-    ):
-        await service.fetch_orders_for_user(BUYER, "buyer")
-
-    assert mock_update.call_args_list == [
-        ((BUYER.access_token, "o-1", "expired"),),
-        ((BUYER.access_token, "o-2", "expired"),),
-    ]
-    # `changed_by=None` — this is a system transition, not something to attribute to whichever
-    # user happened to be the one loading their order list when the sweep ran.
-
-
-@pytest.mark.asyncio
-async def test_fetching_orders_with_no_stale_orders_does_not_touch_status():
-    with (
-        patch("app.common.orders.service.repo.fetch_stale_pending_order_ids", return_value=[]),
-        patch("app.common.orders.service.repo.update_order_status") as mock_update,
-        patch("app.common.orders.service.repo.fetch_orders_for_user", return_value=[]),
-    ):
-        await service.fetch_orders_for_user(BUYER, "buyer")
-
-    mock_update.assert_not_called()
-
-
 # --- router-level ---------------------------------------------------------------------
 
 
@@ -706,8 +775,8 @@ def test_update_status_request_schema_has_no_from_field():
     from app.common.orders.schemas import UpdateOrderStatusRequest
 
     assert "from" not in UpdateOrderStatusRequest.model_fields
-    # `reason` is the admin's dispute reason, never a client claim about the current status.
-    assert set(UpdateOrderStatusRequest.model_fields) == {"to", "reason"}
+    # `reason` and `cash_collected` say what happened, never a client claim about the current status.
+    assert set(UpdateOrderStatusRequest.model_fields) == {"to", "reason", "cash_collected", "location_id"}
 
 
 @pytest.mark.parametrize("role", ["expert", "admin"])
@@ -726,3 +795,149 @@ def test_experts_and_the_admin_cannot_check_out(role):
     assert response.status_code == 403
     assert response.json()["code"] == "insufficient_role"
     mock_checkout.assert_not_called()
+
+
+# --- failed delivery, returns and refunds (plan O4) -------------------------------------------
+
+
+def _order(status: str) -> dict:
+    return {"id": "o-1", "buyer_id": BUYER.id, "seller_id": SELLER_A, "status": status}
+
+
+SELLER = AuthenticatedUser(id=SELLER_A, email="s@x.com", role="farmer", access_token="tok-s")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("user", "reason", "code"), [(BUYER, "nobody home", 403), (SELLER, None, 422)])
+async def test_a_failed_delivery_is_the_sellers_to_report_and_needs_a_reason(user, reason, code):
+    with (
+        patch("app.common.orders.service.repo.fetch_order_by_id", AsyncMock(return_value=_order("dispatched"))),
+        patch("app.common.orders.service.repo.update_order_status", AsyncMock()) as write,
+        pytest.raises(HTTPException) as refused,
+    ):
+        await service.update_order_status(user, "o-1", "delivery_failed", reason)
+    assert refused.value.status_code == code
+    write.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_returned_is_not_a_status_anyone_asks_for():
+    with (
+        patch("app.common.orders.service.repo.fetch_order_by_id", AsyncMock(return_value=_order("delivery_failed"))),
+        pytest.raises(HTTPException) as refused,
+    ):
+        await service.update_order_status(SELLER, "o-1", "returned")
+    assert refused.value.status_code == 422
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("db_code", "status"), [("23514", 422), ("23505", 422), ("42501", 403)])
+async def test_a_database_refusal_of_a_return_step_is_a_clear_error(db_code, status):
+    refusal = APIError({"code": db_code, "message": "no"})
+    with (
+        patch("app.common.orders.service.repo.fetch_order_by_id", AsyncMock(return_value=_order("delivered"))),
+        patch("app.common.orders.service.repo.call_order_function", AsyncMock(side_effect=refusal)),
+        pytest.raises(HTTPException) as refused,
+    ):
+        await service.request_return(BUYER, "o-1", "broken")
+    assert refused.value.status_code == status
+
+
+@pytest.mark.asyncio
+async def test_a_return_on_an_order_the_caller_cannot_see_is_a_404_and_calls_nothing():
+    with (
+        patch("app.common.orders.service.repo.fetch_order_by_id", AsyncMock(return_value=None)),
+        patch("app.common.orders.service.repo.call_order_function", AsyncMock()) as call,
+        pytest.raises(HTTPException) as refused,
+    ):
+        await service.confirm_refund(BUYER, "o-1")
+    assert refused.value.status_code == 404
+    call.assert_not_awaited()
+
+
+def test_refusing_a_return_without_a_reason_is_422():
+    app.dependency_overrides[get_current_user] = lambda: SELLER
+    try:
+        response = client.patch("/api/v1/orders/o-1/return", json={"approve": False})
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+    assert response.status_code == 422
+
+
+# --- the server cart (plan O5) ------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("db_code", "code"),
+    [("42501", "listing_unavailable"), ("23503", "listing_unavailable"), ("23514", "validation_failed")],
+)
+async def test_a_cart_line_the_database_refuses_is_a_clear_error(db_code, code):
+    refusal = APIError({"code": db_code, "message": "no"})
+    with (
+        patch("app.common.orders.service.repo.set_cart_line", AsyncMock(side_effect=refusal)),
+        pytest.raises(HTTPException) as refused,
+    ):
+        await service.set_cart_line(BUYER, "l-1", 1, False)
+    assert (refused.value.status_code, refused.value.code) == (422, code)
+
+
+@pytest.mark.asyncio
+async def test_merging_an_empty_guest_cart_only_reads():
+    with (
+        patch("app.common.orders.service.repo.merge_cart", AsyncMock()) as merge,
+        patch("app.common.orders.service.repo.fetch_cart", AsyncMock(return_value=[])),
+    ):
+        assert await service.merge_cart(BUYER, []) == []
+    merge.assert_not_awaited()
+
+
+@pytest.mark.parametrize("role", ["expert", "admin"])
+def test_experts_and_the_admin_have_no_cart(role):
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+        id="u", email="u@x.com", role=role, access_token="tok"
+    )
+    try:
+        response = client.get("/api/v1/cart")
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_a_dispatch_records_the_chosen_place_first():
+    with _order_in_status("ready") as update, patch("app.common.orders.service.repo.set_dispatch_location") as choose:
+        await service.update_order_status(SELLER_USER, "o-1", "dispatched", location_id="place-1")
+    choose.assert_awaited_once_with("seller-tok", "o-1", "place-1")
+    update.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_dispatch_goes_out_when_the_inventory_cannot_be_reached():
+    down = APIError({"code": "57014", "message": "canceling statement due to statement timeout"})
+    with (
+        _order_in_status("ready") as update,
+        patch("app.common.orders.service.repo.set_dispatch_location", side_effect=down),
+    ):
+        await service.update_order_status(SELLER_USER, "o-1", "dispatched", location_id="place-1")
+    update.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_place_that_is_not_the_sellers_stops_the_dispatch():
+    refused = APIError({"code": "42501", "message": "The product or location is not yours"})
+    with (
+        _order_in_status("ready") as update,
+        patch("app.common.orders.service.repo.set_dispatch_location", side_effect=refused),
+        pytest.raises(HTTPException) as caught,
+    ):
+        await service.update_order_status(SELLER_USER, "o-1", "dispatched", location_id="place-1")
+    assert caught.value.status_code == 403
+    update.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_only_a_dispatch_takes_a_place():
+    with _order_in_status("pending"), pytest.raises(AppHTTPException) as caught:
+        await service.update_order_status(SELLER_USER, "o-1", "confirmed", location_id="place-1")
+    assert caught.value.code == "validation_failed"

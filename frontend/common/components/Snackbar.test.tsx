@@ -55,6 +55,25 @@ describe('Snackbar', () => {
 });
 
 describe('SnackbarProvider and useSnackbar', () => {
+  it('marks a failure as an alert, and ordinary news as not one', async () => {
+    function Both() {
+      const snackbar = useSnackbar();
+      return (
+        <>
+          <ShowButton onPress={() => snackbar.show('Not saved', undefined, 'error')} />
+          <ShowButton onPress={() => snackbar.show('Saved')} />
+        </>
+      );
+    }
+    await renderApp(<Both />);
+    const [fail, save] = screen.getAllByRole('button', { name: 'Show' });
+    if (!fail || !save) throw new Error('missing triggers');
+    await fireEvent.press(fail);
+    expect(screen.getByText('Not saved').parent?.props.accessibilityRole).toBe('alert');
+    await fireEvent.press(save);
+    expect(screen.getByText('Saved').parent?.props.accessibilityRole).toBe('summary');
+  });
+
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
@@ -111,14 +130,14 @@ describe('SnackbarProvider and useSnackbar', () => {
   it('sits above the gesture area where there is no tab bar', async () => {
     await renderApp(<Trigger />);
     await fireEvent.press(screen.getByRole('button', { name: 'Show' }));
-    const slot = screen.getByText('Listing published').parent?.parent;
+    const slot = screen.getByText('Listing published').parent?.parent?.parent;
     expect(StyleSheet.flatten(slot?.props.style).paddingBottom).toBe(PHONE.insets.bottom);
   });
 
   it('sits above the tab bar when the calling screen is inside one', async () => {
     await renderApp(<Trigger />, 94);
     await fireEvent.press(screen.getByRole('button', { name: 'Show' }));
-    const slot = screen.getByText('Listing published').parent?.parent;
+    const slot = screen.getByText('Listing published').parent?.parent?.parent;
     expect(StyleSheet.flatten(slot?.props.style).paddingBottom).toBe(94);
   });
 

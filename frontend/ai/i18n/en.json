@@ -49,7 +49,8 @@
     "fillFrame": "One leaf fills the frame",
     "fillFrameMeta": "Get close to the spots",
     "holdStill": "Hold still",
-    "holdStillMeta": "Wait until it is sharp"
+    "holdStillMeta": "Wait until it is sharp",
+    "frameGuide": "Fit one leaf inside the frame"
   },
   "processing": {
     "signInTitle": "Please sign in again",

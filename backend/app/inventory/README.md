@@ -12,7 +12,7 @@ The dealer Inventory Management System API (Plan B, `docs/plan-inventory.md`). O
 - `service.py` is the entry point for other modules: the dealer module's legacy inventory, store and supplier routes
   and the dealer analytics read the IMS through it, in their old response shapes.
 
-Stock and the ledger change only through the database functions (`record_movement`, `transfer_stock`,
+Stock and the ledger change only through the database functions (`record_movement`, `send_transfer`, `receive_transfer`, `post_count`,
 `receive_purchase`, `retry_dispatch_events`; dispatch through `apply_dispatch_event`); the repository never writes
 `inventory_stock` or `inventory_movements`. Every call uses the dealer's own token, so row-level security keeps each
 dealer to their own rows and the admin out.

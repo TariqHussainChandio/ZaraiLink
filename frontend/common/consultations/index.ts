@@ -3,3 +3,4 @@
 export { ConsultationCard } from './components/ConsultationCard';
 export { useConsultations, useDecideConsultation } from './hooks/consultations';
 export { sortRequests } from './utils/requests';
+export { useConsultationAttachmentUrls } from './hooks/consultations';

@@ -19,7 +19,8 @@ import { stackOptionsWithActions } from '../stackHeader';
 
 export type MarketplaceStackParamList = {
   [MARKETPLACE_ROUTES.Browse]: undefined;
-  [MARKETPLACE_ROUTES.ListingDetail]: { listingId: string };
+  /** `manage` is set by My listings only: the one way in that offers the owner Edit listing. */
+  [MARKETPLACE_ROUTES.ListingDetail]: { listingId: string; manage?: boolean };
   [MARKETPLACE_ROUTES.CreateListing]: undefined;
   [MARKETPLACE_ROUTES.EditListing]: { listingId: string };
   [MARKETPLACE_ROUTES.Cart]: undefined;
@@ -85,7 +86,7 @@ export function MarketplaceNavigator() {
       <Stack.Screen
         name={MARKETPLACE_ROUTES.ListingDetail}
         component={ListingDetailScreen}
-        options={{ title: t('nav.listing') }}
+        options={{ animation: 'fade_from_bottom', title: t('nav.listing') }}
       />
       <Stack.Screen
         name={MARKETPLACE_ROUTES.CreateListing}

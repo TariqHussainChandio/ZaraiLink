@@ -246,7 +246,7 @@ select throws_ok(
 -- ---------------------------------------------------------------------------------------------------------------------
 select tests.order_of('O2', 'SA', '{"LIST1": 2}', 'pending');
 select is(tests.probe(tests.fx('SA'), format('update public.orders set status = %L where id = %s', 'confirmed', tests.l('O2'))), 'n:1', 'cancel: A confirms an order for 2...');
-select is(tests.probe(tests.fx('SBU'), format('update public.orders set status = %L where id = %s', 'cancelled', tests.l('O2'))), 'n:1', 'cancel: ...and the buyer cancels it');
+select is(tests.probe(tests.fx('SBU'), format('update public.orders set status = %L, status_reason = %L where id = %s', 'cancelled', 'Changed my mind', tests.l('O2'))), 'n:1', 'cancel: ...and the buyer cancels it');
 select is(tests.stock('PA1', 'LA'), 7.00::numeric, 'cancel: the stock is unchanged');
 select is(tests.order_moves('O2'), 0::bigint, 'cancel: no movement');
 select is((select count(*) from public.order_events where order_id = tests.fx('O2')), 0::bigint, 'cancel: no event, so nothing to sync');
@@ -415,7 +415,7 @@ select is(tests.low_alerts('SB', 'PB'), 0::bigint, 'alert: B turned low-stock al
 select is(tests.probe(tests.fx('SA'), format('select 1 from public.inventory_sync_log where dealer_id = %s', tests.l('SB'))), 'rows:0', 'A does not read B''s log row');
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Availability reads the IMS at the default location; a word for buyers, the figure for the orders service
+-- Availability reads the IMS across all places; a word for buyers, the figure for the orders service
 -- ---------------------------------------------------------------------------------------------------------------------
 create function tests.word(_listing text, _uid uuid default null) returns text language plpgsql as $$
 declare w text; id uuid := tests.fx(_listing);  -- read before the role switch: anon has no use of the tests schema
@@ -437,11 +437,13 @@ begin
   perform set_config('request.jwt.claims', '', true);
   return w;
 end $$;
-select is(tests.word('LIST1', tests.fx('SBU')), 'low_stock', 'availability: 3 at the default location, at or under the threshold of 4, is low');
+-- Orders the sections above left accepted hold stock (D26, proven in 20261228090000); these are the figures with none held.
+update public.orders set status = 'cancelled' where status in ('confirmed', 'processing', 'ready');
+select is(tests.word('LIST1', tests.fx('SBU')), 'in_stock', 'availability: 3 in the shop and 3 in the godown are 6, above the threshold of 4 (D30 W4)');
 select is(tests.word('LISTB', tests.fx('SBU')), 'low_stock', 'availability: B''s 1 of a threshold of 2 is low');
 select is(tests.word('LIST3A', tests.fx('SBU')), 'out_of_stock', 'availability: a product at 0 is out, for each listing linked to it');
 select is(tests.word('LIST3B', tests.fx('SBU')), 'out_of_stock', 'availability: the second listing of that product too');
-select is(tests.word('LIST4', tests.fx('SBU')), 'out_of_stock', 'availability: stock only in the godown is out (only the default location sells, D8)');
+select is(tests.word('LIST4', tests.fx('SBU')), 'in_stock', 'availability: stock only in the godown still sells, the place is chosen at dispatch (D30 W4)');
 select is(tests.word('LISTN', tests.fx('SBU')), 'out_of_stock', 'availability: N at 0 is out');
 select is(tests.word('LISTU', tests.fx('SBU')), 'in_stock', 'availability: a listing with no link answers from its own quantity, no error');
 select is(tests.word('LISTU'), 'in_stock', 'availability: anon asks too, and gets a word');
@@ -453,8 +455,8 @@ select is(tests.word('LIST2'), 'no answer', 'availability: a hidden listing gets
 select is(tests.word('LIST2', tests.fx('SA')), 'in_stock', '...except to its owner');
 select set_eq(
   format('select listing_id, available from public.available_stock(array[%s, %s, %s, %s])', tests.l('LIST1'), tests.l('LISTU'), tests.l('LIST4'), tests.l('LIST2')),
-  format('values (%s, 0::numeric), (%s, 2::numeric), (%s, 3::numeric), (%s, 3::numeric)', tests.l('LIST4'), tests.l('LIST2'), tests.l('LIST1'), tests.l('LISTU')),
-  'available_stock: the default-location figure for linked listings (godown-only is 0), the listing quantity otherwise');
+  format('values (%s, 5::numeric), (%s, 2::numeric), (%s, 6::numeric), (%s, 3::numeric)', tests.l('LIST4'), tests.l('LIST2'), tests.l('LIST1'), tests.l('LISTU')),
+  'available_stock: all places together for linked listings, the listing quantity otherwise');
 select ok(not has_function_privilege('anon', 'public.available_stock(uuid[])', 'execute'), 'available_stock: the figures stay closed to anon');
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -622,8 +624,10 @@ select is(tests.dispatch('SM', 'OM2'), 'err:P0001', 'F1: D6 refuses 3 more while
 select is(tests.dispatch('SM', 'OM3'), 'err:P0001', 'F1: and the other order of 3 too (no longer 11 owed against 3)');
 select is((select count(*) from public.order_events where order_id in (tests.fx('OM2'), tests.fx('OM3'))), 0::bigint, 'F1: the refused orders wrote no event');
 select is(tests.probe(tests.fx('SM'), format('select public.record_movement(%s, %s, %L, %L, 5)', tests.l('PM'), tests.l('LMS'), 'in', 'RESTOCK')), 'rows:1', 'F1: M restocks 5 (8 in stock, 5 owed)');
+update public.orders set status = 'pending' where id in (tests.fx('OM2'), tests.fx('OM3')); -- else they hold the stock
 select is(tests.word('LM'), 'in_stock', 'F1: availability: 3 sellable is in stock');
 select is((select available from public.available_stock(array[tests.fx('LM')])), 3::numeric, 'F1: the exact figure is 8 - 5 = 3');
+update public.orders set status = 'ready' where id in (tests.fx('OM2'), tests.fx('OM3'));
 select is(tests.dispatch('SM', 'OM2'), 'n:1', 'F1: an order of 3 now dispatches');
 select is(tests.log_of('OM1'), 'applied', 'F1: the owed line was applied first...');
 select is(tests.log_of('OM2'), 'applied', 'F1: ...then the new one');

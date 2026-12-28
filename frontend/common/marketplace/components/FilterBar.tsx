@@ -1,10 +1,11 @@
-// Marketplace filter bar: search box and a panel for price, city and category.
-import { SlidersHorizontal, X } from 'lucide-react-native';
+// Marketplace filter bar: search box with recent searches, and a sheet to sort and filter.
+import { History, SlidersHorizontal, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Button, Dropdown, IconButton, SelectField, TextField, type AnchorRect, type SelectOption } from '../../components';
-import { useInsets } from '../../../hooks/useInsets';
-import { useCategories, useListingFilterOptions } from '../hooks/marketplace';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button, ChipRow, IconButton, SelectField, Sheet, TextField, type SelectOption } from '../../components';
+import { useCategories, useListingCount, useListingFilterOptions } from '../hooks/marketplace';
+import { useRecentSearches, useSearchHistoryStore } from '../../../state/searchHistoryStore';
+import type { ListingSort } from '../types/marketplace';
 import { useTheme, type Theme } from '../../../theme';
 import { useMarketplaceText } from '../i18n/translations';
 import { formatRs } from '../../../utils/money';
@@ -16,6 +17,7 @@ const SEARCH_DEBOUNCE_MS = 400;
 /** The dropdowns' "no choice" options; SelectField needs a string id for them. */
 const ALL_CATEGORIES = 'all';
 const ALL_CITIES = '__all_cities__';
+const SORTS: ListingSort[] = ['newest', 'price_asc', 'price_desc', 'rating'];
 
 // The filters in the "more filters" panel.
 interface MoreFilters {
@@ -23,6 +25,7 @@ interface MoreFilters {
   maxPrice: number | null;
   city: string | null;
   categoryId: string | null;
+  sort: ListingSort;
 }
 
 // Props for FilterBar.
@@ -33,14 +36,14 @@ export interface FilterBarProps {
   maxPrice: number | null;
   city: string | null;
   categoryId: string | null;
+  sort: ListingSort;
   onApplyMoreFilters: (filters: MoreFilters) => void;
 }
 
-/** The market's search box, the filters, and a removable chip for each filter in force. The market shows every listing
- * until it is searched or filtered (D20: no category chips). The filters open as a panel directly under the filter icon
- * (D20, instead of a sheet from the bottom of the screen) and ask for exactly what the API can filter by: price range,
- * city and category (D20: the crop chips gave way to a category dropdown). Every choice comes from the platform as it is
- * now: the categories, the cities that have listings for sale, and the lowest and highest price on the market. */
+/** The market's search box, sort and filters, and a removable chip for each filter in force. An empty box that has
+ * the focus offers this account's recent searches. The sheet asks for exactly what the API can do: order, price range,
+ * city and category, and its button says how many listings the choice would show. Every choice comes from the platform
+ * as it is now: the categories, the cities that have listings for sale, and the lowest and highest price. */
 export function FilterBar({
   search,
   onSearchChange,
@@ -48,22 +51,23 @@ export function FilterBar({
   maxPrice,
   city,
   categoryId,
+  sort,
   onApplyMoreFilters,
 }: FilterBarProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const t = useMarketplaceText();
   const [sheetOpen, setSheetOpen] = useState(false);
-  // Where the panel opens: under the search row, its right edge under the filter icon.
-  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
-  const [footerHeight, setFooterHeight] = useState(0);
   const [text, setText] = useState(search);
   const [draftMin, setDraftMin] = useState('');
   const [draftMax, setDraftMax] = useState('');
   const [draftCity, setDraftCity] = useState('');
   const [draftCategory, setDraftCategory] = useState<string | null>(null);
-  const window = useWindowDimensions();
-  const insets = useInsets();
+  const [draftSort, setDraftSort] = useState<ListingSort>(sort);
+  const [searching, setSearching] = useState(false);
+  const recent = useRecentSearches();
+  const remember = useSearchHistoryStore(state => state.remember);
+  const clearRecent = useSearchHistoryStore(state => state.clear);
   // The categories the platform lists now, from the database, never a list kept in the app: one an admin adds appears
   // here the next time the filters open (they are asked for again then, see openSheet).
   const { data: categories = [], refetch: refetchCategories } = useCategories();
@@ -104,9 +108,10 @@ export function FilterBar({
     return () => clearTimeout(timer);
   }, [text, onSearchChange]);
 
-  // Sends the typed search if it changed.
+  // Sends the typed search if it changed, and remembers it.
   const submitSearch = () => {
     const trimmed = text.trim();
+    remember(trimmed);
     if (trimmed !== sent.current) {
       sent.current = trimmed;
       onSearchChange(trimmed);
@@ -115,23 +120,13 @@ export function FilterBar({
 
   const activeCount = [minPrice, maxPrice, city, categoryId].filter(v => v !== null).length;
 
-  // Opens the filter panel under the filter icon.
-  const openSheet = (event?: GestureResponderEvent) => {
-    // The panel spans the screen between the same margins as the page, just below the filter icon. Its top comes from
-    // the press itself, not measureInWindow, which never answered on some Android phones (see AdminMenu); a press with
-    // no position (TalkBack) opens the panel centred.
-    const point = event?.nativeEvent;
-    const left = Math.max(insets.left, theme.components.screen.margin);
-    const right = Math.max(insets.right, theme.components.screen.margin);
-    setAnchor(
-      point && Number.isFinite(point.pageY) && Number.isFinite(point.locationY)
-        ? { x: left, y: point.pageY - point.locationY, width: window.width - left - right, height: theme.size.touchMin }
-        : null,
-    );
+  // Opens the sheet with what is in force now.
+  const openSheet = () => {
     setDraftMin(minPrice === null ? '' : String(minPrice));
     setDraftMax(maxPrice === null ? '' : String(maxPrice));
     setDraftCity(city ?? '');
     setDraftCategory(categoryId);
+    setDraftSort(sort);
     refetchCategories();
     refetchOptions();
     setSheetOpen(true);
@@ -144,15 +139,22 @@ export function FilterBar({
   // Applies the panel's filters and closes it.
   const apply = () => {
     if (rangeError) return;
-    onApplyMoreFilters({ minPrice: min, maxPrice: max, city: draftCity || null, categoryId: draftCategory });
+    onApplyMoreFilters({ minPrice: min, maxPrice: max, city: draftCity || null, categoryId: draftCategory, sort: draftSort });
     setSheetOpen(false);
   };
 
   // Clears the panel's filters and closes it.
   const clear = () => {
-    onApplyMoreFilters({ minPrice: null, maxPrice: null, city: null, categoryId: null });
+    onApplyMoreFilters({ minPrice: null, maxPrice: null, city: null, categoryId: null, sort: 'newest' });
     setSheetOpen(false);
   };
+
+  // What the button would show, asked for as the choices change.
+  const count = useListingCount(
+    { search: text.trim() || undefined, minPrice: min ?? undefined, maxPrice: max ?? undefined, city: draftCity || undefined, categoryId: draftCategory ?? undefined },
+    sheetOpen && !rangeError,
+  );
+  const show = count.data === undefined ? t('filters.showResults') : t('filters.showCount', { count: count.data });
 
   const priceFilter =
     minPrice !== null && maxPrice !== null
@@ -163,9 +165,9 @@ export function FilterBar({
           ? t('filters.under', { max: formatRs(maxPrice) })
           : null;
   const active = [
-    priceFilter ? { key: 'price', label: priceFilter, remove: () => onApplyMoreFilters({ minPrice: null, maxPrice: null, city, categoryId }) } : null,
-    city ? { key: 'city', label: city, remove: () => onApplyMoreFilters({ minPrice, maxPrice, city: null, categoryId }) } : null,
-    categoryName ? { key: 'category', label: categoryName, remove: () => onApplyMoreFilters({ minPrice, maxPrice, city, categoryId: null }) } : null,
+    priceFilter ? { key: 'price', label: priceFilter, remove: () => onApplyMoreFilters({ minPrice: null, maxPrice: null, city, categoryId, sort }) } : null,
+    city ? { key: 'city', label: city, remove: () => onApplyMoreFilters({ minPrice, maxPrice, city: null, categoryId, sort }) } : null,
+    categoryName ? { key: 'category', label: categoryName, remove: () => onApplyMoreFilters({ minPrice, maxPrice, city, categoryId: null, sort }) } : null,
   ].filter((filter): filter is { key: string; label: string; remove: () => void } => filter !== null);
 
   return (
@@ -179,6 +181,8 @@ export function FilterBar({
             onChangeText={setText}
             returnKeyType="search"
             onSubmitEditing={submitSearch}
+            onFocus={() => setSearching(true)}
+            onBlur={() => setSearching(false)}
           />
         </View>
         <View style={styles.filterButton}>
@@ -191,6 +195,30 @@ export function FilterBar({
           />
         </View>
       </View>
+
+      {searching && !text && recent.length > 0 ? (
+        <View style={styles.active}>
+          {recent.map(term => (
+            <Pressable
+              key={term}
+              style={styles.activeChip}
+              onPress={() => {
+                setText(term);
+                sent.current = term;
+                onSearchChange(term);
+              }}
+              android_ripple={{ color: theme.colors.ripple }}
+              hitSlop={theme.components.hitSlop(theme.size.chip)}
+              accessibilityRole="button"
+              accessibilityLabel={t('filters.searchFor', { term })}
+            >
+              <History color={theme.colors.ink2} size={theme.size.iconSm} />
+              <Text style={styles.activeLabel}>{term}</Text>
+            </Pressable>
+          ))}
+          <Button label={t('filters.clearRecent')} variant="quiet" size="sm" fullWidth={false} onPress={clearRecent} />
+        </View>
+      ) : null}
 
       {active.length > 0 ? (
         <View style={styles.active}>
@@ -211,67 +239,69 @@ export function FilterBar({
         </View>
       ) : null}
 
-      <Dropdown visible={sheetOpen} anchor={anchor} onClose={() => setSheetOpen(false)} label={t('filters.title')} maxHeight={theme.size.filterPanelMax}>
-        {listMaxHeight => (
-          <View style={styles.panel}>
-            <ScrollView style={{ maxHeight: Math.max(0, listMaxHeight - footerHeight) }} contentContainerStyle={styles.panelBody} keyboardShouldPersistTaps="handled">
-              <Text style={styles.panelTitle} accessibilityRole="header">
-                {t('filters.title')}
-              </Text>
-              <View style={styles.priceRow}>
-                <View style={styles.priceField}>
-                  <TextField
-                    testID="filter-min-price"
-                    label={t('filters.lowestPrice')}
-                    placeholder={options?.min_price != null ? String(Math.floor(options.min_price)) : undefined}
-                    prefix="Rs"
-                    numeric
-                    optional
-                    keyboardType="number-pad"
-                    value={draftMin}
-                    onChangeText={value => setDraftMin(digitsOnly(value))}
-                  />
-                </View>
-                <View style={styles.priceField}>
-                  <TextField
-                    testID="filter-max-price"
-                    label={t('filters.highestPrice')}
-                    placeholder={options?.max_price != null ? String(Math.ceil(options.max_price)) : undefined}
-                    prefix="Rs"
-                    numeric
-                    optional
-                    keyboardType="number-pad"
-                    value={draftMax}
-                    onChangeText={value => setDraftMax(digitsOnly(value))}
-                    error={rangeError}
-                  />
-                </View>
-              </View>
+      <Sheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={t('filters.title')}
+        footer={
+          <View style={styles.footer}>
+            <Button label={show} disabled={rangeError !== undefined} onPress={apply} />
+            <Button label={t('shared.clearFilters')} variant="quiet" onPress={clear} />
+          </View>
+        }
+      >
+        <View style={styles.panelBody}>
+          <Text style={styles.label} accessibilityRole="header">
+            {t('filters.sortBy')}
+          </Text>
+          <ChipRow wrap options={SORTS.map(value => ({ value, label: t(`sort.${value}`) }))} value={draftSort} onChange={setDraftSort} />
 
-              {priceHint ? <Text style={styles.hint}>{priceHint}</Text> : null}
-
-              <SelectField
-                label={t('shared.city')}
-                value={draftCity || ALL_CITIES}
-                options={cityOptions}
-                onSelect={id => setDraftCity(id === ALL_CITIES ? '' : id)}
+          <View style={styles.priceRow}>
+            <View style={styles.priceField}>
+              <TextField
+                testID="filter-min-price"
+                label={t('filters.lowestPrice')}
+                placeholder={options?.min_price != null ? String(Math.floor(options.min_price)) : undefined}
+                prefix="Rs"
+                numeric
+                keyboardType="number-pad"
+                value={draftMin}
+                onChangeText={value => setDraftMin(digitsOnly(value))}
               />
-
-              <SelectField
-                label={t('shared.category')}
-                value={draftCategory ?? ALL_CATEGORIES}
-                options={categoryOptions}
-                onSelect={id => setDraftCategory(id === ALL_CATEGORIES ? null : id)}
-                searchable={false}
+            </View>
+            <View style={styles.priceField}>
+              <TextField
+                testID="filter-max-price"
+                label={t('filters.highestPrice')}
+                placeholder={options?.max_price != null ? String(Math.ceil(options.max_price)) : undefined}
+                prefix="Rs"
+                numeric
+                keyboardType="number-pad"
+                value={draftMax}
+                onChangeText={value => setDraftMax(digitsOnly(value))}
+                error={rangeError}
               />
-            </ScrollView>
-            <View style={styles.footer} onLayout={event => setFooterHeight(event.nativeEvent.layout.height)}>
-              <Button label={t('filters.showResults')} disabled={rangeError !== undefined} onPress={apply} />
-              <Button label={t('shared.clearFilters')} variant="quiet" onPress={clear} />
             </View>
           </View>
-        )}
-      </Dropdown>
+
+          {priceHint ? <Text style={styles.hint}>{priceHint}</Text> : null}
+
+          <SelectField
+            label={t('shared.city')}
+            value={draftCity || ALL_CITIES}
+            options={cityOptions}
+            onSelect={id => setDraftCity(id === ALL_CITIES ? '' : id)}
+          />
+
+          <SelectField
+            label={t('shared.category')}
+            value={draftCategory ?? ALL_CATEGORIES}
+            options={categoryOptions}
+            onSelect={id => setDraftCategory(id === ALL_CATEGORIES ? null : id)}
+            searchable={false}
+          />
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -297,9 +327,8 @@ function makeStyles({ colors, space, size, radius, borders, typography }: Theme)
       overflow: 'hidden',
     },
     activeLabel: { ...typography.label, color: colors.ink },
-    panel: { padding: space[2] },
-    panelBody: { gap: space[3], paddingBottom: space[3] },
-    panelTitle: { ...typography.title, color: colors.ink },
+    panelBody: { gap: space[3] },
+    label: { ...typography.label, color: colors.ink },
     hint: { ...typography.caption, color: colors.ink2 },
     footer: { gap: space[2] },
     priceRow: { flexDirection: 'row', gap: space[3] },

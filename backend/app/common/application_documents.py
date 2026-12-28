@@ -5,7 +5,8 @@ Dealers and experts keep separate tables and buckets (maintainer decision, 2026-
 written once here and each module passes its own `Kind`.
 
 Every call runs with the caller's token. The database decides who may do what (20261012080000_applications.sql): the
-owner adds and removes while the application is editable, an admin reads; the row's file must be in the owner's
+owner adds and removes while the application is editable and, once approved, only adds
+(20261229120000_approved_documents.sql), an admin reads; the row's file must be in the owner's
 folder and already uploaded, and its size and type come from Storage. This code only maps the database's answers to
 the API's error codes and removes a file from Storage after its row.
 """
@@ -28,7 +29,7 @@ DOCUMENT_COLUMNS = (
     "id,required_document_id,file_name,mime_type,size_bytes,created_at,"
     "required_document:required_documents(id,code,label,label_ur)"
 )
-# An admin opens a document from a signed link; ten minutes is enough to read it and short enough not to linger.
+# A document is opened from a signed link; ten minutes is enough to read it and short enough not to linger.
 SIGNED_URL_SECONDS = 600
 
 
@@ -149,8 +150,9 @@ async def remove(access_token: str, kind: Kind, owner_id: str, document_id: str)
 
 
 async def signed_url(access_token: str, kind: Kind, owner_id: str, document_id: str) -> str:
-    """A short-lived link to one document of one applicant, for an admin. The path is looked up here from the
-    document's own row, never taken from the client, so only a document that belongs to `owner_id` can be opened."""
+    """A short-lived link to one document of one applicant, for its owner or an admin. The path is looked up here from
+    the document's own row, never taken from the client, so only a document that belongs to `owner_id` can be
+    opened."""
     client = await get_user_scoped_client(access_token)
     rows = as_rows(
         await client.table(kind.table)

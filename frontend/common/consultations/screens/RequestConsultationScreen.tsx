@@ -135,6 +135,8 @@ export function RequestConsultationScreen({ route, navigation }: ConsultationsSc
           : expertName
             ? t('request.sentTo', { name: expertName })
             : t('request.sent'),
+        undefined,
+        photosFailed ? 'info' : undefined,
       );
       navigation.replace(CONSULTATIONS_ROUTES.ConsultationDetail, {
         consultationId: consultation.id,

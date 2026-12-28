@@ -36,6 +36,10 @@ DEFAULT_LOCATION_RULES = frozenset(
     {
         "The default location must be active",
         "You need a default location: make another location the default first",
+        # A place that cannot close yet (20261229160000_inventory_movement_control.sql).
+        "Move the goods out of this place before closing it",
+        "Goods are still on the way to or from this place",
+        "Finish or cancel the count of this place first",
     }
 )
 

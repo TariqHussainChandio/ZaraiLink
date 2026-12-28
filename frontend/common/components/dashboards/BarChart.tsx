@@ -33,6 +33,9 @@ export function summarizeBars(data: BarChartDatum[], formatValue?: (value: numbe
   return commonText('chart.summary', { count: data.length, label: top.label, value: shown });
 }
 
+// The most bars that each carry their own value and label.
+const MAX_LABELLED_BARS = 8;
+
 // Draws one bar per data point, scaled to the highest value.
 export function BarChart({ data, color, height, formatValue, emptyMessage, accessibilityLabel }: BarChartProps) {
   const theme = useTheme();
@@ -49,6 +52,38 @@ export function BarChart({ data, color, height, formatValue, emptyMessage, acces
   // Formats a value for display.
   const show = (value: number) => (formatValue ? formatValue(value) : String(value));
   const summary = accessibilityLabel ?? data.map(d => `${d.label} ${show(d.value)}`).join(', ');
+
+  // With many bars a number and a date over each one cannot be read: the chart shows its scale (the highest value) and
+  // the first, middle and last labels instead.
+  if (data.length > MAX_LABELLED_BARS) {
+    // A day with nothing draws nothing; the baseline still shows it is there.
+    const thinHeight = (value: number) => (value > 0 ? Math.max(theme.borders.band, (value / max) * barArea) : 0);
+    const marks = [data[0], data[Math.floor(data.length / 2)], data[data.length - 1]];
+    return (
+      <View accessible accessibilityRole="image" accessibilityLabel={summary}>
+        <Text style={styles.value}>{show(Math.max(...data.map(d => d.value)))}</Text>
+        <View style={[styles.axis, { height: barArea }]}>
+          {data.map(d => (
+            <View
+              key={d.label}
+              testID={`bar-${d.label}`}
+              style={[
+                styles.thin,
+                { height: thinHeight(d.value), backgroundColor: color ?? accent.mark },
+              ]}
+            />
+          ))}
+        </View>
+        <View style={styles.marks}>
+          {marks.map((mark, index) => (
+            <Text key={index} style={styles.label}>
+              {mark?.label}
+            </Text>
+          ))}
+        </View>
+      </View>
+    );
+  }
 
   return (
     // The chart is one picture to a screen reader: one stop with the numbers in it, not a dozen loose labels.
@@ -81,10 +116,21 @@ export function BarChart({ data, color, height, formatValue, emptyMessage, acces
 }
 
 // Theme-based styles for the chart.
-function makeStyles({ colors, space, radius, typography, fontWeight }: Theme) {
+function makeStyles({ colors, space, radius, borders, typography, fontWeight }: Theme) {
   return StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
     column: { flex: 1, alignItems: 'center', minWidth: 0 },
+    axis: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: borders.control,
+      borderBottomWidth: borders.control,
+      borderBottomColor: colors.line,
+      borderTopWidth: borders.hairline,
+      borderTopColor: colors.line,
+    },
+    thin: { flex: 1, borderRadius: radius.xs },
+    marks: { flexDirection: 'row', justifyContent: 'space-between' },
     track: { width: '100%', justifyContent: 'flex-end' },
     bar: { width: '100%', borderRadius: radius.xs },
     value: { ...typography.caption, fontWeight: fontWeight.semibold, color: colors.ink2, marginBottom: space[1] },

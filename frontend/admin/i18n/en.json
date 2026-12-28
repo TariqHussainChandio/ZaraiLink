@@ -2,7 +2,6 @@
   "menu": {
     "button": "Menu",
     "label": "Admin menu",
-    "close": "Close the menu",
     "signOut": "Sign out",
     "waiting_one": "{{name}}, {{count}} waiting",
     "waiting_other": "{{name}}, {{count}} waiting",
@@ -33,8 +32,10 @@
       "aiActivity": "AI activity",
       "auditLog": "Audit log",
       "account": "Account",
-      "changePassword": "Change password"
-    }
+      "changePassword": "Change password",
+      "banners": "Banners"
+    },
+    "waitingCount": "{{count}} waiting"
   },
   "loadMore": "Load more {{noun}}",
   "actionSheet": {
@@ -555,6 +556,10 @@
     "referenceData": {
       "title": "Reference data",
       "meta": "Units and currencies"
+    },
+    "banners": {
+      "title": "Banners",
+      "meta": "Home screen pictures"
     }
   },
   "orders": {
@@ -569,7 +574,8 @@
     "parties": "{{buyer}} → {{seller}}",
     "unknownBuyer": "Unknown buyer",
     "unknownSeller": "Unknown seller",
-    "noun": "orders"
+    "noun": "orders",
+    "overdue": "Overdue"
   },
   "orderDetail": {
     "outcome": {
@@ -577,6 +583,11 @@
         "label": "Settle for the buyer",
         "explain": "The buyer is right. The seller refunds the buyer directly; ZaraiLink holds no money.",
         "done": "Dispute settled for the buyer. The seller refunds them directly."
+      },
+      "returned": {
+        "label": "Goods go back",
+        "explain": "The buyer sends the goods back. The seller confirms when they arrive, and pays back any money received.",
+        "done": "Dispute settled: the goods go back to the seller."
       },
       "completed": {
         "label": "Complete the order",
@@ -608,7 +619,8 @@
     "reasonHelper": "The buyer and the seller read this on the order.",
     "notNow": "Not now",
     "cancelTitle": "Cancel this order",
-    "keepOrder": "Keep the order"
+    "keepOrder": "Keep the order",
+    "participantReason": "Buyer's or seller's reason"
   },
   "referenceData": {
     "deleteTitle": "Delete {{label}}?",
@@ -922,6 +934,37 @@
     "categories": "Categories",
     "referenceData": "Reference data",
     "audit": "Audit",
-    "account": "Account"
+    "account": "Account",
+    "banners": "Banners"
+  },
+  "picture": {
+    "current": "Current picture",
+    "choose": "Choose a picture",
+    "change": "Change picture",
+    "remove": "Remove picture"
+  },
+  "banners": {
+    "add": "Add banner",
+    "failed": "Couldn't load the banners",
+    "emptyTitle": "No banners yet",
+    "emptyHint": "A banner is a picture at the top of the home screen.",
+    "on": "Shown",
+    "off": "Hidden",
+    "newTitle": "New banner",
+    "editTitle": "Edit banner",
+    "save": "Save banner",
+    "saveFailed": "Couldn't save the banner",
+    "titleEn": "Title in English",
+    "titleUr": "Title in Urdu",
+    "titleRequired": "Give the banner a title",
+    "pictureRequired": "Choose a picture for the banner",
+    "category": "Opens category",
+    "noCategory": "Nothing",
+    "order": "Order (0 comes first)",
+    "show": "Show on the home screen",
+    "delete": "Delete banner",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "Shoppers will no longer see it.",
+    "deleted": "{{name}} deleted"
   }
 }

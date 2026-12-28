@@ -89,8 +89,11 @@
     "remove": "Remove",
     "removeNamed": "Remove {{name}}",
     "view": "View",
+    "update": "Update",
+    "updateNamed": "Update {{name}}",
     "viewNamed": "View {{name}}",
-    "working": "Working…"
+    "working": "Working…",
+    "added": "Added {{date}}"
   },
   "error": {
     "checkFields": "Check the {{fields}}, then try again.",
@@ -126,9 +129,11 @@
     "sign_in_again": "Your account was approved. Sign in again to continue.",
     "timeout": "This is taking too long. Check your internet, then try again.",
     "token_invalid": "Your session is no longer valid. Sign in again.",
+    "code_expired": "This code has expired. Send a new one.",
     "unauthenticated": "Sign in again to continue.",
     "unknown": "That did not work. Try again.",
-    "validation_failed": "Some of the information is not valid. Check it and try again."
+    "validation_failed": "Some of the information is not valid. Check it and try again.",
+    "checkout_changed": "A price or delivery charge changed. Check the total and try again."
   },
   "errorKind": {
     "auth": "Sign in again to continue.",
@@ -155,7 +160,7 @@
   "nav": {
     "account": "Account",
     "addCrop": "Add crop",
-    "ai": "AI",
+    "ai": "Crop check",
     "analytics": "Analytics",
     "analyticsUnavailable": "Analytics unavailable",
     "analyticsUnavailableDescription": "Analytics isn't available for this role.",
@@ -203,7 +208,9 @@
     "twoStepVerification": "Two-step verification",
     "wishlist": "Wishlist",
     "writeAReview": "Write a review",
-    "yourApplication": "Your application"
+    "yourApplication": "Your application",
+    "receipt": "Receipt",
+    "myDocuments": "My documents"
   },
   "offline": {
     "body": "Check your internet. Pages you opened may be out of date, and changes can't be saved until you are back online.",
@@ -350,9 +357,12 @@
       "PURCHASE": "Purchase",
       "RESTOCK": "Restock",
       "TRANSFER": "Transfer",
-      "ZARAILINK_ORDER": "Marketplace order"
+      "SUPPLIER_RETURN": "Sent back",
+      "ZARAILINK_ORDER": "Marketplace order",
+      "ZARAILINK_RETURN": "Marketplace return"
     },
     "order": {
+      "awaiting_payment": "To pay",
       "cancelled": "Cancelled",
       "completed": "Completed",
       "confirmed": "Confirmed",
@@ -364,7 +374,10 @@
       "processing": "Processing",
       "ready": "Ready for dispatch",
       "refunded": "Settled for buyer",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "delivered": "Delivered",
+      "delivery_failed": "Delivery failed",
+      "returned": "Returned"
     },
     "payment": {
       "cancelled": "Cancelled",
@@ -375,6 +388,7 @@
       "successful": "Paid"
     },
     "purchase": {
+      "part_received": "Part received",
       "cancelled": "Cancelled",
       "draft": "Draft",
       "received": "Received"
@@ -427,7 +441,10 @@
     "rejected": "Rejected by seller",
     "spokenCurrent": "current step",
     "spokenDone": "done",
-    "spokenTodo": "to come"
+    "spokenTodo": "to come",
+    "delivered": "Delivered",
+    "delivery_failed": "Delivery failed",
+    "returned": "Returned"
   },
   "toast": {
     "dismiss": "Dismiss message"
@@ -440,5 +457,10 @@
     "nameSpaces": "Use a single space between names",
     "nameTooLong": "Use at most {{count}} characters",
     "passwordHelper": "Use at least {{count}} characters, with letters and numbers"
+  },
+  "date": {
+    "choose": "Choose a date",
+    "optionalLabel": "{{label}} (optional)",
+    "clear": "Clear {{label}}"
   }
 }

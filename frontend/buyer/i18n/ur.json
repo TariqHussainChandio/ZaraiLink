@@ -19,6 +19,7 @@
     "count_one": "{{count}} محفوظ اشتہار",
     "count_other": "{{count}} محفوظ اشتہار",
     "pricePer": "{{price}} فی {{unit}}",
-    "remove": "{{title}} ہٹائیں"
+    "remove": "{{title}} ہٹائیں",
+    "loadFailed": "آپ کی پسندیدہ فہرست لوڈ نہیں ہو سکی"
   }
 }

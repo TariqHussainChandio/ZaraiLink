@@ -9,7 +9,8 @@ import React, { useEffect } from 'react';
 import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ErrorBoundary, OfflineFrame, SnackbarProvider, ToastProvider } from './frontend/common/components';
+import { ErrorBoundary, OfflineFrame, SnackbarProvider } from './frontend/common/components';
+import { recordTouch } from './frontend/hooks/lastTouch';
 import { connectQueryManagers, persistOptions, queryClient } from './frontend/hooks/queryClient';
 import { registerProfileLanguageSaver } from './frontend/common/profile';
 import { connectLanguageToProfile, useApplyLanguage } from './frontend/hooks/useLanguage';
@@ -17,6 +18,7 @@ import { linking } from './frontend/navigation/linking';
 import { RootNavigator } from './frontend/navigation/stacks/RootNavigator';
 import { configureGeneratedClient } from './frontend/services/api/client';
 import { useAuthStore } from './frontend/state/authStore';
+import { connectCartSync } from './frontend/common/orders';
 import { connectCartToAuth } from './frontend/state/cartStore';
 import { connectCheckoutIntentToAuth } from './frontend/state/checkoutIntentStore';
 import { connectMarketplaceToAuth } from './frontend/state/marketplaceStore';
@@ -56,9 +58,9 @@ function AppShell() {
 
   return (
     <NavigationContainer linking={linking} theme={buildNavigationTheme(isDark)}>
-      {/* Light icons by default: every app bar and the splash are olive (D20). The light sign-in pages switch them to dark
-          while they are in front (useStatusBarStyle), following the app's own light/dark choice, not the phone's. */}
-      <StatusBar barStyle="light-content" />
+      {/* The bars sit on the page (D29), so the icons follow the app's own light/dark choice, not the phone's. Screens
+          under a coloured surface switch them while in front (useStatusBarStyle). */}
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       {/* The offline banner is part of the layout, above the navigator, so it never covers an app bar or Back. */}
       <OfflineFrame>
         <RootNavigator />
@@ -76,6 +78,7 @@ function App() {
     const disconnectQueryManagers = connectQueryManagers();
     // The cart is saved on the device; it follows its owner so the next account on the phone starts empty.
     const disconnectCart = connectCartToAuth();
+    const disconnectCartSync = connectCartSync();
     // D21: the language follows the person (profiles.preferred_language), and a pick made here is saved to it. The saver
     // is registered first, so a language picked before sign-in reaches the profile when the profile arrives.
     const unregisterLanguageSaver = registerProfileLanguageSaver();
@@ -87,6 +90,7 @@ function App() {
       unsubscribe();
       disconnectQueryManagers();
       disconnectCart();
+      disconnectCartSync();
       disconnectLanguage();
       unregisterLanguageSaver();
       disconnectFilters();
@@ -95,7 +99,8 @@ function App() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={styles.flex}>
+    // Popups grow out of the spot that was tapped; the root view sees every touch.
+    <GestureHandlerRootView style={styles.flex} onTouchStart={recordTouch}>
       <SafeAreaProvider>
         <PersistQueryClientProvider
           client={queryClient}
@@ -103,16 +108,13 @@ function App() {
         >
           <ThemeProvider>
             {/* Inside the theme (its colours) and the safe area (its place above the tab bar), outside the error
-                boundary so a message raised just before a crash is not lost with the screen. Toast carries a status
-                (saved, failed); the snackbar carries a message with an action (Undo). Both sit above navigation, so
-                either can confirm an action on whichever screen is open. */}
-            <ToastProvider>
-              <SnackbarProvider>
-                <ErrorBoundary name="root">
-                  <AppShell />
-                </ErrorBoundary>
-              </SnackbarProvider>
-            </ToastProvider>
+                boundary so a message raised just before a crash is not lost with the screen. The one feedback bar
+                (D29) sits above navigation, so it can confirm an action on whichever screen is open. */}
+            <SnackbarProvider>
+              <ErrorBoundary name="root">
+                <AppShell />
+              </ErrorBoundary>
+            </SnackbarProvider>
           </ThemeProvider>
         </PersistQueryClientProvider>
       </SafeAreaProvider>

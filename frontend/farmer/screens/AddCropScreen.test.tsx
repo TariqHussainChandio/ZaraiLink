@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { createTestQueryClient, renderWithQuery } from '../../testUtils/renderWithProviders';
 import { queryKeys } from '../../hooks/keys';
 import { AddCropScreen } from './AddCropScreen';
@@ -40,6 +41,13 @@ function makeProps(routeParams: { farmId: string; cropId?: string }) {
   } as unknown as HomeScreenProps<'AddCrop'>;
 }
 
+// The phone's calendar, answered as if the person picked that day in it.
+async function chooseDate(label: RegExp, year: number, month: number, day: number) {
+  await fireEvent.press(screen.getByRole('button', { name: label }));
+  const options = (DateTimePickerAndroid.open as jest.Mock).mock.calls.at(-1)![0];
+  await act(async () => options.onValueChange({}, new Date(year, month - 1, day)));
+}
+
 beforeEach(() => {
   mockCreateFarmCrop.mockReset();
   mockUpdateFarmCrop.mockReset();
@@ -58,14 +66,11 @@ describe('AddCropScreen create mode', () => {
     expect(screen.getByText('Add crop')).toBeTruthy();
     expect(screen.getByText('Choose a crop')).toBeTruthy();
     expect(screen.getByText('Flowering')).toBeTruthy();
-    // Variety, both dates, area, stage and notes are optional; the crop is not.
-    expect(screen.getAllByText('Optional')).toHaveLength(6);
+    // Variety, both dates, area, stage and notes are optional; the crop is not. A date says so in its own label.
+    expect(screen.getAllByText('Optional')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Planting date (optional), Choose a date' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Expected harvest date (optional), Choose a date' })).toBeTruthy();
     expect(screen.queryByText('Remove this crop')).toBeNull();
-  });
-
-  it('shows the date format under each date box', async () => {
-    await renderWithQuery(<AddCropScreen {...makeProps({ farmId: 'farm-1' })} />, queryClient);
-    expect(screen.getAllByText('Type it as year-month-day, for example 2026-03-14')).toHaveLength(2);
   });
 
   it('requires a crop', async () => {
@@ -77,16 +82,12 @@ describe('AddCropScreen create mode', () => {
     expect(mockCreateFarmCrop).not.toHaveBeenCalled();
   });
 
-  it('refuses a date that does not exist and a harvest before the planting', async () => {
+  it('refuses a harvest before the planting', async () => {
     await renderWithQuery(<AddCropScreen {...makeProps({ farmId: 'farm-1' })} />, queryClient);
     await fireEvent.press(screen.getByText('Choose a crop'));
     await fireEvent.press(screen.getByText('Wheat'));
-    await fireEvent.changeText(screen.getByLabelText('Planting date'), '2026-02-30');
-    await fireEvent.press(screen.getByText('Add crop'));
-    expect(await screen.findByText('Use year-month-day, for example 2026-03-14')).toBeTruthy();
-
-    await fireEvent.changeText(screen.getByLabelText('Planting date'), '2026-05-01');
-    await fireEvent.changeText(screen.getByLabelText('Expected harvest date'), '2026-04-01');
+    await chooseDate(/^Planting date/, 2026, 5, 1);
+    await chooseDate(/^Expected harvest date/, 2026, 4, 1);
     await fireEvent.press(screen.getByText('Add crop'));
     expect(await screen.findByText('The harvest date cannot be before the planting date')).toBeTruthy();
     expect(mockCreateFarmCrop).not.toHaveBeenCalled();
@@ -137,7 +138,7 @@ describe('AddCropScreen edit mode', () => {
 
     expect(await screen.findByDisplayValue('HD-2967')).toBeTruthy();
     expect(screen.getByDisplayValue('5')).toBeTruthy();
-    expect(screen.getByDisplayValue('2026-01-01')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Planting date \(optional\), 1 Jan/ })).toBeTruthy();
     expect(screen.getByText('Tillering')).toBeTruthy();
     expect(screen.getByText('Save changes')).toBeTruthy();
     expect(screen.getByText('Remove this crop')).toBeTruthy();

@@ -24,30 +24,40 @@ beforeEach(async () => {
 });
 
 describe('useSelectedLocation', () => {
-  it('starts at the default location and offers only active ones', async () => {
+  it('shows every place until one is chosen, offers only open ones, and starts entries at the default', async () => {
     mockFetchLocations.mockResolvedValue([godown(), location(), godown({ id: 'loc-old', name: 'Old', is_active: false })]);
     const { result } = await renderHook(() => useSelectedLocation(), { wrapper });
-    await waitFor(() => expect(result.current.location?.id).toBe('loc-shop'));
+    await waitFor(() => expect(result.current.workLocation?.id).toBe('loc-shop'));
+    expect(result.current.location).toBeNull();
+    expect(result.current.scopeId).toBeUndefined();
     expect(result.current.locations.map(item => item.id)).toEqual(['loc-godown', 'loc-shop']);
+  });
+
+  it('has nothing to choose with a single place', async () => {
+    mockFetchLocations.mockResolvedValue([location()]);
+    const { result } = await renderHook(() => useSelectedLocation(), { wrapper });
+    await waitFor(() => expect(result.current.location?.id).toBe('loc-shop'));
+    expect(result.current.scopeId).toBeUndefined();
   });
 
   it('keeps the dealer’s choice, and another account on the phone does not inherit it', async () => {
     mockFetchLocations.mockResolvedValue([location(), godown()]);
     const { result } = await renderHook(() => useSelectedLocation(), { wrapper });
-    await waitFor(() => expect(result.current.location?.id).toBe('loc-shop'));
+    await waitFor(() => expect(result.current.locations).toHaveLength(2));
     await act(async () => result.current.select('loc-godown'));
-    expect(result.current.location?.id).toBe('loc-godown');
+    expect(result.current.scopeId).toBe('loc-godown');
 
     await signInApprovedDealer('dealer-b');
-    await waitFor(() => expect(result.current.location?.id).toBe('loc-shop'));
+    await waitFor(() => expect(result.current.scopeId).toBeUndefined());
   });
 
-  it('falls back to the default when the chosen location was removed', async () => {
+  it('shows every place again when the chosen one was removed', async () => {
     mockFetchLocations.mockResolvedValue([location(), godown()]);
     const { result, rerender } = await renderHook(() => useSelectedLocation(), { wrapper });
-    await waitFor(() => expect(result.current.location).not.toBeNull());
+    await waitFor(() => expect(result.current.locations).toHaveLength(2));
     await act(async () => result.current.select('loc-gone'));
     await rerender({});
-    expect(result.current.location?.id).toBe('loc-shop');
+    expect(result.current.location).toBeNull();
+    expect(result.current.workLocation?.id).toBe('loc-shop');
   });
 });

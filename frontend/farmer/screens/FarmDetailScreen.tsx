@@ -53,7 +53,7 @@ export function FarmDetailScreen({ route, navigation }: HomeScreenProps<'FarmDet
     try {
       await updateFarm.mutateAsync(farmInputFromValues(values));
     } catch (err) {
-      snackbar.show(t('farmDetail.saveFailed', { reason: errorMessage(err) }));
+      snackbar.show(t('farmDetail.saveFailed', { reason: errorMessage(err) }), undefined, 'error');
       return;
     }
     snackbar.show(t('farmDetail.updated'));

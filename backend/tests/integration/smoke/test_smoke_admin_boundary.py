@@ -25,8 +25,10 @@ from typing import ClassVar
 
 import httpx
 import pytest
+from checkout_bodies import COLLECT
 from conftest import make_user
 from inventory_world import _OWNED, INV, approved_dealer, build_dealer_scenario, endpoints, fingerprint, ok, sql
+from order_moves import walk
 from pydantic import ValidationError
 from route_walk import api_routes
 
@@ -235,21 +237,11 @@ def test_resolving_a_dispute_needs_the_admin(world, admin_sessions, api_client):
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     order_id = checkout.json()[0]["id"]
-    for token, to_status in (
-        (world.farmer.token, "confirmed"),
-        (world.farmer.token, "processing"),
-        (world.farmer.token, "ready"),
-        (world.farmer.token, "dispatched"),
-        (world.farmer.token, "completed"),
-        (world.buyer.token, "disputed"),
-    ):
-        assert (
-            api_client("PATCH", f"/api/v1/orders/{order_id}/status", token, json={"to": to_status}).status_code == 204
-        )
+    walk(api_client, order_id, world.farmer.token, world.buyer.token, to="disputed")
     path = f"/api/v1/orders/{order_id}/status"
     audited_before = _audit_count(admin_sessions["id"])
     # A complete, valid body (with the reason a settlement needs), so the only thing missing is being the admin.

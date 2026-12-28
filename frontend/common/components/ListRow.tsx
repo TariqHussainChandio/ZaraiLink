@@ -1,7 +1,7 @@
 // List rows and row groups: leading mark, title, details, status and trailing value.
 import type { LucideIcon } from 'lucide-react-native';
 import React, { useMemo } from 'react';
-import { type GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { statusMeta } from '../constants/status';
 import { type Accent, type Theme, useRoleAccent, useTheme } from '../../theme';
 import { Badge } from './Badge';
@@ -25,6 +25,8 @@ export interface ListRowProps {
   /** Replaces the spoken label. Rarely needed: by default the row is one stop that reads its title, metadata, status and
    * the words of its leading and trailing content (badges, figures), in order. */
   accessibilityLabel?: string;
+  /** Draws the chevron for a row whose press is handled by a wrapper around it. On by default when `onPress` is set. */
+  chevron?: boolean;
 }
 
 /**
@@ -56,20 +58,27 @@ function wordsOf(node: React.ReactNode): string[] {
 /** One line of a list group: a leading mark, a title with its metadata and status, and a trailing figure. At least 64 dp
  * tall; the title wraps instead of truncating. Put rows inside ListGroup. A row that opens something ripples and reads as
  * one button. */
-export function ListRow({ title, meta, leading, trailing, status, onPress, accessibilityLabel }: ListRowProps) {
+export function ListRow({ title, meta, leading, trailing, status, onPress, accessibilityLabel, chevron = !!onPress }: ListRowProps) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  // The text keeps a readable width, scaled with the reader's font size: a figure that no longer fits beside it moves
+  // below, rather than squeezing the title to a word per line (small screens, large text).
+  const { fontScale } = useWindowDimensions();
+  const textWidth = theme.size.rowText * fontScale;
+  const readable = { flexBasis: textWidth, minWidth: textWidth };
   // The row's inner layout, shared by the plain and the pressable row.
   const content = (
     <>
       {leading}
-      <View style={styles.main}>
-        <Text style={styles.title}>{title}</Text>
-        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
-        {status ? <View style={styles.status}>{status}</View> : null}
+      <View style={styles.body}>
+        <View style={[styles.main, readable]}>
+          <Text style={styles.title}>{title}</Text>
+          {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+          {status ? <View style={styles.status}>{status}</View> : null}
+        </View>
+        {trailing ? <View style={styles.end}>{trailing}</View> : null}
       </View>
-      {trailing ? <View style={styles.end}>{trailing}</View> : null}
-      {onPress ? <NextIcon color={theme.colors.ink3} size={theme.size.iconButton} /> : null}
+      {chevron ? <NextIcon color={theme.colors.ink3} size={theme.size.iconButton} /> : null}
     </>
   );
   // One stop for TalkBack, tappable or not: without it a plain row was read in fragments, a word at a time, and a label
@@ -126,7 +135,7 @@ export function ListRowIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 // Theme-based styles for list rows and groups.
-function makeStyles({ colors, space, borders, components, typography }: Theme) {
+function makeStyles({ colors, space, borders, components, typography, shadows, dark }: Theme) {
   const { row } = components;
   return StyleSheet.create({
     row: {
@@ -138,18 +147,22 @@ function makeStyles({ colors, space, borders, components, typography }: Theme) {
       paddingVertical: row.paddingY,
       backgroundColor: colors.surface,
     },
-    main: { flex: 1, minWidth: 0 },
+    body: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: row.gap, rowGap: space[1] },
+    main: { flexGrow: 1, flexShrink: 1, maxWidth: '100%' },
     title: { ...typography.bodyStrong, color: colors.ink },
     meta: { ...typography.caption, color: colors.ink2 },
-    status: { alignSelf: 'flex-start', marginTop: space[1] },
+    // Takes the column's width (a badge keeps its own): shrunk to fit two badges, Android wrapped the second onto a line
+    // the row had no height for, and the next row covered it.
+    status: { marginTop: space[1] },
     // The trailing figure keeps its width and lines up on the right, in the board face when it is a number.
-    end: { alignItems: 'flex-end', flexShrink: 0 },
+    end: { alignItems: 'flex-end', flexShrink: 0, marginStart: 'auto' },
     group: {
       backgroundColor: colors.surface,
       borderRadius: components.card.radius,
       borderWidth: borders.hairline,
-      borderColor: colors.line,
+      borderColor: dark ? colors.line : 'transparent',
       overflow: 'hidden',
+      ...shadows.card,
     },
     divided: { borderTopWidth: borders.hairline, borderTopColor: colors.line },
   });

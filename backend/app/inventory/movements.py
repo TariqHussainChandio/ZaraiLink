@@ -4,13 +4,15 @@ the quantity and refuses the sources that have their own flow (ZARAILINK_ORDER, 
 """
 
 from collections.abc import Sequence
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, timedelta
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.auth.dependencies import AuthenticatedUser, require_dealer
 from app.common.pagination import Page, paginate
 from app.inventory import repository as repo
+from app.inventory.days import day_start
 from app.inventory.errors import stock_errors
 from app.inventory.idempotent import idempotency_key, run_once
 from app.inventory.schemas import (
@@ -27,11 +29,6 @@ router = APIRouter()
 
 
 # --- service ----------------------------------------------------------------------------------------------------------
-
-
-def day_start(day: date) -> str:
-    """Days are UTC days, as everywhere else in the API (admin analytics buckets the same way)."""
-    return datetime.combine(day, time.min, tzinfo=UTC).isoformat()
 
 
 # Lists the dealer's stock movements with the given filters.
@@ -96,7 +93,7 @@ async def get_movements(
     user: AuthenticatedUser = Depends(require_dealer),
     page: Page = Depends(paginate),
 ) -> list[dict]:
-    """The ledger, newest first. `source` may repeat; `from` and `to` are inclusive dates (UTC)."""
+    """The ledger, newest first. `source` may repeat; `from` and `to` are inclusive dates (Pakistan days)."""
     sources = list(source) if source else None
     return page.finish(await list_movements(user, sources, product_id, location_id, direction, date_from, date_to))
 
@@ -105,6 +102,15 @@ async def get_movements(
 @router.get("/movements/{movement_id}", response_model=Movement)
 async def get_one_movement(movement_id: str, user: AuthenticatedUser = Depends(require_dealer)) -> dict:
     return await get_movement(user, movement_id)
+
+
+# POST: undoes one of the dealer's recent entries by writing its opposite (D30). The database refuses a second undo, so
+# a retried request needs no Idempotency-Key.
+@router.post("/movements/{movement_id}/undo", response_model=Movement, status_code=201)
+async def post_undo(movement_id: UUID, user: AuthenticatedUser = Depends(require_dealer)) -> dict:
+    with stock_errors():
+        reversal_id = await repo.undo_movement(user.access_token, str(movement_id))
+    return await get_movement(user, reversal_id)
 
 
 # The three writes take an optional Idempotency-Key, so a retried request records its movement once (idempotent.py).

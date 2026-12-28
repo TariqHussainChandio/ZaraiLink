@@ -1,5 +1,5 @@
 // Admin: the moderation hub linking to each moderation queue with its count.
-import { Flag, List, Receipt, Star, Stethoscope, Store, Tags, Users } from 'lucide-react-native';
+import { Flag, Images, List, Receipt, Star, Stethoscope, Store, Tags, Users } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { ListGroup, ListRow, ListRowIcon, ScreenScaffold } from '../../common/components';
@@ -25,6 +25,7 @@ const DESTINATIONS = [
   },
   { route: ADMIN_HOME_ROUTES.ReviewModeration, icon: Star, key: 'reviews' },
   { route: ADMIN_HOME_ROUTES.Categories, icon: Tags, key: 'categories' },
+  { route: ADMIN_HOME_ROUTES.Banners, icon: Images, key: 'banners' },
   { route: ADMIN_HOME_ROUTES.ReferenceData, icon: List, key: 'referenceData' },
 ] as const;
 

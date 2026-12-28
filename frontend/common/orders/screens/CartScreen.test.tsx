@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { CartScreen } from './CartScreen';
 import { fetchListingById } from '../../marketplace/services/listingsService';
@@ -14,7 +14,19 @@ jest.mock('../../marketplace/services/listingsService', () => ({
   fetchListingById: jest.fn(),
 }));
 
+// react-navigation's focus needs a NavigationContainer; the test calls the screen's focus effect itself.
+let mockFocus: () => void = () => {};
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useFocusEffect: (effect: () => void) => {
+    mockFocus = effect;
+  },
+}));
+
 const mockFetchListingById = fetchListingById as jest.Mock;
+
+const mockSync = jest.fn();
+jest.mock('../cartSync', () => ({ syncCart: () => mockSync() }));
 
 const item = (overrides: Partial<CartItem> = {}): CartItem => ({
   listingId: 'listing-1',
@@ -50,6 +62,7 @@ beforeEach(() => {
   useLoginNotice.getState().clear();
   useCartStore.setState({ items: [] });
   mockFetchListingById.mockReset();
+  mockSync.mockReset().mockResolvedValue([]);
   mockFetchListingById.mockImplementation(async (id: string) => {
     const found = useCartStore.getState().items.find(candidate => candidate.listingId === id);
     return listingFor(found ?? item());
@@ -57,6 +70,19 @@ beforeEach(() => {
 });
 
 describe('CartScreen', () => {
+  it('flags a line that cannot be ordered and holds checkout until it is fixed', async () => {
+    useAuthStore.setState({ user: { id: 'buyer-1' } as never, status: 'authenticated' });
+    useCartStore.setState({ items: [item()] });
+    mockSync.mockResolvedValue([{ listing_id: 'listing-1', problem: 'not_enough' }]);
+    const navigation = makeNavigation();
+    await renderWithQuery(<CartScreen navigation={navigation} route={{} as never} />);
+
+    expect(await screen.findByText('Quantity unavailable')).toBeTruthy();
+    expect(screen.getByText('Fix the marked items to check out.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to checkout' }));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
   it('shows an empty state with a next step when the cart has no items', async () => {
     const navigation = makeNavigation();
     await renderWithQuery(<CartScreen navigation={navigation} route={{} as never} />);
@@ -79,11 +105,11 @@ describe('CartScreen', () => {
     expect(await screen.findByText('Nadia Batool · Okara')).toBeTruthy();
     expect(screen.getByText('Wheat seeds')).toBeTruthy();
     expect(screen.getByText('Rice seeds')).toBeTruthy();
-    // Line totals, then the sum labelled "Products": delivery is agreed per seller at checkout.
+    // Line totals, then the sum labelled "Products": each seller's delivery charge is shown at checkout.
     expect(screen.getByText('Rs 200')).toBeTruthy();
     expect(screen.getByText('Rs 150')).toBeTruthy();
     expect(screen.getByLabelText('Products Rs 350')).toBeTruthy();
-    expect(screen.getByText('Delivery is agreed with each seller. You enter the charge at checkout.')).toBeTruthy();
+    expect(screen.getByText('Each seller sets their own delivery charge. You see it at checkout.')).toBeTruthy();
   });
 
   it("charges today's price, not the one saved when the item was added", async () => {
@@ -156,5 +182,16 @@ describe('CartScreen', () => {
     expect(useCheckoutIntent.getState().pending).toBe(true);
     expect(useLoginNotice.getState().notice?.title).toBe('Sign in to place your order');
     expect(useCartStore.getState().items).toHaveLength(1);
+  });
+
+  it('asks again when the cart tab is returned to, so a new price shows', async () => {
+    useCartStore.setState({ items: [item()] });
+    await renderWithQuery(<CartScreen navigation={makeNavigation()} route={{} as never} />);
+    await screen.findByText('Chaudhry Seeds · Sargodha');
+    mockFetchListingById.mockResolvedValue(listingFor(item(), { price: 120 }));
+
+    await act(async () => mockFocus());
+
+    await waitFor(() => expect(screen.getByLabelText('Products Rs 240')).toBeTruthy());
   });
 });

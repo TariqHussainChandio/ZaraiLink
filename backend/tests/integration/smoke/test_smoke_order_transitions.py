@@ -6,20 +6,23 @@ only the app hid the buttons. These tests pin the rule for real users against th
 
 from __future__ import annotations
 
+from checkout_bodies import COLLECT
+from order_moves import move_body, walk
+
 
 def _place_order(world, api_client) -> str:
     checkout = api_client(
         "POST",
         "/api/v1/orders/checkout",
         world.buyer.token,
-        json={"cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
+        json={**COLLECT, "cart_items": [{"listing_id": world.farmer_listing_id, "quantity": 1}]},
     )
     assert checkout.status_code == 200, checkout.text
     return checkout.json()[0]["id"]
 
 
 def _move(api_client, order_id: str, token: str, to: str, reason: str | None = None):
-    body: dict = {"to": to}
+    body = move_body(to)
     if reason is not None:
         body["reason"] = reason
     return api_client("PATCH", f"/api/v1/orders/{order_id}/status", token, json=body)
@@ -36,15 +39,17 @@ def test_the_buyer_cannot_make_the_sellers_moves_but_the_seller_can(world, api_c
     assert _move(api_client, order_id, world.farmer.token, "confirmed").status_code == 204
 
     # at every later step the buyer is refused the move that is next in line, and the seller is not
-    for to in ("processing", "ready", "dispatched", "completed"):
+    for to in ("processing", "ready", "dispatched", "delivered"):
         assert _move(api_client, order_id, world.buyer.token, to).status_code == 403, to
         assert _move(api_client, order_id, world.farmer.token, to).status_code == 204, to
+    # receipt is the buyer's word, never the seller's
+    assert _move(api_client, order_id, world.farmer.token, "completed").status_code == 403
+    assert _move(api_client, order_id, world.buyer.token, "completed").status_code == 204
 
 
 def test_only_the_buyer_disputes_and_only_an_admin_resolves(world, api_client):
     order_id = _place_order(world, api_client)
-    for to in ("confirmed", "processing", "ready", "dispatched", "completed"):
-        assert _move(api_client, order_id, world.farmer.token, to).status_code == 204, to
+    walk(api_client, order_id, world.farmer.token, world.buyer.token)
 
     assert _move(api_client, order_id, world.farmer.token, "disputed").status_code == 403  # not the seller
     # not a participant: the order is not even visible to them (404), never a success

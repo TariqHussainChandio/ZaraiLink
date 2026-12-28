@@ -3,7 +3,10 @@ import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import { Banner, Button, ListGroup, ListRow, QueryState, ScreenScaffold, Sheet, StickyActionBar, TextField } from '../../common/components';
 import { errorMessage } from '../../utils/errorMessage';
+import type { PickedPhoto } from '../../utils/photoPicker';
 import { AdminActionSheet, type AdminAction } from '../components/AdminActionSheet';
+import { PictureField } from '../components/PictureField';
+import { useUploadCatalogImage } from '../hooks/banners';
 import { UrduTextField } from '../components/UrduTextField';
 import { useAdminCategories, useDeleteCategory, useSaveCategory } from '../hooks/admin';
 import { useAdminText } from '../i18n/translations';
@@ -33,11 +36,14 @@ export function CategoryManagementScreen() {
   const query = useAdminCategories();
   const { rows: categories, refetch } = query;
   const saveCategory = useSaveCategory();
+  const uploadPicture = useUploadCatalogImage();
   const removeCategory = useDeleteCategory();
   const [selected, setSelected] = useState<AdminCategory | null>(null);
   const [editing, setEditing] = useState<AdminCategory | 'new' | null>(null);
   const [name, setName] = useState('');
   const [nameUr, setNameUr] = useState('');
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -54,6 +60,8 @@ export function CategoryManagementScreen() {
     setSelected(null);
     setName(category === 'new' ? '' : category.name);
     setNameUr(category === 'new' ? '' : (category.name_ur ?? ''));
+    setPhoto(null);
+    setImageUrl(category === 'new' ? null : (category.image_url ?? null));
     setNameError(undefined);
     setFailure(null);
     setEditing(category);
@@ -77,10 +85,11 @@ export function CategoryManagementScreen() {
     setFailure(null);
     setSaving(true);
     try {
+      const image_url = photo ? await uploadPicture.mutateAsync(photo) : imageUrl;
       await saveCategory.mutateAsync({
         id: current && current !== 'new' ? current.id : undefined,
         // An empty Urdu name is sent as null: "not translated", which falls back to the English.
-        input: { name: trimmed, name_ur: trimmedUr || null, slug, icon: current && current !== 'new' ? current.icon : null },
+        input: { name: trimmed, name_ur: trimmedUr || null, slug, icon: current && current !== 'new' ? current.icon : null, image_url },
       });
       setEditing(null);
     } catch (error) {
@@ -165,6 +174,15 @@ export function CategoryManagementScreen() {
           onChangeText={setNameUr}
           editable={!saving}
           maxLength={MAX_NAME}
+        />
+        <PictureField
+          uri={photo?.uri ?? imageUrl}
+          disabled={saving}
+          onPick={setPhoto}
+          onRemove={() => {
+            setPhoto(null);
+            setImageUrl(null);
+          }}
         />
         {failure ? (
           <Banner tone="danger" title={t('categories.saveFailed')}>

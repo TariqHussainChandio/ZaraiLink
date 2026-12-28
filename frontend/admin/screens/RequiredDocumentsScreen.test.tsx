@@ -109,8 +109,8 @@ describe('RequiredDocumentsScreen (SRDS §7: configurable)', () => {
   it('edits the Urdu name and description beside the English, filled from the raw Urdu (D21)', async () => {
     await renderWithQuery(<RequiredDocumentsScreen />);
     // The Urdu name shows under the English one; an untranslated entry says so.
-    expect(await screen.findByText('کاروباری لائسنس · Your trade licence.')).toBeTruthy();
-    expect(screen.getAllByText('No Urdu name yet').length).toBeGreaterThan(0);
+    expect(await screen.findByText('Your trade licence. · کاروباری لائسنس')).toBeTruthy();
+    expect(screen.getAllByText(/No Urdu name yet/).length).toBeGreaterThan(0);
 
     await fireEvent.press(screen.getByText('Business licence'));
     await fireEvent.press(await screen.findByText('Edit document'));

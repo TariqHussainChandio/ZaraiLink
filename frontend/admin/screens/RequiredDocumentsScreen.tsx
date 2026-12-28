@@ -177,8 +177,9 @@ export function RequiredDocumentsScreen() {
               <ListRow
                 key={document.id}
                 title={document.label}
-                // D21: the Urdu name under the English, or a note that it is not translated yet.
-                meta={[document.label_ur ?? t('requiredDocuments.noUrdu'), document.description].filter(Boolean).join(' · ')}
+                // D21: the Urdu name under the English, or a note that it is not translated yet. The English description
+                // goes first: a line that opens in Urdu is laid out right to left, which threw its full stop to the start.
+                meta={[document.description, document.label_ur ?? t('requiredDocuments.noUrdu')].filter(Boolean).join(' · ')}
                 status={
                   <Badge
                     label={t(`requiredDocuments.${!document.active ? 'retiredBadge' : document.is_required ? 'required' : 'optional'}`)}

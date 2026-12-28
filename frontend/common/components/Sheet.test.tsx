@@ -121,7 +121,7 @@ describe('Sheet', () => {
     expect(screen.getByText('Own list')).toBeTruthy();
   });
 
-  it('keeps its bottom clear of the gesture area', async () => {
+  it('keeps the card clear of the status bar and the gesture area', async () => {
     await render(
       <SafeAreaProvider initialMetrics={PHONE}>
         <Sheet visible onClose={() => {}} title="Filters" footer={<Text>Apply</Text>}>
@@ -129,7 +129,9 @@ describe('Sheet', () => {
         </Sheet>
       </SafeAreaProvider>,
     );
-    const sheet = screen.getByLabelText('Filters');
-    expect(StyleSheet.flatten(sheet.props.style).paddingBottom).toBe(PHONE.insets.bottom);
+    const { paddingTop, paddingBottom } = StyleSheet.flatten(screen.getByTestId('sheet-frame').props.style);
+    const { margin } = lightTheme.components.sheet;
+    expect(paddingTop).toBe(PHONE.insets.top + margin);
+    expect(paddingBottom).toBe(PHONE.insets.bottom + margin);
   });
 });

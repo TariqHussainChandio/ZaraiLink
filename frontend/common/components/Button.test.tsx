@@ -39,12 +39,12 @@ describe('Button', () => {
     expect(screen.getByRole('button').props.accessibilityState).toMatchObject({ disabled: true, busy: true });
   });
 
-  it('ripples on press and never scales: the ripple is light on a fill and dark on paper', async () => {
+  it('ripples on press, light on a fill and dark on paper, and rests at full size', async () => {
     await render(<Button label="Place order" />);
     expect(screen.getByRole('button').props.nativeBackgroundAndroid).toEqual(rippleOf(lightTheme.colors.rippleOnFill));
     await render(<Button label="Save" variant="secondary" />);
     expect(screen.getByRole('button', { name: 'Save' }).props.nativeBackgroundAndroid).toEqual(rippleOf(lightTheme.colors.ripple));
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Save' }).props.style).transform).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Save' }).props.style).transform).toEqual([{ scale: 1 }]);
   });
 
   it('has a quiet danger variant whose text is the danger ink', async () => {

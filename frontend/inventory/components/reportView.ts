@@ -92,13 +92,20 @@ function top<T>(rows: T[], value: (row: T) => number, label: (row: T) => string)
 
 // View of the stock summary report.
 function stockSummary(report: PeriodReports['stock-summary'], t: InventoryText): ReportView {
+  // The chart compares places, so it counts one unit: the one most of the stock is held in.
+  const unit = report.totals[0]?.unit;
   const byLocation = new Map<string, number>();
-  for (const row of report.rows) byLocation.set(row.location_name, (byLocation.get(row.location_name) ?? 0) + row.quantity);
+  for (const row of report.rows) {
+    if (row.unit === unit) byLocation.set(row.location_name, (byLocation.get(row.location_name) ?? 0) + row.quantity);
+  }
   return {
-    totals: [{ label: t('reportView.stockOnHand'), value: formatQuantity(report.total_quantity) }],
+    totals: report.totals.map(total => ({
+      label: t('reportView.stockOnHand', { unit: total.unit }),
+      value: formatQuantity(total.quantity),
+    })),
     charts: [
       {
-        title: t('reportView.stockByLocation'),
+        title: [t('reportView.stockByLocation'), unit].filter(Boolean).join(' · '),
         data: [...byLocation].map(([label, value]) => ({ label, value })),
         tone: 'accent',
         empty: t('reportView.noStockAnywhere'),
@@ -223,6 +230,7 @@ function lowOutOfStock(report: PeriodReports['low-out-of-stock'], t: InventoryTe
           title: row.name,
           meta: join(
             row.sku,
+            row.location_name ?? null,
             t('reportView.reorderAt', { quantity: formatQuantity(row.reorder_threshold) }),
             // Cover only means something while there is stock; an empty shelf read "about 0 days left" (B5 walk).
             row.status === 'low_stock' && row.days_of_cover != null
@@ -242,7 +250,10 @@ function supplierPurchases(report: PeriodReports['supplier-purchases'], t: Inven
   return {
     totals: [
       { label: t('reportView.purchasesReceived'), value: formatQuantity(report.total_purchases) },
-      { label: t('reportView.units'), value: formatQuantity(report.total_quantity) },
+      ...report.totals.map(total => ({
+        label: t('reportView.units', { unit: total.unit }),
+        value: formatQuantity(total.quantity),
+      })),
       { label: t('reportView.cost'), value: formatMoney(report.total_cost) },
     ],
     charts: [
@@ -263,7 +274,7 @@ function supplierPurchases(report: PeriodReports['supplier-purchases'], t: Inven
           title: row.supplier_name,
           meta: join(
             t('reportView.purchaseCount', { count: row.purchases, n: formatQuantity(row.purchases) }),
-            t('reportView.unitsCount', { quantity: formatQuantity(row.quantity) }),
+            ...row.quantities.map(item => formatQuantity(item.quantity, item.unit)),
             row.lines_without_cost > 0
               ? t('reportView.linesWithoutCost', { count: row.lines_without_cost, n: formatQuantity(row.lines_without_cost) })
               : null,

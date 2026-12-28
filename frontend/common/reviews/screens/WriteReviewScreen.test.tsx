@@ -2,7 +2,8 @@ import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderWithQuery } from '../../../testUtils/renderWithProviders';
 import { WriteReviewScreen } from './WriteReviewScreen';
-import { createReview, fetchReviewByOrderId } from '../services/reviewsService';
+import { createReview, fetchReviewByOrderId, uploadReviewPhotos } from '../services/reviewsService';
+import { pickPhotos } from '../../../utils/photoPicker';
 import { fetchOrderById, fetchOrderStatusHistory } from '../../orders/services/ordersService';
 import { fetchPaymentByOrderId } from '../../payments/services/paymentsService';
 import { useAuthStore } from '../../../state/authStore';
@@ -10,6 +11,7 @@ import type { OrdersScreenProps } from '../../../navigation/stacks/OrdersNavigat
 
 jest.mock('../services/reviewsService', () => ({
   createReview: jest.fn(),
+  uploadReviewPhotos: jest.fn(),
   fetchReviewByOrderId: jest.fn(),
 }));
 jest.mock('../../orders/services/ordersService', () => ({
@@ -20,7 +22,10 @@ jest.mock('../../payments/services/paymentsService', () => ({
   fetchPaymentByOrderId: jest.fn(),
 }));
 
+jest.mock('../../../utils/photoPicker', () => ({ pickPhotos: jest.fn() }));
+
 const mockCreateReview = createReview as jest.Mock;
+const mockUpload = uploadReviewPhotos as jest.Mock;
 
 function makeProps() {
   return {
@@ -31,6 +36,7 @@ function makeProps() {
 
 beforeEach(() => {
   mockCreateReview.mockReset();
+  mockUpload.mockReset().mockResolvedValue([]);
   (fetchReviewByOrderId as jest.Mock).mockReset().mockResolvedValue(null);
   (fetchOrderStatusHistory as jest.Mock).mockReset().mockResolvedValue([]);
   (fetchPaymentByOrderId as jest.Mock).mockReset().mockResolvedValue(null);
@@ -72,7 +78,7 @@ describe('WriteReviewScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Submit review' }));
 
     expect(await screen.findByText('Review submitted')).toBeTruthy();
-    expect(mockCreateReview).toHaveBeenCalledWith('order-1', 'listing-1', 4, 'Very fresh produce.');
+    expect(mockCreateReview).toHaveBeenCalledWith('order-1', 'listing-1', 4, 'Very fresh produce.', []);
     expect(props.navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
@@ -82,7 +88,25 @@ describe('WriteReviewScreen', () => {
     await fireEvent.press(screen.getByTestId('rating-star-5'));
     await fireEvent.press(screen.getByRole('button', { name: 'Submit review' }));
     expect(await screen.findByText('Review submitted')).toBeTruthy();
-    expect(mockCreateReview).toHaveBeenCalledWith('order-1', 'listing-1', 5, null);
+    expect(mockCreateReview).toHaveBeenCalledWith('order-1', 'listing-1', 5, null, []);
+  });
+
+  it('adds up to three photos, lets one be taken off, and sends the rest with the review', async () => {
+    const photo = (n: number) => ({ uri: `file:///p${n}.jpg`, mimeType: 'image/jpeg' });
+    (pickPhotos as jest.Mock).mockResolvedValue([photo(1), photo(2), photo(3)]);
+    mockUpload.mockResolvedValue(['buyer-1/a.jpg', 'buyer-1/b.jpg']);
+    mockCreateReview.mockResolvedValue({ id: 'review-1' });
+    await renderWithQuery(<WriteReviewScreen {...makeProps()} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Add photos' }));
+    expect(screen.queryByRole('button', { name: 'Add photos' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove photo 2' }));
+    await fireEvent.press(screen.getByTestId('rating-star-5'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit review' }));
+
+    expect(await screen.findByText('Review submitted')).toBeTruthy();
+    expect(mockUpload).toHaveBeenCalledWith('buyer-1', [photo(1), photo(3)]);
+    expect(mockCreateReview).toHaveBeenCalledWith('order-1', 'listing-1', 5, null, ['buyer-1/a.jpg', 'buyer-1/b.jpg']);
   });
 
   it('shows a Banner and stays on the screen when submission fails', async () => {

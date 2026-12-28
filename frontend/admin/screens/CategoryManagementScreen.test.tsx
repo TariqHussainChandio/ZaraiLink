@@ -99,7 +99,7 @@ describe('CategoryManagementScreen', () => {
     mockFetchCategories.mockResolvedValue([category({ id: 'cat-2', name: 'Farm Tools & Sprayers', slug: 'farm-tools-sprayers' })]);
     await fireEvent.press(screen.getByRole('button', { name: 'Add category' }));
 
-    expect(mockCreateCategory).toHaveBeenCalledWith({ name: 'Farm Tools & Sprayers', name_ur: null, slug: 'farm-tools-sprayers', icon: null });
+    expect(mockCreateCategory).toHaveBeenCalledWith({ name: 'Farm Tools & Sprayers', name_ur: null, slug: 'farm-tools-sprayers', icon: null, image_url: null });
     expect(await screen.findByText('Farm Tools & Sprayers')).toBeTruthy();
   });
 
@@ -143,7 +143,7 @@ describe('CategoryManagementScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Seeds and saplings');
     await fireEvent.press(screen.getByRole('button', { name: 'Save category' }));
 
-    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds and saplings', name_ur: 'بیج', slug: 'seeds', icon: 'sprout' });
+    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds and saplings', name_ur: 'بیج', slug: 'seeds', icon: 'sprout', image_url: null });
   });
 
   it('edits the Urdu name beside the English one and sends both (D21)', async () => {
@@ -158,7 +158,7 @@ describe('CategoryManagementScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Name in Urdu'), '  بیج  ');
     await fireEvent.press(screen.getByRole('button', { name: 'Save category' }));
 
-    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: 'بیج', slug: 'seeds', icon: 'sprout' });
+    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: 'بیج', slug: 'seeds', icon: 'sprout', image_url: null });
   });
 
   it('clears an Urdu name by sending null, so the marketplace falls back to the English', async () => {
@@ -172,7 +172,7 @@ describe('CategoryManagementScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Name in Urdu'), ' ');
     await fireEvent.press(screen.getByRole('button', { name: 'Save category' }));
 
-    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: null, slug: 'seeds', icon: 'sprout' });
+    expect(mockUpdateCategory).toHaveBeenCalledWith('cat-1', { name: 'Seeds', name_ur: null, slug: 'seeds', icon: 'sprout', image_url: null });
   });
 
   it('deletes a category only after a confirmation that names it', async () => {
